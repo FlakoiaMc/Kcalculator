@@ -289,7 +289,7 @@ passe de recette, à la fin.
 
 - [x] **1a** Calculs · Recherche · Ciqual · Dépôts · Plateforme · Kit d'écran
 - [x] **1b** Accueil · Ajouter et Aliment · Entrée · Cibles
-- [ ] **2** Export, import, réglages, installation, mises à jour, publication
+- [x] **2** Export, import, réglages, installation, mises à jour, publication
 - [ ] **3** Codes-barres, Open Food Facts, corrections, file des produits
 - [ ] **4** Clé, phrase, photo, file d'attente, étiquette, correction
 - [ ] **5** Setups, estimation

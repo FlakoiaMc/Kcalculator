@@ -1,0 +1,39 @@
+/* Au-dessus de la barre d'onglets et du bouton +. */
+.place {
+  position: absolute;
+  inset: auto var(--page) calc(12px + 60px + 12px + var(--safe-bottom));
+  pointer-events: none;
+}
+
+/* Clavier ouvert, il viendrait sur le champ. */
+[data-keyboard] .place {
+  display: none;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 6px 20px rgb(0 0 0 / 0.1);
+  pointer-events: auto;
+}
+
+.banner > span {
+  padding: 6px 0;
+}
+
+.banner > button {
+  margin-left: auto;
+}
+
+/* La fin de l'onglet défile jusqu'au-dessus du bandeau, même sur deux lignes. */
+[data-base]:has(.banner) [data-scroll] {
+  padding-bottom: calc(12px + 60px + 12px + 5.5rem + 24px + var(--safe-bottom));
+}

@@ -95,7 +95,7 @@ exportBytes(): Promise<Uint8Array>               // la base entière (sqlite3_js
 // src/db/backup.ts, sans navigateur : se teste avec node:sqlite
 type Refusal = 'foreign' | 'damaged' | 'newer'
 interface BackupSummary { entries: number; from: string | null; to: string | null }
-inspect(candidate: Db): Promise<BackupSummary>   // lève BackupError(reason: Refusal) ; migre un fichier plus ancien
+inspect(candidate: Db, db: Db): Promise<BackupSummary>  // lève BackupError(reason: Refusal) ; migre un fichier plus ancien, puis compare son schéma à celui de db
 replaceAll(db: Db, candidate: Db): Promise<void> // une transaction
 summary(db: Db): Promise<BackupSummary>
 backupName(day: string): string                  // kcalculator-2026-12-24.db

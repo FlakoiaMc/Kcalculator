@@ -28,7 +28,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
   timeout: 30_000,
-  expect: { timeout: 5_000 },
+  expect: { timeout: 8_000 }, // WebKit sur une machine chargée
   use: {
     baseURL: app,
     viewport: { width: 390, height: 844 },

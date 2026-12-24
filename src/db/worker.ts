@@ -94,8 +94,10 @@ const operations = {
     databases[index]!.close();
   },
 
-  // Étape 2, export et import (D7). OPFS : `exportFile(FILE)` et `importDb(FILE, octets)`, base fermée, sur ce que rend
-  // installOpfsSAHPoolVfs. Repli : `sqlite3_js_db_export`, et `load` puis `save`.
+  /** La même voie pour les deux stockages : SQLite relit la base page par page. */
+  exportBytes(): Uint8Array<ArrayBuffer> {
+    return sqlite3.capi.sqlite3_js_db_export(databases[0]!);
+  },
 };
 
 export type Operations = typeof operations;

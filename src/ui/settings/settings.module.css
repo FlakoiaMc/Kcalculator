@@ -1,0 +1,22 @@
+.text {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--text-2);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.links {
+  margin-bottom: -10px;
+}

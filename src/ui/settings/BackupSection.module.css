@@ -1,0 +1,16 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 10px;
+}
+
+/* La zone d'annonce reste là, vide, pour que VoiceOver dise ce qui y arrive : elle ne prend pas de place. */
+.body > :empty {
+  margin-top: -12px;
+}

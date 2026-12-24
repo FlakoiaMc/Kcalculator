@@ -1,0 +1,32 @@
+.steps {
+  display: grid;
+  gap: 20px;
+  padding: 20px 16px;
+  border-radius: 20px;
+  background: var(--card);
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.step > div {
+  min-width: 0;
+}
+
+.step h2 {
+  font-weight: 600;
+}
+
+.drawing {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--fill);
+}

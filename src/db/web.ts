@@ -10,6 +10,8 @@ export interface WebDatabase {
   storage: StorageKind;
   /** Base provisoire en mémoire : ciqual.sqlite, import (D7). Ferme-la après usage. */
   openBytes(bytes: Uint8Array): Promise<Db>;
+  /** La base entière, telle qu'un fichier la porterait (D6). */
+  exportBytes(): Promise<Uint8Array<ArrayBuffer>>;
 }
 
 /** Une autre fenêtre tient la base. */
@@ -53,7 +55,13 @@ export async function openWeb({ storage, onLost }: Options = {}): Promise<WebDat
           answer.then(() => clearTimeout(silence), onLost);
         });
       }
-      return { db, storage: kind, openBytes: async (bytes) => database(worker, call, await call('openBytes', bytes)) };
+      return {
+        db,
+        storage: kind,
+        openBytes: async (bytes) => database(worker, call, await call('openBytes', bytes)),
+        // Dans une transaction, pour passer après celles en cours.
+        exportBytes: () => db.tx(() => call('exportBytes')),
+      };
     } catch (error) {
       worker.terminate(); // il rend le verrou et les fichiers
       if ((error as { code?: string }).code !== 'Busy') throw error;

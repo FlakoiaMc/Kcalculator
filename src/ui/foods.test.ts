@@ -25,7 +25,8 @@ const input = (name: string): FoodInput => ({
   name, basis: 'g', unit: null, kcal: 350, protein: null, carbs: null, fat: null, fiber: null, sugars: null, salt: null,
 });
 const names = (query: string) => search(query, foodsNow() ?? []).map(({ item }) => item.name);
-const web = (): WebDatabase => ({ db, storage: 'opfs', openBytes: () => Promise.reject(new Error('inutile')) });
+const unused = () => Promise.reject(new Error('inutile'));
+const web = (): WebDatabase => ({ db, storage: 'opfs', openBytes: unused, exportBytes: unused });
 
 test('A9 au lancement, l’index est prêt sans rien télécharger quand la base est à jour', async () => {
   await createFood(db, input('Quinoa maison'));

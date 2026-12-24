@@ -6,12 +6,38 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 |---|---|
 | 1a. Fondations : calculs, recherche, Ciqual, base, démarrage, composants d'écran | Finie le 24 décembre 2026 |
 | 1b. Écrans du journal : accueil, ajout, aliment, entrée, cibles | Finie le 24 décembre 2026 |
-| 2 à 8, puis recette finale | À faire |
+| 2. Installation, sauvegarde, mises à jour | Finie le 24 décembre 2026. Rien n'est en ligne |
+| 3 à 8, puis recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 2
+
+Réglages s'ouvre : cibles, sauvegarde, stockage, sources, version. L'appli s'installe, se met à jour quand on le veut, et se restaure d'un fichier.
+
+**Vérifié** : scénario, étape 12, dans Node ; export puis import complets sur OPFS et sur IndexedDB ; fichier étranger, abîmé, coupé, trop
+récent, plus ancien ou en mode WAL (`src/db/backup.test.ts`, `e2e/sauvegarde.spec.ts`) ; appli en ligne rouverte réseau coupé et nouvelle
+version proposée, sur une publication simulée (`e2e/socle.spec.ts`, `e2e/mise-a-jour.spec.ts`) ; écran Installer (`e2e/installer.spec.ts`).
+
+**Écarts et choix**
+
+1. **D7** L'import ne passe pas par `importDb` : les lignes du fichier contrôlé remplacent celles de la base dans une seule transaction.
+   C'est elle qui garantit « au moindre échec, la base en place reste », dans les deux stockages.
+2. **D7** Le fichier est d'abord migré, puis son schéma doit être identique à celui de la base en place.
+3. **D6** « Passé 30 jours » commence au 31e. Jamais exporté, on compte depuis le premier jour noté.
+4. **D9** « Déjà demandé » se garde dans `localStorage`, pas dans la base : une sauvegarde importée n'a pas à l'emporter.
+5. **Base abîmée** : supprimer l'icône, réinstaller, importer la dernière sauvegarde (`README.md`).
+
+**Reste à vérifier sur l'iPhone** : feuille de partage et choix d'un fichier, réponse au stockage durable, libellés d'iOS dans l'écran
+Installer, passage d'une version à l'autre.
+
+**Avant la mise en ligne** : dans les réglages Pages du dépôt, la source doit être « GitHub Actions ». `publier.yml` n'a jamais tourné.
+
+`npm audit` signale quatre alertes modérées, toutes dans des outils de construction de `vite-plugin-pwa` (`glob`, `minimatch`) : rien n'en
+part dans l'appli. Le seul correctif proposé est de revenir à sa version 1, contre la partie 15.
 
 ## Étape 1b
 

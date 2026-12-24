@@ -1,11 +1,21 @@
-import { Page } from '../kit/index.ts';
+import { Icon, List, Page, Row } from '../kit/index.ts';
+import { push } from '../nav.ts';
 import { BackupSection } from '../settings/BackupSection.tsx';
+import { StorageSection } from '../settings/StorageSection.tsx';
+import { TargetsSection } from '../settings/TargetsSection.tsx';
+import { VersionSection } from '../settings/VersionSection.tsx';
 
-/** Ébauche : Réglages (partie 6, étape 2). */
+/** Réglages (partie 6). */
 export function Settings() {
   return (
     <Page title="Réglages">
+      <TargetsSection />
       <BackupSection />
+      <StorageSection />
+      <List>
+        <Row title="Sources" leading={<Icon name="label" />} onPress={() => push({ name: 'sources' })} />
+      </List>
+      <VersionSection />
     </Page>
   );
 }
