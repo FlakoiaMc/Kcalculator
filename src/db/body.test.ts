@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Body } from '../core/estimate.ts';
-import { lastWeighing, readBody, readWeek, weigh, writeBody, writeWeek } from './body.ts';
+import { goalWeight, lastWeighing, readBody, readWeek, setGoalWeight, weigh, writeBody, writeWeek } from './body.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
 
@@ -50,4 +50,13 @@ test('C10 la dernière pesée jusqu’au jour demandé, compris', async () => {
   await weigh(db, '2026-12-24', 80);
   const on = async (day: string) => (await lastWeighing(db, day))?.kg;
   assert.deepEqual([await on('2026-12-19'), await on('2026-12-23'), await on('2026-12-24')], [undefined, 81, 80]);
+});
+
+test('S2 le poids visé se garde au dixième, et s’efface', async () => {
+  const db = await fresh();
+  assert.equal(await goalWeight(db), null);
+  await setGoalWeight(db, 74.96);
+  assert.equal(await goalWeight(db), 75);
+  await setGoalWeight(db, null);
+  assert.equal(await goalWeight(db), null);
 });

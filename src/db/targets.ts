@@ -1,5 +1,7 @@
-import { carbsFor } from '../core/targets.ts';
+import type { Budget } from '../core/budget.ts';
+import type { SportMode } from '../core/estimate.ts';
 import type { Target } from '../core/types.ts';
+import { budgetsOf } from './budget.ts';
 import type { Db } from './db.ts';
 
 /** La cible d'une période, figée (table target_period) : un setup modifié ou supprimé ne la change pas. */
@@ -12,12 +14,7 @@ export interface TargetPeriod extends Target {
   rollover_cap: number;
 }
 
-/** Le budget d'un jour : `kcal` = `base` + `sport` + `report`. */
-export interface DayBudget extends Target {
-  base: number;
-  sport: number;
-  report: number;
-}
+export type DayBudget = Budget;
 
 /** La dernière cible commencée ce jour-là ; avant la première, la première. */
 export async function targetOn(db: Db, day: string): Promise<TargetPeriod | null> {
@@ -30,13 +27,7 @@ export async function targetOn(db: Db, day: string): Promise<TargetPeriod | null
 }
 
 export async function budgetOn(db: Db, day: string): Promise<DayBudget | null> {
-  const target = await targetOn(db, day);
-  if (!target) return null;
-  const { kcal: base, protein, fat } = target;
-  const sport = 0; // étape 8 (C20)
-  const report = 0; // étape 8 (C21)
-  const kcal = base + sport + report;
-  return { base, sport, report, kcal, protein, carbs: carbsFor(kcal, protein, fat), fat }; // C5
+  return (await budgetsOf(db, [day])).get(day)!;
 }
 
 /** Le setup actif : celui de la dernière target_period. null : aucune cible, ou setup effacé hors de l'appli. */
@@ -82,5 +73,37 @@ export async function saveTargets(db: Db, { kcal, protein, carbs, fat }: Target,
       );
     }
     await startSetup(tx, id, today);
+  });
+}
+
+/** Bornes du plafond (C21). */
+export const ROLLOVER_LIMITS = { min: 50, max: 500, usual: 200 };
+
+/** Le report vaut dès aujourd'hui, et zéro l'éteint. Le passé garde son plafond (C21). */
+export async function setRollover(db: Db, cap: number, today: string): Promise<void> {
+  const { min, max } = ROLLOVER_LIMITS;
+  if (cap !== 0 && !(Number.isInteger(cap) && cap >= min && cap <= max)) throw new Error(`Plafond hors bornes : ${cap}`);
+  await db.tx(async (tx) => {
+    const target = await targetOn(tx, today);
+    if (!target) throw new Error('Pas de report sans cible.');
+    await tx.run(
+      `INSERT INTO target_period
+         (from_day, setup_id, setup_name, kcal, protein, carbs, fat, sport_mode, delta, rollover_cap)
+       SELECT ?1, setup_id, setup_name, kcal, protein, carbs, fat, sport_mode, delta, ?2 FROM target_period WHERE from_day = ?3
+       ON CONFLICT (from_day) DO UPDATE SET rollover_cap = excluded.rollover_cap`,
+      [today, cap, target.from_day],
+    );
+  });
+}
+
+/** « Ma cible contient déjà mon sport », par setup ; dès aujourd'hui pour l'actif (C20). */
+export async function setSportMode(db: Db, setupId: number, mode: SportMode, today: string): Promise<void> {
+  await db.tx(async (tx) => {
+    const { changes } = await tx.run(
+      "UPDATE setup SET sport_mode = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
+      [mode, setupId],
+    );
+    if (!changes) throw new Error(`Setup introuvable : ${setupId}`);
+    if ((await activeSetupId(tx)) === setupId) await startSetup(tx, setupId, today);
   });
 }

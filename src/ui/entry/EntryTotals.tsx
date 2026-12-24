@@ -4,7 +4,7 @@ import { kcalLimits, portionsFor } from '../../core/entryKcal.ts';
 import { fmtGrams, fmtKcal } from '../../core/format.ts';
 import { approve } from '../../db/analysis.ts';
 import { entryView, setEntry, type EntryView } from '../../db/journal.ts';
-import { sumText } from '../home/amounts.ts';
+import { minorText, sumText } from '../home/amounts.ts';
 import { Button, Card, MacroBar, MacroRow, MACROS, NumberInput, useEcho, type Macro } from '../kit/index.ts';
 import { write } from '../live.ts';
 import styles from './Entry.module.css';
@@ -57,6 +57,7 @@ export function EntryTotals({ view: { entry, lines, total }, macro, onMacro }: E
             </button>
           ))}
         </MacroRow>
+        <p className={styles.note}>{minorText(total, total.lines)}</p>
       </div>
     </Card>
   );

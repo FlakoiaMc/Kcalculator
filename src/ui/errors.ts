@@ -11,6 +11,7 @@ const LAYERS: Record<Screen['name'] | Sheet['name'], string> = {
   targets: 'Cibles',
   setups: 'Setups',
   recipe: 'Recette',
+  workout: 'Sport',
   copy: 'Copier vers',
   portion: 'Portion',
   estimate: 'Estimation',

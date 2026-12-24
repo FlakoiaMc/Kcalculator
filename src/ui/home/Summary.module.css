@@ -1,9 +1,34 @@
 .summary {
   display: grid;
   justify-items: center;
+  --more: 0px;
 }
 
 /* L'addition déborde de l'anneau de la moitié de sa hauteur. */
+.summary > :first-child:has(svg) {
+  margin-bottom: var(--more);
+}
+
 .summary > :first-child:not(:last-child):has(svg) {
-  margin-bottom: 16px;
+  margin-bottom: calc(16px + var(--more));
+}
+
+/* Avec sport ou report, l'addition peut prendre deux lignes : elle grandit vers le bas, sans couvrir l'anneau. */
+.long {
+  --more: max(0px, 2rem - 34px);
+}
+
+.longer {
+  --more: 1.5rem;
+}
+
+.long > :first-child > :last-child {
+  inset: calc(100% - 4cqi - 22px) 0 auto;
+  transform: none;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.long > :first-child > :last-child > button > span {
+  padding-block: 5px;
 }

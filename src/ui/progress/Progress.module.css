@@ -1,0 +1,187 @@
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.quiet {
+  color: var(--text-2);
+}
+
+.note {
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.reading {
+  margin-bottom: 14px;
+  color: var(--text-2);
+}
+
+.reading::first-letter {
+  text-transform: uppercase;
+}
+
+.reading > strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chart {
+  position: relative;
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 8px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.scale {
+  position: relative;
+}
+
+.scale > span:not(.widest) {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.widest {
+  visibility: hidden;
+}
+
+/* Le doigt lit les jours de côté ; vers le haut ou le bas, la page défile. */
+.plot {
+  height: 160px;
+  touch-action: pan-y;
+}
+
+/* Coupe les barres au ras de l'axe, pas les points du bord. */
+.drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  clip-path: inset(-8px -8px 0);
+}
+
+.ends {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.eaten {
+  fill: var(--accent);
+}
+
+.partial {
+  fill: var(--accent);
+  fill-opacity: 0.25;
+  stroke: var(--accent);
+  stroke-dasharray: 3 2;
+}
+
+.budget {
+  stroke: var(--text);
+  stroke-linecap: square;
+  stroke-width: 2;
+}
+
+.picked {
+  fill: var(--fill);
+}
+
+.curve {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: var(--text);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.goal {
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.cursor {
+  stroke: var(--text-2);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.legend > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.eatenKey,
+.partialKey {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.partialKey {
+  border: 1px dashed var(--accent);
+  background: rgb(255 107 0 / 0.25);
+}
+
+.budgetKey,
+.goalKey {
+  flex: none;
+  width: 1.1rem;
+  border-top: 2px solid var(--text);
+}
+
+.goalKey {
+  border-top: 2px dashed var(--text-2);
+}
+
+/* Pour VoiceOver seulement : minuscule et transparent, il n'agrandit pas la page. */
+.spoken {
+  position: absolute;
+  inset: 0 auto auto 0;
+  contain: paint;
+  font-size: 1px;
+  line-height: 1;
+  white-space: nowrap;
+  border-spacing: 0;
+  opacity: 0;
+  pointer-events: none;
+}

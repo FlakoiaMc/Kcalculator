@@ -2,7 +2,7 @@ import { DAY_LINES } from '../core/activities.ts';
 import type { Body, Week } from '../core/estimate.ts';
 import { roundTo } from '../core/numbers.ts';
 import type { Db } from './db.ts';
-import { readState, writeState } from './state.ts';
+import { clearState, readState, writeState } from './state.ts';
 
 /** Le corps, la semaine type (app_state 'body' et 'week') et les pesées (C10, C11). */
 export async function readBody(db: Db): Promise<Body> {
@@ -39,4 +39,14 @@ export async function lastWeighing(db: Db, day: string): Promise<{ day: string; 
     [day],
   );
   return row ?? null;
+}
+
+/** Le poids visé, trait de la courbe (S2). null : aucun. */
+export async function goalWeight(db: Db): Promise<number | null> {
+  return (await readState<number>(db, 'weight.goal')) ?? null;
+}
+
+export async function setGoalWeight(db: Db, kg: number | null): Promise<void> {
+  if (kg === null) await clearState(db, 'weight.goal');
+  else await writeState(db, 'weight.goal', roundTo(kg, 1));
 }

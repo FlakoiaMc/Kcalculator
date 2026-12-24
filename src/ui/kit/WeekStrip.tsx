@@ -11,7 +11,7 @@ interface WeekStripProps {
   today: string;
   onPick: (day: string) => void;
   /** Le point de chaque jour (J24) ; absent avant l'étape 8. */
-  statusOf?: (day: string) => DayStatus;
+  statusOf?: (day: string) => DayStatus | undefined;
 }
 
 /** Sept jours, du lundi au dimanche. Balayer change de semaine et garde le jour de la semaine (J10). */

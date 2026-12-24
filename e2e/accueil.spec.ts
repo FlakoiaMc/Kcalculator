@@ -138,7 +138,7 @@ test('J17 « Copier d’hier » remplit un jour vide, s’annule, et ne se propo
   await expect(page.getByRole('listitem')).toHaveText([/08:00/, /12:30/]);
   await button(page, 'Annuler').click();
   await expect(page.getByText('Rien noté.')).toBeVisible();
-  await button(page, 'mardi 22 décembre').click();
+  await button(page, /^mardi 22 décembre/).click();
   await expect(title(page)).toHaveText('mardi 22 décembre');
   await expect(page.getByText('Rien noté.')).toBeVisible();
   await expect(button(page, "Copier d'hier")).toHaveCount(0);
@@ -146,13 +146,13 @@ test('J17 « Copier d’hier » remplit un jour vide, s’annule, et ne se propo
 
 test('J18 l’appui long note à nouveau, aujourd’hui et à l’heure du moment, sans quitter le jour affiché', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await target(db), await lunch(db, YESTERDAY)) });
-  await button(page, 'mercredi 23 décembre').click();
+  await button(page, /^mercredi 23 décembre/).click();
   await expect(title(page)).toHaveText('Hier');
   await card(page, LUNCH).click({ delay: 600 });
   await button(page, 'Noter à nouveau').click();
   await expect(page.getByText(/^Noté aujourd'hui à 18:4\d\.$/)).toBeVisible();
   await expect(title(page)).toHaveText('Hier');
-  await button(page, 'jeudi 24 décembre').click();
+  await button(page, /^jeudi 24 décembre/).click();
   await expect(page.locator('section')).toHaveText(/^Dîner396\skcal.*18:4/);
 });
 
@@ -179,7 +179,7 @@ test('J10 changer de jour change le titre, les chiffres et le journal ensemble',
     };
     new MutationObserver(look).observe(document.querySelector('main')!, { subtree: true, childList: true, characterData: true, attributes: true });
   });
-  await button(page, 'mercredi 23 décembre').click();
+  await button(page, /^mercredi 23 décembre/).click();
   await expect(card(page, LUNCH)).toBeVisible();
   const seen = await page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)]);
   const allowed = ["Aujourd'hui | 1 961 kcal restantes | 0", 'Hier | 1 565 kcal restantes | 1'];
@@ -198,7 +198,7 @@ test('D5 au retour au premier plan le lendemain, l’accueil passe à aujourd’
   await page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.getByText('Rien noté.')).toBeVisible();
   await expect(title(page)).toHaveText("Aujourd'hui");
-  await expect(button(page, 'vendredi 25 décembre')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, /^vendredi 25 décembre/)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('partie 16 des noms très longs et de grands nombres tiennent à l’écran', async ({ page }) => {

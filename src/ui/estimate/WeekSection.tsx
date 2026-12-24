@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ACTIVITIES, DAY_LINES, LEISURE_MET, PACE } from '../../core/activities.ts';
-import type { Week, WeekSport } from '../../core/estimate.ts';
+import type { SportMode, Week, WeekSport } from '../../core/estimate.ts';
 import { fmt } from '../../core/format.ts';
 import { ActionRow, IconButton, List, NumberField, Row, SearchField, Section, Stepper, StepperField } from '../kit/index.ts';
 import { snap, stepBy } from './choice.ts';
@@ -20,8 +20,16 @@ export function sendSnapped(x: number, step: number, send: (x: number) => void):
   return kept === x ? undefined : Promise.reject(new Error('arrondi'));
 }
 
-/** La semaine type, ses sports et ses MET (C11, C12). `leisure` : heures restantes, calculées. */
-export function WeekSection({ week, leisure, onChange }: { week: Week; leisure: number; onChange: (week: Week) => void }) {
+interface WeekSectionProps {
+  week: Week;
+  /** Heures restantes, calculées. */
+  leisure: number;
+  sportMode: SportMode;
+  onChange: (week: Week) => void;
+}
+
+/** La semaine type, ses sports et ses MET (C11, C12). */
+export function WeekSection({ week, leisure, sportMode, onChange }: WeekSectionProps) {
   const [advanced, setAdvanced] = useState(false);
   const setMet = (id: string, usual: number, met: number) => {
     const { [id]: _, ...others } = week.mets;
@@ -48,7 +56,14 @@ export function WeekSection({ week, leisure, onChange }: { week: Week; leisure: 
         </div>
       </Section>
       <Section title="Sports" aside="heures par semaine">
-        <Sports sports={week.sports} onChange={(sports) => onChange({ ...week, sports })} />
+        <div className={styles.stack}>
+          <Sports sports={week.sports} onChange={(sports) => onChange({ ...week, sports })} />
+          {sportMode === 'daily' && (
+            <p className={styles.help}>
+              Ces sports n'entrent pas dans ce calcul : ton setup ajoute chaque séance le jour où tu la notes.
+            </p>
+          )}
+        </div>
       </Section>
       <div className={styles.stack}>
         <List>
@@ -129,7 +144,7 @@ function Sports({ sports, onChange }: { sports: readonly WeekSport[]; onChange: 
 }
 
 /** Minutes et secondes par kilomètre (C12). */
-function PaceField({ pace, onChange }: { pace: number; onChange: (pace: number) => void }) {
+export function PaceField({ pace, onChange }: { pace: number; onChange: (pace: number) => void }) {
   const [text, setText] = useState<string>();
   const button = (name: string, icon: 'minus' | 'plus', next: number | null) => (
     <IconButton label={name} icon={icon} tone="fill" disabled={next === null} onPress={() => next !== null && onChange(next)} />

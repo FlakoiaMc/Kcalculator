@@ -96,7 +96,7 @@ export function EstimateScreen({ goal, forNew }: { goal?: GoalId; forNew?: boole
     goal: choice.goal,
     proteinPerKg: choice.protein ?? proteinPerKg,
     fatPerKg: choice.fat ?? fatPerKg,
-    sportMode: 'included',
+    sportMode: (!forNew && found.active?.sport_mode) || 'included', // C20 : le réglage du setup à remplir
   };
   const result = estimate(input);
   const floor = result.belowBmr ? atFloor(input, result) : null;
@@ -170,7 +170,7 @@ export function EstimateScreen({ goal, forNew }: { goal?: GoalId; forNew?: boole
         onBody={setBody}
         onKg={(next) => setChoice({ ...choice, kg: next === null ? null : roundTo(next, 1) })}
       />
-      <WeekSection week={week} leisure={result.leisure} onChange={setWeek} />
+      <WeekSection week={week} leisure={result.leisure} sportMode={input.sportMode} onChange={setWeek} />
       <GoalSection choice={choice} onChange={setChoice} />
       <div className={styles.stack}>
         {complete && (

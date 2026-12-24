@@ -47,6 +47,8 @@ export type Sheet =
   | { name: 'confirm'; title: string; text?: string; action: string; run: () => void }
   /** Corriger une entrée d'une phrase (I14). */
   | { name: 'correction'; entryId: number }
+  /** Une séance (S6). `workoutId` : celle à modifier. */
+  | { name: 'workout'; day: string; workoutId?: number }
   | { name: 'calendar'; day: string; pick: (day: string) => void };
 
 export type Layer = { id: number } & ({ kind: 'screen'; screen: Screen } | { kind: 'sheet'; sheet: Sheet });

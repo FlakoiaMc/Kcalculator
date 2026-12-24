@@ -26,17 +26,19 @@ import { SetupsScreen } from './screens/SetupsScreen.tsx';
 import { CopySheet } from './screens/CopySheet.tsx';
 import { PortionSheet } from './screens/PortionSheet.tsx';
 import { RecipeScreen } from './screens/RecipeScreen.tsx';
+import { Progress } from './screens/Progress.tsx';
+import { WorkoutSheet } from './screens/WorkoutSheet.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
 
-/** Un onglet s'ajoute ici avec son écran : Progrès à l'étape 8. */
 const TABS: readonly TabItem[] = [
   { tab: 'home', label: 'Accueil', icon: 'home' },
+  { tab: 'progress', label: 'Progrès', icon: 'progress' },
   { tab: 'settings', label: 'Réglages', icon: 'settings' },
 ];
 
-const PAGES: Record<Tab, ReactNode> = { home: <Home />, progress: null, settings: <Settings /> };
+const PAGES: Record<Tab, ReactNode> = { home: <Home />, progress: <Progress />, settings: <Settings /> };
 
 function renderLayer(layer: Layer): ReactNode {
   if (layer.kind === 'screen') {
@@ -72,6 +74,8 @@ function renderLayer(layer: Layer): ReactNode {
       return <ConfirmSheet {...sheet} />;
     case 'calendar':
       return <CalendarSheet {...sheet} />;
+    case 'workout':
+      return <WorkoutSheet {...sheet} />;
     case 'copy':
       return <CopySheet {...sheet} />;
     case 'portion':

@@ -12,12 +12,32 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 5. Setups et estimation | Finie le 24 décembre 2026 |
 | 6. Recettes, favoris, copies | Finie le 24 décembre 2026 |
 | 7. Produits hors ligne | Finie le 24 décembre 2026 |
-| 8, puis recette finale | À faire |
+| 8. Poids, sport, eau, progrès | Finie le 24 décembre 2026, sauf les MET 2024 (S8), en dernier |
+| 9. Au plus près de Cal AI : visuels et fonctions | Demandée par l'utilisateur le 24 décembre 2026 |
+| Recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 8
+
+Le poids, le sport, l'eau et les statistiques. Une séance s'ajoute au budget du jour, ou non, selon le setup ; ce qui reste d'hier peut se
+reporter.
+
+**Vérifié** : scénario, étape 9, et `modesSport` de `golden.json` (`src/db/progress.test.ts`, `src/core/budget.test.ts`) ; exemples C20, C21
+et S3 du PRD, par l'écran seul (`e2e/etape-8.spec.ts`) ; moyennes, série et points avec des jours vides, en attente et incomplets.
+
+**Écarts et choix**
+
+1. **C21** Le report s'arrête à un jour aux calories inconnues. Éteint puis rallumé, il repart de 200 kcal.
+2. **C22** La proposition compare deux calculs du jour, avec l'ancien poids puis le nouveau : une semaine type qui change ne la déclenche pas.
+3. **C20** Si la cible a été estimée avec l'autre réglage du sport, Setups le dit et propose de refaire l'estimation. Rien ne change seul.
+4. **S3** Un jour dont une macro est inconnue est laissé de côté aussi : la moyenne baisserait à tort.
+5. **S6** Une séance aux calories tapées ne revient pas dans « Dernières activités » : le schéma ne garde pas son activité.
+6. **S7** Une séance affiche ses calories après l'écart de l'objectif, comme l'addition : 510 pour 638 nettes.
+7. **D4** Une séance ou une pesée en cours de saisie ne se retrouve pas après une interruption.
 
 ## Étape 7
 

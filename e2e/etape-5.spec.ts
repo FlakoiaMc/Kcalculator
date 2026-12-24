@@ -40,7 +40,7 @@ test('étape 5 le profil du PRD en Sèche : 1 961 kcal, P 192, G 136, L 72 ; « 
   await expect(field(page, 'Calories')).toHaveValue(/^1.961$/); // Cibles, d'où l'on vient
   await button(page, 'Retour').click();
   await expect(button(page, /^1.961 − 0$/)).toBeVisible();
-  await button(page, 'mercredi 23 décembre').click();
+  await button(page, /^mercredi 23 décembre/).click();
   await expect(button(page, /^2.200 − 0$/)).toBeVisible();
 });
 

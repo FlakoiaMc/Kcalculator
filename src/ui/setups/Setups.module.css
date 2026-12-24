@@ -16,6 +16,13 @@
   display: none;
 }
 
+.redo {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
 .note {
   font-size: 0.875rem;
   color: var(--text-2);

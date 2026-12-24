@@ -19,7 +19,7 @@ const day = async (db: Db) => {
   await rice(db, '13:00', 'Riz soufflé');
 };
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Copier vers' });
 const pick = (page: Page, name: string) => sheet(page).getByRole('button', { name, exact: true }).click();
 const cards = (page: Page) => page.getByRole('main').getByRole('listitem');
@@ -40,11 +40,11 @@ test('J22 un repas se copie vers plusieurs jours choisis au calendrier ; « Annu
   await checkScreen(page, 'copier-vers');
   await button(page, 'Copier').click();
   await expect(page.getByText('2 entrées copiées sur 2 jours')).toBeVisible();
-  await button(page, 'dimanche 27 décembre').click();
+  await button(page, /^dimanche 27 décembre/).click();
   await expect(cards(page)).toHaveText([/^Riz blanc.*12:30/, /^Riz soufflé.*13:00/]);
   await button(page, 'Annuler').click();
   await expect(page.getByText('Rien noté.')).toBeVisible();
-  await button(page, 'vendredi 25 décembre').click();
+  await button(page, /^vendredi 25 décembre/).click();
   await expect(page.getByText('Rien noté.')).toBeVisible();
 });
 
@@ -57,7 +57,7 @@ test('J22 I16 tout le jour se copie depuis son titre, sauf une entrée en attent
   await expect(sheet(page).getByText('3 entrées sur 1 jour')).toBeVisible();
   await button(page, 'Copier').click();
   await expect(page.getByText('3 entrées copiées, 1 en attente laissée')).toBeVisible();
-  await button(page, 'samedi 26 décembre').click();
+  await button(page, /^samedi 26 décembre/).click();
   await expect(page.getByText('Rien noté.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Plus : / })).toHaveCount(0);
 });

@@ -35,7 +35,7 @@ test('étape 6 un déjeuner copié vers trois jours : mêmes heures, même total
   await expect(sheet.getByText('1 entrée sur 3 jours')).toBeVisible();
   await sheet.getByRole('button', { name: 'Copier', exact: true }).click();
   for (const day of ['vendredi 25 décembre', 'samedi 26 décembre', 'dimanche 27 décembre']) {
-    await button(page, day).click();
+    await button(page, new RegExp(`^${day}`)).click();
     await expect(main(page).getByRole('button', { name: /^Oeuf cru, riz blanc.*12:30/ })).toBeVisible();
     await expect(main(page).getByText(kcal('326')).first()).toBeVisible();
   }

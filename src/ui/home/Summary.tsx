@@ -1,12 +1,13 @@
-import { fmt, headline, plural } from '../../core/format.ts';
+import { headline, plural } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
+import type { Budget } from '../../core/budget.ts';
 import type { DayView } from '../../db/journal.ts';
 import { readState, writeState } from '../../db/state.ts';
-import type { DayBudget } from '../../db/targets.ts';
-import { BigNumber, Button, MacroBar, MacroRow, MACROS, Ring, type Macro } from '../kit/index.ts';
+import { BigNumber, Button, cx, MacroBar, MacroRow, MACROS, Ring, type Macro } from '../kit/index.ts';
 import { write } from '../live.ts';
 import { push } from '../nav.ts';
-import { macroText, type Mode } from './amounts.ts';
+import { additionText, macroText, minorText, type Mode } from './amounts.ts';
+import extras from './Extras.module.css';
 import styles from './Summary.module.css';
 
 /** Relu dans la transaction : deux touchers rapides font bien deux bascules (J11). */
@@ -19,7 +20,7 @@ const switchMode = () =>
 const openTargets = () => push({ name: 'targets' });
 
 interface SummaryProps extends Pick<DayView, 'total' | 'entries'> {
-  budget: DayBudget | null;
+  budget: Budget | null;
   mode: Mode;
 }
 
@@ -30,16 +31,19 @@ export function Summary({ total, entries, budget, mode }: SummaryProps) {
   const toComplete = total?.kcal_unknown ?? 0;
   /** Un repas en attente aussi manque au total (J19). */
   const unknown = (key: 'kcal' | Macro) => (total?.[`${key}_unknown`] ?? 0) + pending.length;
+  const lines = entries.reduce((sum, entry) => sum + entry.lines.length, 0);
+  /** Sport et report : ce que l'addition a de plus. */
+  const pieces = Number(!!budget?.sport) + Number(!!budget?.report);
   const toFill = entries.flatMap((entry) => entry.lines).find((line) => line.kcal === null);
   return (
     <>
-      <div className={styles.summary}>
+      <div className={cx(styles.summary, pieces > 0 && styles.long, pieces > 1 && styles.longer)}>
         <Ring
           ratio={budget && eaten / budget.kcal}
           foot={
             budget && (
               <Button tone="quiet" onPress={openTargets}>
-                {fmt(budget.kcal)} − {fmt(eaten)}
+                {additionText(budget, eaten)}
               </Button>
             )
           }
@@ -62,17 +66,22 @@ export function Summary({ total, entries, budget, mode }: SummaryProps) {
           </Button>
         )}
       </div>
-      <MacroRow>
-        {MACROS.map(({ key }) => {
-          const amount = total?.[key] ?? 0;
-          const target = budget && budget[key];
-          return (
-            <MacroBar key={key} macro={key} ratio={target === null ? null : amount / (target || 1)}>
-              {macroText({ eaten: amount, target, unknown: unknown(key), mode })}
-            </MacroBar>
-          );
-        })}
-      </MacroRow>
+      <div className={extras.nutrients}>
+        <MacroRow>
+          {MACROS.map(({ key }) => {
+            const amount = total?.[key] ?? 0;
+            const target = budget && budget[key];
+            return (
+              <MacroBar key={key} macro={key} ratio={target === null ? null : amount / (target || 1)}>
+                {macroText({ eaten: amount, target, unknown: unknown(key), mode })}
+              </MacroBar>
+            );
+          })}
+        </MacroRow>
+        {total && (
+          <p className={extras.minor}>{minorText(total, lines, pending.length)}</p>
+        )}
+      </div>
     </>
   );
 }
