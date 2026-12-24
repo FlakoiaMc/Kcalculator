@@ -22,6 +22,7 @@ export type Screen =
   /** `proposed` : les nombres de l'estimation, à ajuster (C18). */
   | { name: 'targets'; proposed?: Proposal }
   | { name: 'setups' }
+  | { name: 'recipe'; recipeId: number; lineId?: number }
   /** `goal` : l'objectif choisi dans Setups. `forNew` : « Utiliser » crée un setup (C9). */
   | { name: 'estimate'; goal?: GoalId; forNew?: boolean }
   | { name: 'sources' };
@@ -37,7 +38,11 @@ export type Sheet =
    * `entryId` : l'entrée à compléter. Dès qu'elle naît, rappelle openSheet avec elle : la feuille la retient (J5).
    * `replaceLineId` : la ligne dont on change l'aliment (J13).
    */
-  | { name: 'add'; entryId?: number; replaceLineId?: number }
+  | { name: 'add'; entryId?: number; replaceLineId?: number; recipeId?: number }
+  /** « Copier vers… » (J22). `title` : ce qui se copie. */
+  | { name: 'copy'; entryIds: readonly number[]; title: string }
+  /** Une recette, à la portion ou au poids servi (R2, R3). */
+  | { name: 'portion'; recipeId: number; entryId?: number }
   | { name: 'menu'; title: string; actions: readonly MenuAction[] }
   | { name: 'confirm'; title: string; text?: string; action: string; run: () => void }
   /** Corriger une entrée d'une phrase (I14). */
@@ -69,7 +74,7 @@ function show(layers: readonly Layer[], tab = useNav.getState().tab) {
 }
 
 const keyOf = (screen: Screen) =>
-  [screen.name, 'entryId' in screen && screen.entryId, 'foodId' in screen && screen.foodId].join();
+  [screen.name, 'entryId' in screen && screen.entryId, 'foodId' in screen && screen.foodId, 'recipeId' in screen && screen.recipeId].join();
 
 /** Pousse un écran, ou met à jour celui du dessus si c'est le même : un double toucher ne l'ouvre qu'une fois. */
 export function push(screen: Screen): void {

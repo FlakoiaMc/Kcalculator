@@ -16,6 +16,7 @@ import {
 } from '../core/types.ts';
 import type { Db, Row } from './db.ts';
 import { quantitiesToAdd } from './foods.ts';
+import { readState, writeState } from './state.ts';
 
 /** `amounts` : ce qu'apporte la ligne, pour une portion de l'entrée. */
 export interface LineView extends EntryLine {
@@ -49,6 +50,9 @@ export interface Snapshot {
 }
 
 const VALUES = NUTRIENTS.join(', ');
+/** Valeurs relues dans la fiche `f` ; disparue ou comptée autrement, celles de la ligne `l` restent (J16). */
+export const REREAD = NUTRIENTS.map((n) => `IIF(f.id IS NULL, l.${n}, f.${n}) AS ${n}`).join(', ');
+export const ITS_FOOD = 'LEFT JOIN food_current f ON f.id = l.food_id AND f.basis = l.basis';
 /** Ce qu'une copie reprend de la ligne ; les valeurs, elle les relit. */
 const KEPT = ['position', 'food_id', 'barcode', 'name', 'quantity', 'unit_label', 'unit_amount', 'basis', 'origin'];
 const LINE = ['id', 'entry_id', ...KEPT, ...NUTRIENTS].map((c) => `l.${c}`).join(', ');
@@ -120,6 +124,7 @@ export async function nextPosition(tx: Db, entryId: number): Promise<number> {
 /** Ajoute une ligne à la fin, aux valeurs actuelles de la fiche : elle ne les relira plus (D3). À la main, elle annule l'attente (I12). */
 export const addFood = (db: Db, entryId: number, foodId: number, q: Quantity, origin: LineOrigin = 'user') =>
   db.tx(async (tx) => {
+    if (origin === 'user') await absorbRecipe(tx, entryId);
     const { changes, lastId } = await tx.run(
       `INSERT INTO entry_line (entry_id, position, quantity, unit_label, unit_amount, origin, food_id, name, basis, ${VALUES})
        SELECT ?1, ?7, ?2, ?3, ?4, ?5, id, name, basis, ${VALUES}
@@ -172,9 +177,7 @@ export const changeFood = (db: Db, lineId: number, foodId: number): Promise<void
     const line = await tx.get<EntryLine>('SELECT * FROM entry_line WHERE id = ?', [lineId]);
     const food = await tx.get<Food>('SELECT * FROM food_current WHERE id = ?', [foodId]);
     if (!line || !food) throw new Error(`${line ? 'Cet aliment' : 'Cette ligne'} n’existe plus.`);
-    let q = changeUnit(line, baseUnit(food.basis));
-    if (food.basis === 'piece') q = quantityToAdd('piece', []);
-    else if (line.basis === 'piece') q = (await quantitiesToAdd(tx, [foodId])).get(foodId)!; // pas de poids à garder
+    const q = await keptQuantity(tx, line, food); // avant que la ligne ne devienne « la dernière notée »
     // Sans son code, un produit en attente sort de la file des codes à chercher.
     await tx.run(
       `UPDATE entry_line SET barcode = NULL, (food_id, name, basis, ${VALUES}) =
@@ -183,6 +186,13 @@ export const changeFood = (db: Db, lineId: number, foodId: number): Promise<void
     );
     await setQuantity(tx, lineId, q);
   });
+
+/** La quantité d'une ligne qui change d'aliment (J13). */
+export async function keptQuantity(tx: Db, line: Quantity & Pick<EntryLine, 'basis'>, food: Food): Promise<Quantity> {
+  if (food.basis === 'piece') return quantityToAdd('piece', []);
+  if (line.basis === 'piece') return (await quantitiesToAdd(tx, [food.id])).get(food.id)!; // pas de poids à garder
+  return changeUnit(line, baseUnit(food.basis));
+}
 
 /** La première modification à la main lève le « ≈ » (I9). */
 const markReviewed = (tx: Db, entryId: number) => tx.run('UPDATE entry SET needs_review = 0 WHERE id = ?', [entryId]);
@@ -196,6 +206,33 @@ export async function absorbPortions(tx: Db, entryId: number): Promise<boolean> 
   );
   if (changes) await tx.run('UPDATE entry SET portions = 1 WHERE id = ?', [entryId]);
   return changes > 0;
+}
+
+/**
+ * Les entrées nées d'une recette, avec leur heure de création : la base réemploie les identifiants. Rien d'autre ne les
+ * distingue d'une entrée saisie à la main, dont les portions restent (J3).
+ */
+const FROM_RECIPE = 'entry.from_recipe';
+
+export async function markFromRecipe(tx: Db, entryId: number): Promise<void> {
+  const known = (await readState<Record<string, string>>(tx, FROM_RECIPE)) ?? {};
+  const there = await tx.all<{ id: number; created_at: string }>(
+    'SELECT id, created_at FROM entry WHERE id = ?1 OR id IN (SELECT value FROM json_each(?2))',
+    [entryId, JSON.stringify(Object.keys(known).map(Number))],
+  );
+  const kept = there.filter(({ id, created_at }) => id === entryId || known[id] === created_at);
+  await writeState(tx, FROM_RECIPE, Object.fromEntries(kept.map(({ id, created_at }) => [id, created_at])));
+}
+
+/** Avant le premier ajout à une entrée née d'une recette, ses lignes absorbent les portions : l'ajout compte entier (R4). */
+export async function absorbRecipe(tx: Db, entryId: number): Promise<void> {
+  const { [entryId]: born, ...others } = (await readState<Record<string, string>>(tx, FROM_RECIPE)) ?? {};
+  if (!born) return;
+  await writeState(tx, FROM_RECIPE, others);
+  const entry = await tx.get<Entry>('SELECT * FROM entry WHERE id = ? AND created_at = ?', [entryId, born]);
+  if (!entry || entry.portions === 1) return;
+  await tx.run('UPDATE entry_line SET quantity = quantity * ? WHERE entry_id = ?', [entry.portions, entryId]);
+  await tx.run('UPDATE entry SET portions = 1 WHERE id = ?', [entryId]);
 }
 
 // ---------------------------------------------------- Supprimer, annuler
@@ -230,7 +267,11 @@ export const removeLine = (db: Db, lineId: number): Promise<Snapshot> =>
   });
 
 /** Remet une ligne de table à l'identique. Son identifiant a pu servir entre-temps : elle en reçoit alors un neuf. */
-async function put(tx: Db, table: 'entry' | 'entry_line' | 'analysis', row: Row): Promise<number> {
+export async function put(
+  tx: Db,
+  table: 'entry' | 'entry_line' | 'analysis' | 'recipe' | 'recipe_line',
+  row: Row,
+): Promise<number> {
   const columns = Object.keys(row);
   const values = columns.map((column, i) => {
     if (column === 'id') return `NULLIF(?${i + 1}, (SELECT id FROM ${table} WHERE id = ?${i + 1}))`;
@@ -285,14 +326,31 @@ export const copyEntries = (
       const copy = await createEntry(tx, { day: to.day, ...when, name, portions, needs_review });
       await tx.run(
         `INSERT INTO entry_line (entry_id, ${KEPT}, ${VALUES})
-         SELECT ?, ${KEPT.map((c) => `l.${c}`)}, ${NUTRIENTS.map((n) => `IIF(f.id IS NULL, l.${n}, f.${n})`)}
-         FROM entry_line l LEFT JOIN food_current f ON f.id = l.food_id AND f.basis = l.basis
+         SELECT ?, ${KEPT.map((c) => `l.${c}`)}, ${REREAD}
+         FROM entry_line l ${ITS_FOOD}
          WHERE l.entry_id = ? ORDER BY l.id`,
         [copy, id],
       );
       created.push(copy);
     }
     return { created, pending: sources.length - created.length };
+  });
+
+/** « Copier vers… » (J22) : un ou plusieurs jours, aux mêmes heures, tout ou rien. */
+export const copyTo = (
+  db: Db,
+  entryIds: readonly number[],
+  days: readonly string[],
+): Promise<{ created: number[]; pending: number }> =>
+  db.tx(async (tx) => {
+    const created: number[] = [];
+    let pending = 0;
+    for (const day of new Set(days)) {
+      const copy = await copyEntries(tx, entryIds, { day });
+      created.push(...copy.created);
+      pending = copy.pending; // les mêmes chaque jour
+    }
+    return { created, pending };
   });
 
 /** Combien d'entrées d'un jour se copient : à zéro, « Copier d'hier » ne se propose pas. */

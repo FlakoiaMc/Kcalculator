@@ -1,13 +1,21 @@
 import { useEffect, useRef } from 'react';
 import { changeUnit, counterOf, unitChoices } from '../../core/measure.ts';
-import type { FoodUnit, Quantity } from '../../core/types.ts';
-import { entryView, setQuantity, type LineView } from '../../db/journal.ts';
+import type { Basis, FoodUnit, Quantity, Values } from '../../core/types.ts';
 import { Choice, MacroDots, Stepper } from '../kit/index.ts';
-import { write } from '../live.ts';
 import styles from './Entry.module.css';
 
-/** L'éditeur de quantité, sous sa ligne (J12). `units` : les mesures de la fiche. */
-export function LineEditor({ line, units }: { line: LineView; units: readonly FoodUnit[] }) {
+/** Écrit la quantité suivante d'après celle de la base : l'écran n'a peut-être pas encore relu la dernière frappe. */
+export type ChangeQuantity = (next: (now: Quantity) => Quantity) => Promise<void>;
+
+interface LineEditorProps {
+  line: Quantity & { basis: Basis; amounts: Values };
+  /** Les mesures de la fiche. */
+  units: readonly FoodUnit[];
+  onQuantity: ChangeQuantity;
+}
+
+/** L'éditeur de quantité, sous sa ligne (J12). */
+export function LineEditor({ line, units, onQuantity }: LineEditorProps) {
   const editor = useRef<HTMLDivElement>(null);
   const unit = { label: line.unit_label, amount: line.unit_amount };
   const choices = unitChoices(line.basis, units, unit);
@@ -16,18 +24,14 @@ export function LineEditor({ line, units }: { line: LineView; units: readonly Fo
 
   const setNumber = (quantity: number) => {
     const next: Quantity = { quantity, unit_label: unit.label, unit_amount: unit.amount };
-    return write((db) => setQuantity(db, line.id, next));
+    return onQuantity(() => next);
   };
   const setUnit = (label: string) => {
     const to = choices.find((choice) => choice.label === label)!;
     // Sur iPhone, le champ garde le focus : son texte passerait dans la nouvelle mesure. Il se range d'abord dans la sienne.
     const { activeElement } = document;
     if (activeElement instanceof HTMLInputElement && activeElement.type !== 'radio') activeElement.blur();
-    // Part de la base et non de l'écran, qui n'a peut-être pas encore relu la dernière frappe.
-    void write(async (db) => {
-      const now = (await entryView(db, line.entry_id))?.lines.find(({ id }) => id === line.id);
-      if (now) await setQuantity(db, line.id, changeUnit(now, to));
-    });
+    void onQuantity((now) => changeUnit(now, to));
   };
 
   return (

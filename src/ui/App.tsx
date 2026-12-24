@@ -22,6 +22,9 @@ import { CorrectionSheet } from './screens/CorrectionSheet.tsx';
 import { LabelScreen } from './screens/LabelScreen.tsx';
 import { EstimateScreen } from './screens/EstimateScreen.tsx';
 import { SetupsScreen } from './screens/SetupsScreen.tsx';
+import { CopySheet } from './screens/CopySheet.tsx';
+import { PortionSheet } from './screens/PortionSheet.tsx';
+import { RecipeScreen } from './screens/RecipeScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
@@ -46,6 +49,8 @@ function renderLayer(layer: Layer): ReactNode {
         return <TargetsScreen {...screen} />;
       case 'setups':
         return <SetupsScreen />;
+      case 'recipe':
+        return <RecipeScreen {...screen} />;
       case 'estimate':
         return <EstimateScreen {...screen} />;
       case 'sources':
@@ -66,6 +71,10 @@ function renderLayer(layer: Layer): ReactNode {
       return <ConfirmSheet {...sheet} />;
     case 'calendar':
       return <CalendarSheet {...sheet} />;
+    case 'copy':
+      return <CopySheet {...sheet} />;
+    case 'portion':
+      return <PortionSheet {...sheet} />;
     case 'correction':
       return <CorrectionSheet {...sheet} />;
   }

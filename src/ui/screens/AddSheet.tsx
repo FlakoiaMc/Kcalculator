@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef } 
 import { addDays } from '../../core/day.ts';
 import { fmtKcal, plural } from '../../core/format.ts';
 import { copyable, entryView } from '../../db/journal.ts';
+import { recipeView } from '../../db/recipes.ts';
 import { unlock, useField } from '../add/add.ts';
 import styles from '../add/Add.module.css';
 import { Alternatives } from '../add/Alternatives.tsx';
@@ -11,15 +12,19 @@ import { useDraft } from '../drafts.ts';
 import { sumText } from '../home/amounts.ts';
 import { copyYesterday } from '../journal.ts';
 import { ActionRow, Button, List, SearchField, Sheet } from '../kit/index.ts';
+import { useLayer } from '../layer.ts';
 import { useLive } from '../live.ts';
 import { closeSheet, push, useNav } from '../nav.ts';
 
 /**
  * La feuille d'ajout (partie 6). `entryId` : l'entrée que les aliments rejoignent, retenue dès le premier (J5).
  * `replaceLineId` : la même feuille choisit l'aliment d'une ligne déjà notée (J13).
+ * `recipeId` : ouverte depuis une recette, elle n'y met que des aliments ; `replaceLineId` est alors une de ses lignes.
  */
-export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replaceLineId?: number }) {
-  const [query, setQuery] = useDraft('draft.search', '');
+export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: number; replaceLineId?: number; recipeId?: number }) {
+  // Une recette créée depuis une recherche s'ouvre par-dessus : deux feuilles empilées, deux brouillons.
+  const [query, setQuery] = useDraft(recipeId ? 'draft.search.recipe' : 'draft.search', '');
+  const { id } = useLayer();
   const replacing = replaceLineId !== undefined;
   const title = replacing ? "Changer l'aliment" : 'Ajouter';
   const head = useRef<HTMLDivElement>(null);
@@ -27,6 +32,8 @@ export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replace
   const asked = useDeferredValue(query);
 
   const onField = useEffectEvent((clear: boolean) => {
+    const last = useNav.getState().layers.findLast((layer) => layer.kind === 'sheet' && layer.sheet.name === 'add');
+    if (last && last.id !== id) return; // une autre feuille d'ajout la couvre
     if (clear) setQuery('');
     head.current!.querySelector('input')!.focus(); // dans le geste, sinon iOS range le clavier
   });
@@ -54,14 +61,17 @@ export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replace
       }
       footer={
         <>
-          <span role="status">{entryId && !replacing && <Count entryId={entryId} />}</span>
+          <span role="status">
+            {entryId && !replacing && <Count entryId={entryId} />}
+            {recipeId && !replacing && <RecipeCount recipeId={recipeId} />}
+          </span>
           <Button tone={replacing ? 'secondary' : 'primary'} onPress={closeSheet}>
             {replacing ? 'Annuler' : 'Terminé'}
           </Button>
         </>
       }
     >
-      {!query && replaceLineId && (
+      {!query && !recipeId && replaceLineId && (
         <Alternatives
           lineId={replaceLineId}
           onPick={(name) => {
@@ -70,9 +80,9 @@ export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replace
           }}
         />
       )}
-      {!query && <Ways {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })} />}
-      {!query && !entryId && <CopyYesterday />}
-      <Results query={asked} replacing={replacing} />
+      {!query && !recipeId && <Ways {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })} />}
+      {!query && !entryId && !recipeId && <CopyYesterday />}
+      <Results query={asked} replacing={replacing} foodsOnly={replacing || !!recipeId} {...(entryId && { entryId })} />
     </Sheet>
   );
 }
@@ -91,6 +101,18 @@ function Count({ entryId }: { entryId: number }) {
       }}
     >
       {lines} {plural(lines, 'aliment')} · {sumText(fmtKcal, kcal, kcal_unknown, lines)}
+    </Button>
+  );
+}
+
+/** Le même compte pour une recette : tout le plat. Le toucher y revient. */
+function RecipeCount({ recipeId }: { recipeId: number }) {
+  const view = useLive((db) => recipeView(db, recipeId), [recipeId]);
+  if (!view?.lines.length) return null;
+  const { lines, total } = view;
+  return (
+    <Button tone="quiet" onPress={closeSheet}>
+      {lines.length} {plural(lines.length, 'aliment')} · {sumText(fmtKcal, total.kcal, total.kcal_unknown, lines.length)}
     </Button>
   );
 }

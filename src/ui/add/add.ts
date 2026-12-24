@@ -5,6 +5,7 @@ import type { Db } from '../../db/db.ts';
 import { rememberChoice } from '../../db/analysis.ts';
 import { createFood, quantitiesToAdd } from '../../db/foods.ts';
 import { addFood as addLine, changeFood, createEntry } from '../../db/journal.ts';
+import { addRecipeFood, changeRecipeFood, createRecipe, logRecipe } from '../../db/recipes.ts';
 import { OffError, type OnlineHit } from '../../off/client.ts';
 import { lookup, type Lookup } from '../../off/lookup.ts';
 import { showError } from '../errors.ts';
@@ -49,29 +50,51 @@ let born: { layer: number; entryId: number } | undefined;
 let last: Promise<unknown> = Promise.resolve();
 
 /**
- * Le seul chemin par lequel un aliment s'ajoute. L'entrée naît avec sa première ligne, dans la même écriture (J5), au jour
- * affiché et à l'heure du moment (J6). Un ajout attend le précédent : le deuxième doit connaître l'entrée du premier.
+ * Le seul chemin vers le journal. L'entrée naît avec sa première ligne, dans la même écriture (J5), au jour affiché et à
+ * l'heure du moment (J6). Un ajout attend le précédent : le deuxième doit connaître l'entrée du premier.
  */
-function add(food: Picked): Promise<{ entryId: number; lineId: number }> {
+function join<T extends { entryId: number }>(job: (known: number | undefined, when: { day: string; time: string }) => Promise<T>): Promise<T> {
   const layer = addLayer()?.id;
-  const { day } = useNav.getState();
-  const time = timeOf(new Date());
-  const job = last.then(async () => {
+  const when = { day: useNav.getState().day, time: timeOf(new Date()) };
+  return next(async () => {
     const sheet = addLayer();
-    const known = (sheet?.id === layer && sheet?.sheet.entryId) || (born?.layer === layer ? born?.entryId : undefined);
-    const added = await save(food, async (tx) => {
-      const foodId = await idOf(tx, food);
-      const entryId = known ?? (await createEntry(tx, { day, time }));
-      const quantity = (await quantitiesToAdd(tx, [foodId])).get(foodId)!;
-      return { entryId, lineId: await addLine(tx, entryId, foodId, quantity) };
-    });
+    const known = (sheet?.id === layer && sheet?.sheet.entryId) || (born && born.layer === layer ? born.entryId : undefined);
+    const added = await job(known, when);
     if (layer !== undefined) born = { layer, entryId: added.entryId };
     retain();
     return added;
   });
+}
+
+function next<T>(run: () => Promise<T>): Promise<T> {
+  const job = last.then(run);
   last = job.catch(() => {});
   return job;
 }
+
+/** Un aliment et la quantité de son + : dans la recette d'où vient la feuille, sinon dans l'entrée. */
+function add(food: Picked): Promise<{ entryId?: number; lineId: number }> {
+  const recipeId = addLayer()?.sheet.recipeId;
+  const picked = async (tx: Db) => {
+    const foodId = await idOf(tx, food);
+    return [foodId, (await quantitiesToAdd(tx, [foodId])).get(foodId)!] as const;
+  };
+  if (recipeId !== undefined)
+    return next(() => save(food, async (tx) => ({ lineId: await addRecipeFood(tx, recipeId, ...(await picked(tx))) })));
+  return join((known, when) =>
+    save(food, async (tx) => {
+      const [foodId, quantity] = await picked(tx);
+      const entryId = known ?? (await createEntry(tx, when));
+      return { entryId, lineId: await addLine(tx, entryId, foodId, quantity) };
+    }),
+  );
+}
+
+/** Une recette : seule, elle nomme l'entrée ; dans une entrée en cours, elle verse ses lignes (R4). */
+const addRecipe = (recipeId: number, portions: number, entryId?: number) =>
+  join(async (known = entryId, when) => ({
+    entryId: await write((tx) => logRecipe(tx, recipeId, { ...when, portions, ...(known !== undefined && { entryId: known }) })),
+  }));
 
 /** La feuille retient l'entrée née, si elle est toujours au-dessus : fermée ou couverte, openSheet en ouvrirait une autre. */
 function retain() {
@@ -92,6 +115,29 @@ export async function addAndStay(foodId: number): Promise<void> {
   if (!lock()) return;
   clearSearch();
   await add(foodId);
+}
+
+/** Le + d'une recette : une portion (R2). */
+export async function addPortionAndStay(recipeId: number): Promise<void> {
+  if (!lock()) return;
+  clearSearch();
+  await addRecipe(recipeId, 1);
+}
+
+/** « Ajouter » de la feuille Portion : c'est noté, la feuille d'ajout qu'elle couvre se ferme aussi (partie 6 : trois gestes). */
+export async function addPortions(recipeId: number, portions: number, entryId?: number): Promise<void> {
+  if (!lock()) return;
+  const covers = isAdd(useNav.getState().layers.at(-2));
+  // La feuille d'ajout sait mieux : passé minuit, elle a oublié l'entrée d'hier (D5).
+  await addRecipe(recipeId, portions, covers ? undefined : entryId);
+  closeSheet();
+  if (covers) closeSheet();
+}
+
+/** « Créer la recette “chili” » : l'ouvre, vide. */
+export async function newRecipe(name: string): Promise<void> {
+  if (!lock()) return;
+  push({ name: 'recipe', recipeId: await write((tx) => createRecipe(tx, { name })) });
 }
 
 /** Toucher un résultat : l'ajoute, ou le met à la place de la ligne à changer (J13), et ouvre cette ligne. */
@@ -152,7 +198,13 @@ export async function addOnline({ code, name }: OnlineHit, open: boolean, shown:
 }
 
 async function place(food: Picked): Promise<void> {
-  const { entryId, replaceLineId } = addLayer()?.sheet ?? {};
+  const { entryId, replaceLineId, recipeId } = addLayer()?.sheet ?? {};
+  if (recipeId !== undefined) {
+    if (replaceLineId) await save(food, async (tx) => changeRecipeFood(tx, replaceLineId, await idOf(tx, food)));
+    const lineId = replaceLineId ?? (await add(food)).lineId;
+    closeSheet();
+    return push({ name: 'recipe', recipeId, lineId });
+  }
   const line = entryId && replaceLineId ? { entryId, lineId: replaceLineId } : undefined;
   if (line)
     await save(food, async (tx) => {
@@ -162,7 +214,7 @@ async function place(food: Picked): Promise<void> {
     });
   const { entryId: opened, lineId } = line ?? (await add(food));
   closeSheet();
-  push({ name: 'entry', entryId: opened, lineId });
+  push({ name: 'entry', entryId: opened!, lineId });
 }
 
 /** « Enregistrer » d'une fiche neuve : elle rejoint l'entrée, et la feuille attend l'aliment suivant. */

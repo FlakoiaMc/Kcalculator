@@ -10,12 +10,31 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 3. Codes-barres et produits | Finie le 24 décembre 2026 |
 | 4. Photo, phrase, étiquette | Finie le 24 décembre 2026. Jamais essayée avec une vraie clé |
 | 5. Setups et estimation | Finie le 24 décembre 2026 |
-| 6 à 8, puis recette finale | À faire |
+| 6. Recettes, favoris, copies | Finie le 24 décembre 2026 |
+| 7 et 8, puis recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 6
+
+Un repas devient une recette, se note à la portion ou au poids servi, et se copie vers plusieurs jours. Une étoile met un aliment ou une
+recette en tête.
+
+**Vérifié** : scénario, étape 10, et l'exemple du PRD, 250 g sur 1 200 font 500 kcal (`src/db/recipes.test.ts`) ; un déjeuner copié sur
+trois jours, une recette modifiée sans toucher aux repas notés, une étoile, par l'écran seul (`e2e/etape-6.spec.ts`).
+
+**Écarts et choix**
+
+1. **R4** Une recette à 0,83 portion multiplierait l'aliment ajouté ensuite : ses lignes absorbent alors les portions, à total égal.
+2. **R1** Une recette quittée sans ligne disparaît. Interrompue par une fermeture, elle se rouvre au lancement.
+3. **R2, R3** « Ajouter » de la portion ramène d'où l'on vient, sans ouvrir l'entrée : trois gestes. De 0,05 à 50 portions, 5 000 g au plus.
+4. **R6** Un favori jamais noté figure parmi les « Déjà utilisés ». L'étoile est au menu d'un résultat et sur la fiche.
+5. **J22** L'annonce compte les entrées choisies : « 3 entrées copiées sur 2 jours ». On peut copier vers le jour même.
+6. **A12** « Créer la recette » vient sous « Créer ».
+7. **I11** Une ligne sans aliment, dans une recette, propose chercher ou créer, pas scanner.
 
 ## Étape 5
 

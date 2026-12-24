@@ -293,7 +293,7 @@ passe de recette, à la fin.
 - [x] **3** Codes-barres, Open Food Facts, corrections, file des produits
 - [x] **4** Clé, phrase, photo, file d'attente, étiquette, correction
 - [x] **5** Setups, estimation
-- [ ] **6** Recettes, favoris, copier vers
+- [x] **6** Recettes, favoris, copier vers
 - [ ] **7** Pack de 50 000 produits, recherche dans le pack
 - [ ] **8** Poids, sport, eau, progrès, report
 - [ ] **Recette finale** de la partie 17, rejouée de bout en bout

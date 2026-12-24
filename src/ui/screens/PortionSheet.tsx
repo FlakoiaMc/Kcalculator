@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { fmtGrams, fmtKcal } from '../../core/format.ts';
+import { counterOf, PORTIONS, type Counter } from '../../core/measure.ts';
+import { portionsFor } from '../../core/recipe.ts';
+import { recipeView, type RecipeView } from '../../db/recipes.ts';
+import { addPortions } from '../add/add.ts';
+import styles from '../add/Add.module.css';
+import { sumText } from '../home/amounts.ts';
+import { Button, Card, Choice, EmptyState, MacroBar, MacroRow, MACROS, Sheet, Stepper } from '../kit/index.ts';
+import { useLive } from '../live.ts';
+
+type Way = 'portions' | 'grams';
+const WAYS = [
+  { value: 'portions', label: 'Portions' },
+  { value: 'grams', label: 'Grammes servis' },
+] as const;
+
+/** Noter une recette, à la portion ou au poids servi (R2, R3). `entryId` : l'entrée en cours, si elle existe. */
+export function PortionSheet({ recipeId, entryId }: { recipeId: number; entryId?: number }) {
+  const view = useLive((db) => recipeView(db, recipeId), [recipeId]);
+  return (
+    <Sheet title={view?.recipe.name ?? 'Recette'}>
+      {view && <Portion view={view} {...(entryId && { entryId })} />}
+      {view === null && <EmptyState text="Cette recette n'existe plus." />}
+    </Sheet>
+  );
+}
+
+function Portion({ view: { recipe, lines, portion }, entryId }: { view: RecipeView; entryId?: number }) {
+  // Le poids se déduit des portions : passer de l'un à l'autre garde la même part.
+  const [portions, setPortions] = useState(1);
+  const [way, setWay] = useState<Way>('portions');
+  const { cooked_weight, yield_portions } = recipe;
+  const weighed = cooked_weight === null ? undefined : { cooked_weight, yield_portions };
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    try {
+      await addPortions(recipe.id, portions, entryId);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const text = (unit: (x: number | null) => string, key: 'kcal' | 'protein' | 'carbs' | 'fat') =>
+    sumText(unit, portion[key] * portions, portion[`${key}_unknown`], lines.length);
+  return (
+    <div className={styles.portion}>
+      {weighed && <Choice label="Compter en" options={WAYS} value={way} onChange={setWay} />}
+      {weighed && way === 'grams' ? (
+        <Stepper
+          key="grams"
+          label="Grammes servis"
+          value={(portions / yield_portions) * weighed.cooked_weight}
+          onChange={(grams) => setPortions(portionsFor(weighed, grams))}
+          {...gramsOf(weighed.cooked_weight / yield_portions)}
+        />
+      ) : (
+        <Stepper key="portions" label="Portions" value={portions} onChange={setPortions} {...PORTIONS} />
+      )}
+      <Card>
+        <p className={styles.sum} role="status">
+          {text(fmtKcal, 'kcal')}
+        </p>
+        <MacroRow>
+          {MACROS.map(({ key }) => (
+            <MacroBar key={key} macro={key} ratio={null}>
+              {text(fmtGrams, key)}
+            </MacroBar>
+          ))}
+        </MacroRow>
+      </Card>
+      <Button tone="primary" wide disabled={busy || !lines.length} onPress={() => void add()}>
+        Ajouter
+      </Button>
+    </div>
+  );
+}
+
+/** Le compteur des poids, dans les bornes des portions (J3). `one` : ce que pèse une portion. */
+function gramsOf(one: number): Counter {
+  const weight = counterOf({ label: 'g', amount: 1 });
+  const [min, max] = [Math.max(weight.min, PORTIONS.min * one), Math.min(weight.max, PORTIONS.max * one)];
+  return {
+    min,
+    max,
+    step(x, direction) {
+      const next = weight.step(x, direction);
+      return next !== null && next >= min && next <= max ? next : null;
+    },
+  };
+}

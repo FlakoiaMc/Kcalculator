@@ -1,0 +1,5 @@
+.what {
+  padding: 0 4px 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}

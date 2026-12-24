@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { round } from '../core/numbers.ts';
+import { portionsFor } from '../core/recipe.ts';
 import type { FoodInput } from '../core/types.ts';
 import { createFood, foodById, updateFood } from './foods.ts';
 import { addFood, copyDay, createEntry, dayView, entryView, setEntry, setQuantity } from './journal.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
+import { addRecipeFood, createRecipe, logRecipe, recipeView, setRecipe } from './recipes.ts';
 import { applyReference, type Reference } from './reference.ts';
 import { budgetOn, saveTargets, targetOn } from './targets.ts';
 
-/** Rejoue scenario-schema.py avec les fonctions de l'appli, mêmes nombres : étapes 1 à 5, 8 et 11. */
+/** Rejoue scenario-schema.py avec les fonctions de l'appli, mêmes nombres : étapes 1 à 5, 8, 10 et 11. */
 
 const [BEFORE, YESTERDAY, TODAY, LATER] = ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-27'];
 const KEEP = { kcal: 2451, protein: 144, carbs: 271, fat: 88 };
@@ -40,7 +42,7 @@ const V1: Reference = {
   ],
 };
 
-test('scénario de référence, étapes 1 à 5, 8 et 11', async (t) => {
+test('scénario de référence, étapes 1 à 5, 8, 10 et 11', async (t) => {
   const db = openNode();
   await openSchema(db);
   await applyReference(db, V1);
@@ -126,6 +128,17 @@ test('scénario de référence, étapes 1 à 5, 8 et 11', async (t) => {
     assert.deepEqual([id, kcal, protein], [rice, 150, 3.5]);
     const line = (await entryView(db, lunch))!.lines.find(({ id }) => id === riceLine)!;
     near(line.amounts.kcal!, 232.5);
+  });
+
+  await t.test('10. R3 recette : 2 400 kcal pour 4 portions, 1 200 g cuits, 250 g dans l’assiette', async () => {
+    const all = await createFood(db, { ...BAR, name: 'Tout', basis: 'piece', kcal: 100 });
+    const chili = await createRecipe(db, { name: 'Chili' });
+    await addRecipeFood(db, chili, all, { quantity: 24, unit_label: 'part', unit_amount: 1 });
+    await setRecipe(db, chili, { yield_portions: 4, cooked_weight: 1200 });
+    near((await recipeView(db, chili))!.total.kcal, 2400);
+    const portions = portionsFor({ yield_portions: 4, cooked_weight: 1200 }, 250);
+    near(portions, 0.8333, 1e-4);
+    near((await total(await logRecipe(db, chili, { day: '2027-01-10', time: '20:00', portions }))).kcal, 500);
   });
 
   await t.test('11. ce que la base refuse, sans rien laisser', async () => {

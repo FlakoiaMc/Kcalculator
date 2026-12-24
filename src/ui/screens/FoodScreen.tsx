@@ -7,13 +7,14 @@ import type { Basis, Nutrient } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
 import { createFood, foodById, setUserUnit, updateFood } from '../../db/foods.ts';
 import { correctFood, originalValues, rereadLine, resetFood } from '../../db/products.ts';
+import { favoriteAction } from '../add/foodMenu.ts';
 import { createAndAdd } from '../add/add.ts';
 import addStyles from '../add/Add.module.css';
 import { useDraft } from '../drafts.ts';
 import { Doubt } from '../entry/Doubt.tsx';
 import { writeFoods } from '../foods.ts';
 import {
-  Badge, Button, Card, Choice, List, MacroDot, MACROS, NumberField, Screen, Section, TextField,
+  Badge, Button, Card, Choice, IconButton, List, MacroDot, MACROS, NumberField, Screen, Section, TextField,
 } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { back } from '../nav.ts';
@@ -64,6 +65,8 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
   const { source = 'personal', quality_note = null } = found?.food ?? {};
   const doubt = doubtOf({ source, basis, quality_note, corrections: corrected ? 1 : 0, ...values });
 
+  const star = found && favoriteAction(found.food);
+
   const act = async (job: () => Promise<unknown>) => {
     setSaving(true);
     try {
@@ -105,6 +108,7 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
   return (
     <Screen
       title={original ? 'Corriger la fiche' : 'Aliment'}
+      action={star && <IconButton label={star.label} icon={star.icon} onPress={star.run} />}
       footer={
         <>
           <p className={addStyles.problem} role="status">

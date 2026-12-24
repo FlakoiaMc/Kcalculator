@@ -9,6 +9,8 @@ import { audit } from './ecran.ts';
 const open = async (page: Page, query = '') => {
   await page.goto(`./${query}`);
   await expect(page.getByRole('button', { name: "Aujourd'hui" })).toBeVisible();
+  // React affiche d'abord, puis s'abonne à la navigation : quelques millisecondes qu'un doigt ne voit pas, mais qu'un essai trouve.
+  await page.evaluate(() => new Promise((ready) => requestAnimationFrame(() => setTimeout(ready))));
 };
 const sheet = (page: Page, name = 'Ajouter') => page.getByRole('dialog', { name });
 

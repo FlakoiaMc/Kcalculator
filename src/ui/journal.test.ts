@@ -7,8 +7,10 @@ import { createFood } from '../db/foods.ts';
 import { addFood, createEntry, dayView } from '../db/journal.ts';
 import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
-import { copyYesterday, deleteEntry, deleteLine, noteAgain } from './journal.ts';
+import { recipeView } from '../db/recipes.ts';
+import { copyInto, copyYesterday, deleteEntry, deleteLine, noteAgain, saveAsRecipe } from './journal.ts';
 import { connect } from './live.ts';
+import { useNav } from './nav.ts';
 import { undoToast, useToast } from './toast.ts';
 
 const RICE: FoodInput = {
@@ -114,4 +116,42 @@ test('J15 J1 retirer une ligne dit laquelle ; la dernière emporte l’entrée, 
   assert.equal(said(), 'Entrée supprimée');
   await undo();
   assert.deepEqual((await dayView(db, today)).entries.map((e) => e.entry.id), [id]);
+});
+
+test('J22 « Copier vers… » vise plusieurs jours, aux mêmes heures, l’annonce, et s’annule partout', async () => {
+  const ids = [await entry(today, '08:00', 100), await entry(today, '12:30', 200)];
+  const [first, second] = [addDays(today, 1), addDays(today, 3)];
+  await entry(second, '07:00', 10);
+  await copyInto(ids, [first, second]);
+  assert.deepEqual(await kcal(first), [155, 310]);
+  assert.deepEqual(await kcal(second), [15.5, 155, 310]);
+  assert.deepEqual((await dayView(db, first)).entries.map((e) => e.entry.time), ['08:00', '12:30']);
+  assert.equal(said(), '2 entrées copiées sur 2 jours');
+  await undo();
+  assert.deepEqual(await kcal(first), []);
+  assert.deepEqual(await kcal(second), [15.5]);
+  assert.deepEqual(await kcal(today), [155, 310]);
+});
+
+test('I16 J22 vers plusieurs jours, une entrée en attente reste et ne se compte qu’une fois', async () => {
+  const from = addDays(today, 20);
+  const ids = [await entry(from, '08:00', 100), await entry(from, '19:00')];
+  await copyInto(ids, [addDays(from, 1), addDays(from, 2)]);
+  assert.equal(said(), '1 entrée copiée sur 2 jours, 1 en attente laissée');
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  await copyInto(ids, [addDays(from, 3)]);
+  assert.equal(said(), '1 entrée copiée, 1 en attente laissée');
+  assert.deepEqual(await kcal(addDays(from, 3)), [155]);
+});
+
+test('R5 « Enregistrer comme recette » reprend nom et lignes, puis ouvre la recette', async () => {
+  const id = await entry(today, '12:30', 100, 50);
+  await saveAsRecipe(id, 'Riz deux fois');
+  const top = useNav.getState().layers.at(-1);
+  assert.ok(top?.kind === 'screen' && top.screen.name === 'recipe');
+  const view = await recipeView(db, top.screen.recipeId);
+  assert.equal(view!.recipe.name, 'Riz deux fois');
+  assert.equal(view!.recipe.yield_portions, 1);
+  assert.deepEqual(view!.lines.map(({ name, quantity }) => [name, quantity]), [['Riz blanc, cuit', 100], ['Riz blanc, cuit', 50]]);
+  assert.deepEqual(await kcal(today), [232.5]);
 });

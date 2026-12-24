@@ -11,12 +11,13 @@ import type { Db } from '../../db/db.ts';
 import { foodById } from '../../db/foods.ts';
 import { entryView, setEntry, type EntryPatch, type LineView } from '../../db/journal.ts';
 import { needsKey } from '../ai.ts';
+import { entryMenu } from '../copy/menu.ts';
 import { EntryTotals } from '../entry/EntryTotals.tsx';
 import { LineRow } from '../entry/LineRow.tsx';
 import { isOpen, Pending, useProgressText } from '../entry/Pending.tsx';
 import { sumText } from '../home/amounts.ts';
 import {
-  ActionRow, Button, DayField, List, Screen, Section, SelectField, StepperField, TimeField, TitleField, type Macro,
+  ActionRow, Button, DayField, IconButton, List, Screen, Section, SelectField, StepperField, TimeField, TitleField, type Macro,
 } from '../kit/index.ts';
 import { deleteEntry, deleteLine, noteAgain } from '../journal.ts';
 import { useLive, write } from '../live.ts';
@@ -75,6 +76,15 @@ export function EntryScreen({ entryId, lineId }: { entryId: number; lineId?: num
   return (
     <Screen
       title="Entrée"
+      action={
+        lines.length > 0 && (
+          <IconButton
+            label="Plus : Entrée"
+            icon="more"
+            onPress={() => openSheet({ name: 'menu', title: view.title, actions: entryMenu(view) })}
+          />
+        )
+      }
       heading={
         <TitleField label="Nom" value={entry.name} onChange={(name) => save({ name })} placeholder={entryName('', names)} />
       }

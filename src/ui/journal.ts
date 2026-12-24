@@ -1,8 +1,11 @@
 import { addDays, dayOf, timeOf } from '../core/day.ts';
 import { entryName } from '../core/entryName.ts';
 import { plural } from '../core/format.ts';
-import { copyDay, copyEntries, removeEntries, removeEntry, removeLine, restore, type LineView } from '../db/journal.ts';
+import { copyDay, copyEntries, copyTo, removeEntries, removeEntry, removeLine, restore, type LineView } from '../db/journal.ts';
+import { createRecipe } from '../db/recipes.ts';
+import { writeFoods } from './foods.ts';
 import { write } from './live.ts';
+import { push } from './nav.ts';
 import { toast } from './toast.ts';
 
 /** Les gestes du journal communs à l'accueil, à la feuille d'ajout et à l'entrée : chacun écrit, l'annonce, et sait s'annuler. */
@@ -23,13 +26,29 @@ async function once<T>(gesture: string, job: () => Promise<T>): Promise<T | unde
 
 const forget = (ids: readonly number[]) => () => write((db) => removeEntries(db, ids));
 
+/** Trois entrées sur deux jours en créent six : l'annonce dit ce qui a été choisi. */
+function announce({ created, pending }: { created: readonly number[]; pending: number }, days: number) {
+  const n = created.length / days;
+  const where = days > 1 ? ` sur ${days} jours` : '';
+  const left = pending ? `, ${pending} en attente ${plural(pending, 'laissée')}` : '';
+  toast(`${n} ${plural(n, 'entrée')} ${plural(n, 'copiée')}${where}${left}`, forget(created));
+}
+
 /** « Copier d'hier » : la veille du jour affiché (J17), sauf ce qui attend son analyse (I16). */
 export const copyYesterday = (day: string) =>
   once(`copy ${day}`, async () => {
-    const { created, pending } = await write((db) => copyDay(db, addDays(day, -1), day));
-    const { length } = created;
-    const left = pending ? `, ${pending} en attente ${plural(pending, 'laissée')}` : '';
-    toast(`${length} ${plural(length, 'entrée')} ${plural(length, 'copiée')}${left}`, forget(created));
+    announce(await write((db) => copyDay(db, addDays(day, -1), day)), 1);
+  });
+
+/** « Copier vers… » : aux mêmes heures, sur chaque jour choisi (J22). */
+export const copyInto = (entryIds: readonly number[], days: readonly string[]) =>
+  once(`copy ${entryIds} ${days}`, async () => announce(await write((db) => copyTo(db, entryIds, days)), days.length));
+
+/** Les lignes d'une entrée deviennent une recette, qui s'ouvre (R5). */
+export const saveAsRecipe = (entryId: number, name: string) =>
+  once(`recipe ${entryId}`, async () => {
+    const recipeId = await writeFoods((db) => createRecipe(db, { name, entryId }));
+    push({ name: 'recipe', recipeId });
   });
 
 /** « Noter à nouveau » : à aujourd'hui, à l'heure du moment (J18). */

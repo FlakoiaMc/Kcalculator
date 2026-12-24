@@ -9,6 +9,7 @@ import {
   copyable,
   copyDay,
   copyEntries,
+  copyTo,
   createEntry,
   dayView,
   entryView,
@@ -646,4 +647,47 @@ test('J17 copyable compte les entrées d’un jour qui se copient : pas celles e
   await createEntry(db, NOON); // en attente
   assert.equal(await copyable(db, D23), 1);
   assert.equal(await copyable(db, D24), 0);
+});
+
+// ----------------------------------------------------------- Copier vers
+
+test('J22 un déjeuner copié sur trois jours : mêmes heures, mêmes repas, valeurs relues (J16)', async () => {
+  const s = await fresh();
+  const { id } = await lunch(s, 2);
+  await setEntry(s.db, id, { meal: 'snack' }); // choisi à la main
+  const coffee = await createEntry(s.db, { day: D23, time: '13:10', name: 'Café' });
+  await addFood(s.db, coffee, s.milk, q(100, 'ml'));
+  const before = await dayView(s.db, D23);
+  await updateFood(s.db, s.rice, input('Riz blanc, cuit', 255));
+
+  const days = ['2026-12-25', '2026-12-26', '2026-12-30'];
+  const { created, pending } = await copyTo(s.db, [id, coffee], [...days, days[0]!]); // un jour ne reçoit qu'une copie
+  assert.deepEqual([created.length, pending], [6, 0]);
+  for (const day of days) {
+    const { entries } = await dayView(s.db, day);
+    assert.deepEqual(entries.map((e) => [e.title, e.entry.time, e.entry.meal, e.entry.portions]), [
+      ['Café', '13:10', 'lunch', 1],
+      ['Oeuf, riz blanc, lait', '12:30', 'snack', 2],
+    ]);
+    near(entries[1]!.total.kcal, 2 * (464.5 + 150));
+  }
+  assert.deepEqual(await dayView(s.db, D23), before);
+  await removeEntries(s.db, created); // « Annuler »
+  assert.equal((await dayView(s.db, days[0]!)).entries.length, 0);
+});
+
+test('I16 une entrée en attente ne se copie pas et se compte une fois, quel que soit le nombre de jours', async () => {
+  const s = await fresh();
+  const { id } = await lunch(s);
+  const waiting = await createEntry(s.db, NOON);
+  const { created, pending } = await copyTo(s.db, [id, waiting], [D22, D24]);
+  assert.deepEqual([created.length, pending], [2, 1]);
+});
+
+test('J22 copier vers plusieurs jours : tout ou rien', async () => {
+  const s = await fresh();
+  const { id } = await lunch(s);
+  const before = await dump(s.db);
+  await assert.rejects(copyTo(s.db, [id], [D24, '2026-02-30']));
+  assert.deepEqual(await dump(s.db), before);
 });

@@ -82,8 +82,9 @@ test('P9 un appui, un appel, jamais à la frappe ; dès deux lettres, juste avan
   await search(page, 's');
   await expect(online(page)).toBeHidden();
   await field(page).fill('skyr');
-  await expect(sheet(page).getByRole('listitem').last()).toHaveText('Créer “skyr”');
-  await expect(sheet(page).getByRole('listitem').nth(-2)).toHaveText('Produits en ligne');
+  const rows = sheet(page).getByRole('listitem');
+  for (const [i, text] of ['Créer la recette “skyr”', 'Créer “skyr”', 'Produits en ligne'].entries())
+    await expect(rows.nth(-1 - i)).toHaveText(text);
   expect(calls.search).toBe(0);
   await online(page).click();
   await expect(row(page, /^Skyr nature/)).toHaveText(/Marque test.*450 g/);

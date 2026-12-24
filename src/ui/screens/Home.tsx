@@ -5,10 +5,11 @@ import { copyable, dayView } from '../../db/journal.ts';
 import { readState } from '../../db/state.ts';
 import { budgetOn } from '../../db/targets.ts';
 import type { Mode } from '../home/amounts.ts';
+import { copyMenu } from '../copy/menu.ts';
 import { Journal } from '../home/Journal.tsx';
 import { Summary } from '../home/Summary.tsx';
 import { copyYesterday } from '../journal.ts';
-import { Button, EmptyState, FloatingButton, Page, WeekStrip } from '../kit/index.ts';
+import { Button, EmptyState, FloatingButton, IconButton, Page, WeekStrip } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { openSheet, setDay, useNav } from '../nav.ts';
 
@@ -29,11 +30,18 @@ export function Home() {
   const { day, today } = useNav();
   const home = useLive((db) => readHome(db, day, today), [day, today]);
   if (!home) return null;
+  const title = dayTitle(home.day, home.today);
+  const actions = copyMenu(home.entries, title);
   return (
     <Page
       // Le jour de la réponse, comme tout le reste : jamais le titre d'un jour sur les repas d'un autre.
-      title={dayTitle(home.day, home.today)}
+      title={title}
       onTitle={() => openSheet({ name: 'calendar', day, pick: setDay })}
+      action={
+        actions.length > 0 && (
+          <IconButton label={`Plus : ${title}`} icon="more" onPress={() => openSheet({ name: 'menu', title, actions })} />
+        )
+      }
       floating={<FloatingButton label="Ajouter" onPress={() => openSheet({ name: 'add' })} />}
     >
       {/* Lui suit le doigt : un balayage part de la semaine demandée, même si la base n'a pas encore répondu. */}

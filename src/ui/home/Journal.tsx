@@ -5,9 +5,10 @@ import { MEALS } from '../../core/types.ts';
 import type { AnalysisView } from '../../db/analysis.ts';
 import type { EntryView } from '../../db/journal.ts';
 import { useOnline } from '../entry/online.ts';
+import { copyMenu, entryMenu } from '../copy/menu.ts';
 import { deleteEntry, noteAgain } from '../journal.ts';
-import { Badge, List, MacroDot, MACROS, Row, Section } from '../kit/index.ts';
-import { push } from '../nav.ts';
+import { Badge, IconButton, List, MacroDot, MACROS, Row, Section } from '../kit/index.ts';
+import { openSheet, push } from '../nav.ts';
 import { sumText } from './amounts.ts';
 import styles from './Journal.module.css';
 import { waitingText } from './waiting.ts';
@@ -29,9 +30,22 @@ export function Journal({ entries, waiting }: JournalProps) {
     // Une entrée en attente compte pour une ligne inconnue : le total dit « au moins » (J19).
     const pending = own.filter(({ lines }) => !lines.length).length;
     const total = sumText(fmtKcal, sum('kcal'), sum('kcal_unknown') + pending, sum('lines') + pending);
+    const title = MEAL_LABELS[meal];
+    const actions = copyMenu(own, title);
     return (
       own.length > 0 && (
-        <Section key={meal} title={MEAL_LABELS[meal]} aside={total}>
+        <Section
+          key={meal}
+          title={title}
+          aside={
+            <span className={styles.aside}>
+              {total}
+              {actions.length > 0 && (
+                <IconButton label={`Plus : ${title}`} icon="more" onPress={() => openSheet({ name: 'menu', title, actions })} />
+              )}
+            </span>
+          }
+        >
           <List>
             {own.map((view) =>
               view.lines.length ? (
@@ -65,7 +79,8 @@ function WaitingRow({ entry: { id, time }, title, analysis }: EntryView & { anal
   );
 }
 
-function EntryRow({ entry: { id, time, needs_review }, title, total }: EntryView) {
+function EntryRow(view: EntryView) {
+  const { entry: { id, time, needs_review }, title, total } = view;
   const kcal = (unit: typeof fmtKcal) => sumText(unit, total.kcal, total.kcal_unknown, total.lines);
   return (
     <Row
@@ -81,6 +96,7 @@ function EntryRow({ entry: { id, time, needs_review }, title, total }: EntryView
       onPress={() => push({ name: 'entry', entryId: id })}
       menu={[
         { label: 'Noter à nouveau', icon: 'again', run: () => void noteAgain(id) },
+        ...entryMenu(view),
         { label: 'Supprimer', icon: 'trash', run: () => void deleteEntry(id) },
       ]}
     />

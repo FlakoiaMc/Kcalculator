@@ -1,7 +1,7 @@
 import { NUTRIENTS, type Quantity, type Values } from '../core/types.ts';
 import type { Product } from '../off/product.ts';
 import type { Db } from './db.ts';
-import { addedByHand, nextPosition } from './journal.ts';
+import { absorbRecipe, addedByHand, nextPosition } from './journal.ts';
 
 const VALUES = NUTRIENTS.join(', ');
 const PRODUCT = ['name', 'brand', 'basis', ...NUTRIENTS, 'quality_note'] as const;
@@ -42,6 +42,7 @@ export const addPending = (
   q: Quantity = { quantity: 100, unit_label: 'g', unit_amount: 1 },
 ): Promise<number> =>
   db.tx(async (tx) => {
+    await absorbRecipe(tx, entryId);
     const { lastId } = await tx.run(
       `INSERT INTO entry_line (entry_id, position, barcode, name, quantity, unit_label, unit_amount)
        VALUES (?1, ?6, ?2, 'Produit ' || ?2, ?3, ?4, ?5)`,
