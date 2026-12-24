@@ -1,4 +1,4 @@
-/** Les tables de doc/specs/reference/moteur/golden.json ; un test compare ligne à ligne. */
+/** Les tables de doc/specs/reference/moteur/golden.json, sauf 19 MET repris du Compendium 2024 (S8) ; un test compare ligne à ligne. */
 
 export type GoalId = 'cut-aggressive' | 'cut' | 'recomp-deficit' | 'recomp' | 'maintenance' | 'lean-bulk';
 
@@ -46,22 +46,22 @@ export const DAY_LINES: readonly DayLine[] = [
 ];
 export const ACTIVITIES: readonly Activity[] = [
   { id: 'run', label: 'Course à pied', category: 'Cardio', met: null },
-  { id: 'walk-slow', label: 'Marche normale (5 km/h)', category: 'Cardio', met: 3.3 },
-  { id: 'walk-brisk', label: 'Marche rapide (6 km/h)', category: 'Cardio', met: 4.3 },
-  { id: 'walk-fast', label: 'Marche très rapide (7 km/h)', category: 'Cardio', met: 5 },
-  { id: 'bike-leisure', label: 'Vélo loisir (<16 km/h)', category: 'Cardio', met: 5.5 },
+  { id: 'walk-slow', label: 'Marche normale (5 km/h)', category: 'Cardio', met: 3.8 },
+  { id: 'walk-brisk', label: 'Marche rapide (6 km/h)', category: 'Cardio', met: 4.8 },
+  { id: 'walk-fast', label: 'Marche très rapide (7 km/h)', category: 'Cardio', met: 5.5 },
+  { id: 'bike-leisure', label: 'Vélo loisir (<16 km/h)', category: 'Cardio', met: 4 },
   { id: 'bike-moderate', label: 'Vélo modéré (16-19 km/h)', category: 'Cardio', met: 6.8 },
   { id: 'bike-vigorous', label: 'Vélo soutenu (19-22 km/h)', category: 'Cardio', met: 8 },
   { id: 'bike-fast', label: 'Vélo rapide (22-26 km/h)', category: 'Cardio', met: 10 },
   { id: 'bike-racing', label: 'Vélo course (>26 km/h)', category: 'Cardio', met: 12 },
-  { id: 'spinning', label: 'Spinning / vélo intérieur', category: 'Cardio', met: 8.5 },
+  { id: 'spinning', label: 'Spinning / vélo intérieur', category: 'Cardio', met: 9 },
   { id: 'elliptical', label: 'Vélo elliptique', category: 'Cardio', met: 5 },
-  { id: 'rowing-moderate', label: 'Rameur modéré', category: 'Cardio', met: 7 },
-  { id: 'rowing-vigorous', label: 'Rameur vigoureux', category: 'Cardio', met: 8.5 },
+  { id: 'rowing-moderate', label: 'Rameur modéré', category: 'Cardio', met: 7.5 },
+  { id: 'rowing-vigorous', label: 'Rameur vigoureux', category: 'Cardio', met: 11 },
   { id: 'stairmaster', label: 'Stairmaster / escaliers', category: 'Cardio', met: 9 },
   { id: 'jump-rope', label: 'Corde à sauter', category: 'Cardio', met: 12.3 },
   { id: 'swim-light', label: 'Natation tranquille (>2:30/100m)', category: 'Natation', met: 5.8 },
-  { id: 'swim-moderate', label: 'Natation modérée (2:00-2:30/100m)', category: 'Natation', met: 7 },
+  { id: 'swim-moderate', label: 'Natation modérée (2:00-2:30/100m)', category: 'Natation', met: 8 },
   { id: 'swim-vigorous', label: 'Natation soutenue (<2:00/100m)', category: 'Natation', met: 9.8 },
   { id: 'aquagym', label: 'Aquagym', category: 'Natation', met: 5.3 },
   { id: 'weights-light', label: 'Musculation légère', category: 'Force', met: 3.5 },
@@ -69,22 +69,22 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'weights-vigorous', label: 'Musculation vigoureuse', category: 'Force', met: 6 },
   { id: 'crossfit', label: 'CrossFit', category: 'Force', met: 8 },
   { id: 'powerlifting', label: 'Powerlifting / haltérophilie', category: 'Force', met: 6 },
-  { id: 'circuit', label: 'Circuit training', category: 'Force', met: 8 },
+  { id: 'circuit', label: 'Circuit training', category: 'Force', met: 7.5 },
   { id: 'hiit', label: 'HIIT', category: 'HIIT', met: 9 },
-  { id: 'tabata', label: 'Tabata', category: 'HIIT', met: 9.5 },
-  { id: 'functional', label: 'Training fonctionnel / burpees', category: 'HIIT', met: 8 },
+  { id: 'tabata', label: 'Tabata', category: 'HIIT', met: 11 },
+  { id: 'functional', label: 'Training fonctionnel / burpees', category: 'HIIT', met: 7.5 },
   { id: 'boxing', label: 'Boxe (sparring)', category: 'Combat', met: 7.8 },
   { id: 'boxing-bag', label: 'Sac de frappe', category: 'Combat', met: 5.5 },
   { id: 'mma', label: 'MMA', category: 'Combat', met: 10.3 },
   { id: 'judo', label: 'Judo / Karaté / Taekwondo', category: 'Combat', met: 10.3 },
   { id: 'bjj', label: 'Jiu-jitsu brésilien', category: 'Combat', met: 7.3 },
-  { id: 'tennis', label: 'Tennis', category: 'Raquette', met: 7.3 },
-  { id: 'squash', label: 'Squash', category: 'Raquette', met: 12 },
+  { id: 'tennis', label: 'Tennis', category: 'Raquette', met: 6.8 },
+  { id: 'squash', label: 'Squash', category: 'Raquette', met: 7.3 },
   { id: 'padel', label: 'Padel', category: 'Raquette', met: 7.3 },
   { id: 'badminton', label: 'Badminton', category: 'Raquette', met: 5.5 },
   { id: 'pingpong', label: 'Tennis de table', category: 'Raquette', met: 4 },
   { id: 'football', label: 'Football', category: 'Collectif', met: 7 },
-  { id: 'basketball', label: 'Basketball', category: 'Collectif', met: 6.5 },
+  { id: 'basketball', label: 'Basketball', category: 'Collectif', met: 7.5 },
   { id: 'volleyball', label: 'Volleyball', category: 'Collectif', met: 4 },
   { id: 'rugby', label: 'Rugby', category: 'Collectif', met: 8.3 },
   { id: 'handball', label: 'Handball', category: 'Collectif', met: 8 },
@@ -97,11 +97,11 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: 'hiking-hills', label: 'Randonnée vallonnée', category: 'Outdoor', met: 7.3 },
   { id: 'climbing', label: 'Escalade', category: 'Outdoor', met: 8 },
   { id: 'mtb', label: 'VTT', category: 'Outdoor', met: 8.5 },
-  { id: 'trail', label: 'Trail running', category: 'Outdoor', met: 10 },
-  { id: 'ski-alpine', label: 'Ski alpin', category: 'Outdoor', met: 5.3 },
-  { id: 'ski-nordic', label: 'Ski de fond', category: 'Outdoor', met: 9 },
-  { id: 'snowboard', label: 'Snowboard', category: 'Outdoor', met: 5.3 },
-  { id: 'surfing', label: 'Surf', category: 'Outdoor', met: 5 },
+  { id: 'trail', label: 'Trail running', category: 'Outdoor', met: 9.3 },
+  { id: 'ski-alpine', label: 'Ski alpin', category: 'Outdoor', met: 6.3 },
+  { id: 'ski-nordic', label: 'Ski de fond', category: 'Outdoor', met: 8.5 },
+  { id: 'snowboard', label: 'Snowboard', category: 'Outdoor', met: 6.3 },
+  { id: 'surfing', label: 'Surf', category: 'Outdoor', met: 3 },
   { id: 'aerobic', label: 'Aérobic', category: 'Danse', met: 7.3 },
   { id: 'step', label: 'Step', category: 'Danse', met: 7.5 },
   { id: 'zumba', label: 'Zumba', category: 'Danse', met: 6.5 },
@@ -114,8 +114,8 @@ export const MARGIN = 0.12;
 export const PACE = { min: 2.5, max: 15, usual: 6 };
 
 /** `pace` : minutes par km, pour la course. */
-export function metOf(id: string, pace: number = PACE.usual): number {
-  const activity = ACTIVITIES.find((a) => a.id === id);
+export function metOf(id: string, pace: number = PACE.usual, table: readonly Activity[] = ACTIVITIES): number {
+  const activity = table.find((a) => a.id === id);
   if (!activity) throw new Error(`Activité inconnue : ${id}`);
   return activity.met ?? Math.max(3, 0.85 * (60 / pace) + 1.5);
 }

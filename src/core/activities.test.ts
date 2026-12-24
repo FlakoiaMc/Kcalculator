@@ -22,12 +22,22 @@ test('C11 la journée type est celle de golden.json ; les loisirs, à part, sont
   assert.deepEqual([leisure.id, leisure.met], ['leisure', LEISURE_MET]);
 });
 
-test('C12 les 61 activités sont celles de golden.json, ligne à ligne', () => {
+/** Le tableau de la partie 13 du PRD : activité, page V1, Compendium 2024. */
+const S8 = [...readFileSync(new URL('../../doc/specs/PRD.md', import.meta.url), 'utf8').matchAll(/^\|`([\w-]+)`\|([\d,]+)\|([\d,]+)\|\d{5}\|$/gm)].map(
+  ([, id, before, after]) => ({ id, before: Number(before!.replace(',', '.')), after: Number(after!.replace(',', '.')) }),
+);
+
+test('C12 S8 les 61 activités sont celles de golden.json, ligne à ligne, sauf les 19 MET de 2024', () => {
+  assert.equal(S8.length, 19);
   const lines = ACTIVITIES.map((a) => ({ id: a.id, nom: a.label, categorie: a.category, met: a.met }));
   assert.equal(lines.length, 61);
   assert.deepEqual(
     lines,
-    tables.activites.map(({ id, nom, categorie, met }: Record<string, unknown>) => ({ id, nom, categorie, met })),
+    tables.activites.map(({ id, nom, categorie, met }: Record<string, unknown>) => {
+      const change = S8.find((row) => row.id === id);
+      if (change) assert.equal(met, change.before, `${id} : la valeur d'origine du tableau`);
+      return { id, nom, categorie, met: change ? change.after : met };
+    }),
   );
   assert.equal(PACE.usual, tables.activites[0].allureParDefaut);
 });
@@ -37,6 +47,6 @@ test('C12 course : le MET suit l’allure, jamais sous 3 ; ailleurs, celui de la
   assert.ok(Math.abs(metOf('run', PACE.min) - 21.9) < 1e-9);
   assert.ok(Math.abs(metOf('run', PACE.max) - 4.9) < 1e-9);
   assert.equal(metOf('run', 60), 3);
-  assert.equal(metOf('tennis', 6), 7.3);
+  assert.equal(metOf('tennis', 6), 6.8);
   assert.throws(() => metOf('inconnu'));
 });

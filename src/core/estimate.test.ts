@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DAY_LINES, GOALS } from './activities.ts';
+import { ACTIVITIES, DAY_LINES, GOALS } from './activities.ts';
 import { ageOn, atFloor, BODY_LIMITS, estimate, missing, type Body, type EstimateInput, type Week } from './estimate.ts';
 
 const golden = JSON.parse(
   readFileSync(new URL('../../doc/specs/reference/moteur/golden.json', import.meta.url), 'utf8'),
 );
 const TODAY = '2026-12-24';
+/** Les MET d'origine : ceux des dix cas (S8). */
+const V1 = ACTIVITIES.map((a) => ({ ...a, met: golden.tables.activites.find((g: any) => g.id === a.id).met as number | null }));
 const MAN: Body = { sex: 'male', birth: '1996-12-24', height: 180, body_fat: null, formula: 'mifflin' };
 const WEEK: Week = { hours: Object.fromEntries(DAY_LINES.map((l) => [l.id, l.hours])), mets: {}, sports: [] };
 const CUT: EstimateInput = {
@@ -43,7 +45,7 @@ for (const { id, nom, entrees, corrige } of golden.cas) {
   test(`C13 cas ${id} de golden.json : ${nom}`, () => {
     const input = inputOf(entrees);
     assert.deepEqual(missing(input.body, input.kg, TODAY), []);
-    const result = estimate(input);
+    const result = estimate(input, V1);
     const { cible: kcal, P: protein, G: carbs, L: fat, pourcents, alertes } = corrige;
     assert.deepEqual(result.target, { kcal, protein, carbs, fat });
     assert.deepEqual(result.percents, { protein: pourcents.P, carbs: pourcents.G, fat: pourcents.L });

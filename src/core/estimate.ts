@@ -1,4 +1,4 @@
-import { DAY_LINES, GOALS, LEISURE_MET, metOf, type GoalId } from './activities.ts';
+import { ACTIVITIES, DAY_LINES, GOALS, LEISURE_MET, metOf, type Activity, type GoalId } from './activities.ts';
 import { round } from './numbers.ts';
 import { carbsFor } from './targets.ts';
 import type { Target } from './types.ts';
@@ -99,8 +99,8 @@ function split(kcal: number, protein: number, fat: number, bmr: number) {
   };
 }
 
-/** Portage de moteur-corrige.mjs (C13). Suppose le corps complet : `missing` ne rend rien. */
-export function estimate(input: EstimateInput): Estimate {
+/** Portage de moteur-corrige.mjs (C13). Suppose le corps complet : `missing` ne rend rien. `activities` : les MET d'origine, pour les essais (S8). */
+export function estimate(input: EstimateInput, activities: readonly Activity[] = ACTIVITIES): Estimate {
   const { body, kg, today, week, goal, proteinPerKg, fatPerKg, sportMode } = input;
   const bmr = bmrOf(body, kg, today);
   const lines = DAY_LINES.map((line) => ({
@@ -110,7 +110,7 @@ export function estimate(input: EstimateInput): Estimate {
   const sports = sportMode === 'included' ? week.sports : [];
   const busy = sum(lines, (l) => l.hours) + sum(sports, (s) => s.hours) / 7;
   const leisure = Math.max(0, 24 - busy);
-  const sportMet = sum(sports, (s) => s.hours * metOf(s.id, s.pace)) / 7;
+  const sportMet = sum(sports, (s) => s.hours * metOf(s.id, s.pace, activities)) / 7;
   const nap = (sum(lines, (l) => l.hours * l.met) + leisure * LEISURE_MET + sportMet) / 24;
   const dej = bmr * nap;
   const { delta } = GOALS.find((g) => g.id === goal)!;
