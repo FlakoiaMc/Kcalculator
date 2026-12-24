@@ -13,6 +13,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "e2e": "playwright test",
+    "essai": "node scripts/essai.ts",
+    "planche": "node scripts/planche.ts",
     "verif": "npm run types && npm test && npm run build && npm run e2e",
     "schema": "node scripts/sync-schema.ts",
     "icons": "node scripts/icons.ts",

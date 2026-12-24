@@ -79,6 +79,30 @@ test('tx : une transaction intérieure qui échoue n’annule qu’elle-même', 
   assert.deepEqual(await values(db), ['a', 'c']);
 });
 
+test('tx : des écritures lancées ensemble dont la première échoue : rien n’en reste', async () => {
+  const db = await table();
+  const add = (tx: Db, v: string) => tx.run('INSERT INTO t (v) VALUES (?)', [v]);
+  await assert.rejects(db.tx((tx) => Promise.all([tx.run('INSERT INTO absente VALUES (1)'), add(tx, 'a'), add(tx, 'b')])));
+  await db.run('INSERT INTO t (v) VALUES (?)', ['suite']);
+  assert.deepEqual(await values(db), ['suite']);
+});
+
+test('tx : une écriture lancée sans être attendue fait partie de la transaction', async () => {
+  const db = await table();
+  await db.tx(async (tx) => {
+    for (const v of ['a', 'b', 'c']) void tx.run('INSERT INTO t (v) VALUES (?)', [v]);
+  });
+  const seen = await values(db);
+  await assert.rejects(
+    db.tx(async (tx) => {
+      for (const v of ['d', 'e']) tx.run('INSERT INTO t (v) VALUES (?)', [v]).catch(() => undefined);
+      throw new Error('arrêt');
+    }),
+    /arrêt/,
+  );
+  assert.deepEqual([seen, await values(db)], [['a', 'b', 'c'], ['a', 'b', 'c']]);
+});
+
 test('tx : la connexion d’une transaction finie ne sert plus', async () => {
   const db = await table();
   let kept: Db | undefined;

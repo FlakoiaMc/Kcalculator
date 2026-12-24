@@ -122,6 +122,12 @@ test('A11 l’état se lit dans le libellé : cru l’emporte, une cuisson vaut 
   assert.equal(stateOf('Poulet, filet sans peau grillé/poêlé'), 'cuit');
   assert.equal(stateOf('Pomme de terre, frite, surgelée, crue'), 'cru');
   assert.equal(stateOf('Miel'), null);
+  assert.equal(stateOf('Porc, filet mignon cuit'), 'cuit');
+  // Le mot y est, mais pas la cuisson.
+  assert.equal(stateOf('Fromage de chèvre à pâte pressée non cuite, type tomme'), null);
+  assert.equal(stateOf('Pomme de terre sautée/poêlée/rissolée, préfrite, surgelée, à cuire'), null);
+  assert.equal(stateOf('Frites de pommes de terre, surgelées, préfrites, pour cuisson au four'), null);
+  assert.equal(stateOf('Bonbon dur et sucette'), null);
   assert.equal(stateOf('Crumble'), null);
 });
 

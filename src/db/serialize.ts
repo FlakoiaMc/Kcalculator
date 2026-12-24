@@ -8,13 +8,22 @@ export function serialize(raw: RawDb): Db {
   return level(raw, 0).db;
 }
 
-function level(raw: RawDb, depth: number): { db: Db; end: () => void } {
+interface Level {
+  db: Db;
+  /** Plus aucun appel. Ce qui attendait son tour passe encore, ou se perd si `cancelled` : rien ne s'écrit hors transaction. */
+  end: (cancelled: boolean) => Promise<unknown>;
+}
+
+function level(raw: RawDb, depth: number): Level {
   let tail: Promise<unknown> = Promise.resolve();
-  let ended = false;
+  let state: 'open' | 'ended' | 'cancelled' = 'open';
 
   const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
-    if (ended) return Promise.reject(new Error('Cette transaction est finie.'));
-    const result = tail.then(job);
+    if (state !== 'open') return Promise.reject(new Error('Cette transaction est finie.'));
+    const result = tail.then(() => {
+      if (state === 'cancelled') throw new Error('Cette transaction est annulée.');
+      return job();
+    });
     tail = result.catch(() => undefined);
     return result;
   };
@@ -38,20 +47,21 @@ function level(raw: RawDb, depth: number): { db: Db; end: () => void } {
         const inner = level(raw, depth + 1);
         try {
           const result = await fn(inner.db);
+          await inner.end(false);
           await raw.script(commit);
           return result;
         } catch (error) {
+          await inner.end(true);
           await raw.script(rollback).catch(() => undefined); // SQLite a parfois déjà tout annulé
           throw error;
-        } finally {
-          inner.end();
         }
       }),
   };
   return {
     db,
-    end: () => {
-      ended = true;
+    end: (cancelled) => {
+      state = cancelled ? 'cancelled' : 'ended';
+      return tail;
     },
   };
 }

@@ -23,10 +23,12 @@ export class AlreadyOpenError extends Error {
 const PLACE = 'kcal.storage';
 /** Temps laissé à une page qui se ferme pour rendre la base, en ms. */
 const PATIENCE = 2000;
+/** Muet au-delà, en ms, le stockage est perdu. Une grosse écriture en cours au retour au premier plan dure bien moins. */
+const SILENCE = 15_000;
 
 interface Options {
   storage?: StorageKind;
-  /** Appelée au retour au premier plan si le stockage ne répond plus : iOS le coupe parfois, jusqu'au rechargement. */
+  /** Appelée au retour au premier plan si le stockage refuse ou se tait : iOS le coupe parfois, jusqu'au rechargement. */
   onLost?: () => void;
 }
 
@@ -40,12 +42,17 @@ export async function openWeb({ storage, onLost }: Options = {}): Promise<WebDat
       const kind = await call('open', place);
       localStorage.setItem(PLACE, kind);
       const db = database(worker, call, 0);
-      if (onLost)
+      if (onLost) {
+        let silence: ReturnType<typeof setTimeout> | undefined;
         document.addEventListener('visibilitychange', () => {
+          clearTimeout(silence);
+          if (document.visibilityState !== 'visible') return;
+          silence = setTimeout(onLost, SILENCE);
           // La lecture attend la fin d'une transaction en cours, où SQLite ne relirait pas le fichier.
-          const answer = () => (kind === 'opfs' ? db.get('PRAGMA user_version') : call('check'));
-          if (document.visibilityState === 'visible') answer().catch(onLost);
+          const answer = kind === 'opfs' ? db.get('PRAGMA user_version') : call('check');
+          answer.then(() => clearTimeout(silence), onLost);
         });
+      }
       return { db, storage: kind, openBytes: async (bytes) => database(worker, call, await call('openBytes', bytes)) };
     } catch (error) {
       worker.terminate(); // il rend le verrou et les fichiers

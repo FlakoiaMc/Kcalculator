@@ -25,6 +25,8 @@ const COOKING = new Set([
   ...list(`bouilli bouillie bouillis bouillies vapeur roti rotie rotis roties grille grillee grilles grillees
     poele poelee poeles poelees frit frite frits frites dur poche brouille braise braisee`),
 ]);
+/** Ces mots-là ne disent pas une cuisson faite : « pâte pressée non cuite », « préfrite, à cuire », « bonbon dur ». */
+const NOT_COOKED = /\b(non cuite?s?|a cuire|pour cuisson|bonbon dur)\b/;
 /** À part : 100 g de café moulu ne sont pas 100 g de café. Ces libellés reculent si la requête ne les nomme pas. */
 const APART = list(`poudre deshydrate deshydratee deshydrates deshydratees lyophilise lyophilisee moulu moulue soluble
   feuille puree cheval martinique shiitake`);
@@ -126,7 +128,7 @@ const useful = (words: readonly Word[], neutral: ReadonlySet<string>) =>
   words.filter(({ folded, text }) => !STOP.has(folded) && !neutral.has(folded) && !/^\d+$/.test(text));
 
 const stateIn = (words: readonly Word[]): State => (some(words, RAW) ? 'cru' : some(words, COOKING) ? 'cuit' : null);
-export const stateOf = (label: string): State => stateIn(split(label));
+export const stateOf = (label: string): State => (NOT_COOKED.test(fold(label)) ? null : stateIn(split(label)));
 
 export function prepare<T extends Searchable>(item: T): Prepared<T> {
   const words = split(item.label);

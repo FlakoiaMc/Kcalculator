@@ -373,6 +373,37 @@ test.describe('choix du stockage', () => {
     expect(await all(page, 'SELECT v FROM t')).toEqual([{ v: 'gardé' }]);
   });
 
+  test('tuée au premier lancement, un seul fichier créé sur six : elle s’ouvre et écrit au lancement suivant', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', NO_OPFS);
+    await sabotage(page, `{
+      const { getFileHandle } = FileSystemDirectoryHandle.prototype;
+      let made = 0;
+      FileSystemDirectoryHandle.prototype.getFileHandle = function (name, options) {
+        const stuck = options?.create && !name.includes('sync-check') && ++made > 1;
+        return stuck ? new Promise(() => undefined) : getFileHandle.call(this, name, options);
+      };
+    }`);
+    await page.goto('./');
+    await page.evaluate(() => void window.bench.openWeb());
+    const files = () =>
+      page.evaluate(async () => {
+        const count = async (folder: FileSystemDirectoryHandle): Promise<number> => {
+          let n = 0;
+          for await (const item of (folder as unknown as { values(): AsyncIterable<FileSystemHandle> }).values())
+            n += item.kind === 'file' ? 1 : await count(item as FileSystemDirectoryHandle);
+          return n;
+        };
+        return count(await navigator.storage.getDirectory());
+      });
+    await expect.poll(files).toBe(1);
+    await page.unrouteAll();
+
+    expect(await reopen(page)).toBe('opfs');
+    await script(page, "CREATE TABLE t (v TEXT); INSERT INTO t VALUES ('gardé')");
+    expect(await reopen(page)).toBe('opfs');
+    expect(await all(page, 'SELECT v FROM t')).toEqual([{ v: 'gardé' }]);
+  });
+
   test('fichiers encore tenus et lieu oublié : on attend, sans ouvrir de base vide ailleurs', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', NO_OPFS);
     await sabotage(page, failing('NoModificationAllowedError'));
@@ -499,6 +530,25 @@ test.describe('démarrage', () => {
     await button(page, 'Planter').click();
     await expect(page.getByText('Écran : Accueil')).toHaveText(/Code : Error\nMessage : plantage à l’affichage$/);
     await button(page, 'Réessayer').click();
+    await expect(app(page)).toBeVisible();
+  });
+
+  test('retour au premier plan : le stockage se tait sans rien dire, l’appli se recharge', async ({ page }) => {
+    await sabotage(page, "new BroadcastChannel('silence').onmessage = () => { self.postMessage = () => undefined; }");
+    await page.clock.install();
+    await start(page);
+    await expect(app(page)).toBeVisible();
+    await page.evaluate(() => {
+      Object.assign(window, { before: true });
+      new BroadcastChannel('silence').postMessage('');
+    });
+    await page.waitForTimeout(100); // le temps que le worker l'entende
+    const reload = page.waitForEvent('load');
+    await page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await page.clock.runFor(14_000);
+    expect(await page.evaluate(() => 'before' in window), 'une longue écriture a le temps de finir').toBe(true);
+    await page.clock.runFor(2_000);
+    await reload;
     await expect(app(page)).toBeVisible();
   });
 

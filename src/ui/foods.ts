@@ -4,7 +4,7 @@ import type { FoodItem } from '../core/types.ts';
 import type { Db } from '../db/db.ts';
 import { foodItems } from '../db/foods.ts';
 import { referenceVersion } from '../db/reference.ts';
-import { updateReference } from '../db/updateReference.ts';
+import { DownloadError, updateReference } from '../db/updateReference.ts';
 import type { WebDatabase } from '../db/web.ts';
 import { showError } from './errors.ts';
 import { currentDb, write } from './live.ts';
@@ -42,10 +42,24 @@ export async function startFoods(database: WebDatabase): Promise<void> {
     if (await referenceVersion(db)) await reload(db);
     if (await updateReference(database)) await reload(db);
   } catch (error) {
-    if (navigator.onLine) showError(error);
-    else useIndex.setState({ offline: true });
-    window.addEventListener('online', () => void startFoods(database), { once: true });
+    if (!(error instanceof DownloadError)) return showError(error);
+    useIndex.setState({ offline: true });
+    await nextChance();
+    return startFoods(database);
   }
+}
+
+const RETRY = 15_000;
+
+/** Au retour du réseau ou de l'appli, sinon un peu plus tard : un réseau faible se dit présent et ne prévient pas quand il revient. */
+function nextChance(): Promise<void> {
+  return new Promise((resolve) => {
+    const listening = new AbortController();
+    const go = () => (listening.abort(), clearTimeout(timer), resolve());
+    const timer = setTimeout(go, RETRY);
+    window.addEventListener('online', go, listening);
+    document.addEventListener('visibilitychange', go, listening);
+  });
 }
 
 /** Écrit un aliment, puis met l'index à jour : à la fin, la recherche le trouve. */

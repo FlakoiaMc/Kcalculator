@@ -168,6 +168,8 @@ async function hasFolder(): Promise<boolean> {
 async function openFile(): Promise<Database> {
   // Sans `preserveOnInitFailure`, un échec ici effacerait les fichiers, donc la base.
   const pool = await sqlite3.installOpfsSAHPoolVfs({ directory: FOLDER, preserveOnInitFailure: true });
+  // Tuée pendant la création des fichiers, au premier lancement, l'appli n'en retrouve qu'un ou deux : il en faut deux pour écrire.
+  await pool.reserveMinimumCapacity(6);
   return new pool.OpfsSAHPoolDb(FILE);
 }
 

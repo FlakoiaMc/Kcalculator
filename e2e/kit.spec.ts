@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openApp } from './app.ts';
+import { audit } from './ecran.ts';
 
 /**
  * Le kit d'écran, essayé sur sa galerie (src/ui/gallery), servie par Vite en développement et jamais publiée.
@@ -777,85 +778,6 @@ test.describe('affichage', () => {
     expect(await selection()).not.toBe('');
   });
 });
-
-/** Dans la page : ce qui se touche mal, se lit mal ou se fait couper. */
-function audit(): string[] {
-  const problems: string[] = [];
-  const active = [...document.querySelectorAll('#root *')].filter((el) => !el.closest('[inert]') && el.getClientRects().length);
-
-  for (const el of active.filter((el) => el.matches('button, input, select, textarea'))) {
-    const { width, height } = el.getBoundingClientRect();
-    if (Math.min(width, height) < 43.5) problems.push(`cible de ${width.toFixed()} × ${height.toFixed()} : ${label(el)}`);
-  }
-
-  type Colour = [number, number, number, number];
-  const parse = (css: string) => {
-    const [r = 0, g = 0, b = 0, a = 1] = css.match(/[\d.]+/g)!.map(Number);
-    return [r, g, b, a] as Colour;
-  };
-  const over = ([r, g, b, a]: Colour, [R, G, B]: Colour): Colour => [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a), 1];
-  const behind = (el: Element | null): Colour => {
-    if (!el) return [255, 255, 255, 1];
-    const colour = parse(getComputedStyle(el).backgroundColor);
-    return colour[3] === 1 ? colour : over(colour, behind(el.parentElement));
-  };
-  const light = (colour: Colour) => {
-    const [r, g, b] = colour.map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)) as Colour;
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (el: Element, colour: string) => {
-    const back = behind(el);
-    const [a, b] = [light(over(parse(colour), back)), light(back)];
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  };
-  const read = (el: Element, colour: string, least: number, what = '') => {
-    const ratio = contrast(el, colour);
-    if (ratio < least) problems.push(`contraste de ${ratio.toFixed(2)} : ${label(el)}${what}`);
-  };
-
-  for (const el of active) {
-    const style = getComputedStyle(el);
-    if (el.matches('svg') && !el.closest(':disabled')) read(el, style.color, 3, ' (icône)');
-    if (el.matches('input, textarea') && !el.matches('[type=radio]')) {
-      read(el, style.color, 4.5);
-      read(el, getComputedStyle(el, '::placeholder').color, 4.5, ' (invite)');
-      if (el.scrollWidth > el.clientWidth + 1) problems.push(`champ trop étroit : ${label(el)}`);
-    }
-    // Les hampes d'une police dépassent un peu de la ligne, sans rien y perdre.
-    const slack = 1 + parseFloat(style.fontSize) * 0.12;
-    for (const node of el.childNodes) {
-      if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim() || style.visibility === 'hidden') continue;
-      read(el, style.color, 4.5);
-      if (el.closest('[aria-hidden]')) continue; // le petit titre d'une barre peut être coupé : l'écran a son grand titre
-      for (const word of node.textContent!.matchAll(/\S+/g)) {
-        const range = document.createRange();
-        range.setStart(node, word.index);
-        range.setEnd(node, word.index + word[0].length);
-        const rects = [...range.getClientRects()].filter(({ width }) => width > 0.5);
-        if (word[0].length < 14 && new Set(rects.map(({ top }) => Math.round(top))).size > 1) problems.push(`mot coupé en deux : ${word[0]}`);
-        for (let box = el as Element | null; box && box.id !== 'root'; box = box.parentElement) {
-          const { overflowX, overflowY } = getComputedStyle(box);
-          const edge = box.getBoundingClientRect();
-          const clipsX = overflowX !== 'visible' || box.matches('button, label');
-          const clipsY = overflowY === 'hidden' || box.matches('button');
-          const out = rects.some(
-            (rect) =>
-              (clipsX && (rect.left < edge.left - 1 || rect.right > edge.right + 1)) ||
-              (clipsY && (rect.top < edge.top - slack || rect.bottom > edge.bottom + slack)),
-          );
-          if (out) problems.push(`hors de son cadre : ${word[0]} (${label(el)})`);
-          if (out || overflowY === 'auto') break;
-        }
-      }
-    }
-  }
-  return [...new Set(problems)];
-
-  function label(el: Element) {
-    const name = el.getAttribute('aria-label') ?? (el.textContent!.trim() || el.id || el.tagName);
-    return `${name.slice(0, 40)} <${el.tagName.toLowerCase()}>`;
-  }
-}
 
 /** Chrome n'a pas de clavier à l'écran : on lui fait dire ce que dit iOS. */
 async function fakeKeyboard(page: Page, { height, offsetTop = 0 }: { height: number; offsetTop?: number }) {
