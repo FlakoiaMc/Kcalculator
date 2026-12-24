@@ -3,6 +3,7 @@ dist
 dist-*
 test-results*
 playwright-report
+.captures
 .cache
 .claude
 *.local

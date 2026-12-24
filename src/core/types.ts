@@ -41,6 +41,19 @@ export interface FoodUnit {
   origin: UnitOrigin;
 }
 
+/** Une unité proposée à l'écran : `amount` est ce que vaut une unité, en g, ml ou pièces. */
+export interface Unit {
+  label: string;
+  amount: number;
+}
+
+/** Ce que lit la recherche (A8). `group` et `subgroup` sont ceux de Ciqual. */
+export interface Searchable {
+  label: string;
+  group: string | null;
+  subgroup: string | null;
+}
+
 /** Une fiche à jour, corrections comprises (vue food_current). */
 export interface Food extends Values {
   id: number;
