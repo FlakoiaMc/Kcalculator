@@ -8,17 +8,15 @@ Complète `plan.md` : ce que le PRD laisse ouvert, décidé juste avant de const
    ailleurs, l'utilisateur devrait valider chaque effacement. Un fichier suivi devenu inutile part par `git rm`, chez l'intégrateur.
    Pas de jonction ni de lien vers `node_modules`.
 2. **Un essai au bon étage.** Une règle de calcul ou de requête se prouve dans Node ; un essai de navigateur prouve un geste, un
-   affichage, un stockage. La suite de navigateur entière doit tenir en deux minutes : un essai qui dépasse deux secondes se découpe
-   ou se simplifie.
-3. **Regarde tes écrans** avec l'outil Read, en clair et en sombre, à 390 de large, puis à 320 et à 200 % de texte. Un écran que tu
-   n'as pas regardé n'est pas fini.
+   affichage, un stockage. Il dure deux secondes au plus.
+3. **Regarde tes écrans** : `checkScreen(page, nom)` d'`e2e/ecran.ts` dans un essai, puis `npm run planche -- <motif>` et l'outil Read.
+   Un écran que tu n'as pas regardé n'est pas fini.
 4. **Les modèles** des écrans sont dans `src/ui/gallery/` et le mode d'emploi du kit en tête de `src/ui/kit/index.ts`. Un besoin que
    le kit ne couvre pas se demande à l'intégrateur, sauf si ta mission te donne le kit.
 5. **Erreurs attendues** (réseau, saisie, fichier) : une phrase à l'écran et une action. Le panneau d'erreur à copier reste pour
    l'imprévu.
-6. **L'utilisateur est absent.** N'utilise pas de commande qui attend sa validation quand rien ne l'exige : ni effacement, ni
-   installation. `npm run verif` et `git commit` sont pour l'intégrateur et le correcteur, une fois leur travail fini ; pendant la
-   mise au point, lance directement l'outil sur tes fichiers (`node --test …`, `npx tsc --noEmit`, `npx playwright test …`).
+6. **L'utilisateur est absent.** N'utilise pas de commande qui attend sa validation : ni effacement, ni installation. Pendant la mise au
+   point, `npm run essai -- <port> <motif>` suffit ; la suite complète et les commits sont pour l'assemblage.
 
 ## Étape 1b : les écrans du journal
 

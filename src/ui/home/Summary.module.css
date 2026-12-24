@@ -1,0 +1,9 @@
+.summary {
+  display: grid;
+  justify-items: center;
+}
+
+/* L'addition déborde de l'anneau de la moitié de sa hauteur. */
+.summary > :first-child:not(:last-child):has(svg) {
+  margin-bottom: 16px;
+}

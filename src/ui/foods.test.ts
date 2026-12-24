@@ -10,7 +10,7 @@ import { openNode } from '../db/node.ts';
 import { writeState } from '../db/state.ts';
 import type { WebDatabase } from '../db/web.ts';
 import { dismissError, useError } from './errors.ts';
-import { foodsNow, startFoods, writeFoods } from './foods.ts';
+import { foodsNote, foodsNow, startFoods, writeFoods } from './foods.ts';
 import { connect } from './live.ts';
 
 let db: Db;
@@ -40,6 +40,15 @@ test('A12 un aliment créé se trouve dès la fin de writeFoods, un aliment supp
   assert.deepEqual(names('sarrasin'), ['Galette de sarrasin']);
   await writeFoods((tx) => deleteFood(tx, id));
   assert.deepEqual(names('sarrasin'), []);
+});
+
+test('règle 6 avant l’arrivée de Ciqual, une fiche créée se trouve et la recherche dit toujours ce qui manque', async () => {
+  await writeFoods((tx) => createFood(tx, input('Galette de sarrasin')));
+  assert.deepEqual(names('sarrasin'), ['Galette de sarrasin']);
+  assert.match(foodsNote(), /^La base d'aliments se prépare/);
+  await writeState(db, 'ciqual.version', CIQUAL_VERSION);
+  await startFoods(web());
+  assert.equal(foodsNote(), '');
 });
 
 test('A9 deux écritures à la suite laissent l’index à jour', async () => {

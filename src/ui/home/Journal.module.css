@@ -1,0 +1,11 @@
+.macros {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.macros > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}

@@ -102,12 +102,17 @@ export async function capture(page: Page, nom: string): Promise<void> {
 }
 
 /**
- * Cherche un aliment et touche son « + ». Ouvre la feuille au besoin et la laisse ouverte :
- * trois appels font une entrée de trois lignes (J5).
+ * Cherche un aliment, touche son « + » et attend que le compte du bas de la feuille l'ait pris. Ouvre la feuille au
+ * besoin et la laisse ouverte : trois appels font une entrée de trois lignes (J5).
  */
 export async function addFood(page: Page, recherche: string, nom: string): Promise<void> {
-  const field = page.getByLabel('Chercher un aliment');
+  const field = page.getByRole('searchbox', { name: 'Chercher un aliment' }); // la feuille qui s'en va n'a plus de rôle
   if (!(await field.isVisible())) await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await field.fill(recherche);
-  await page.getByRole('button', { name: `Ajouter ${nom}`, exact: true }).click();
+  const plus = page.getByRole('button', { name: `Ajouter ${nom}`, exact: true });
+  await plus.waitFor();
+  const count = page.getByRole('button', { name: /^\d+ aliments? ·/ });
+  const before = (await count.isVisible()) ? parseInt(await count.innerText()) : 0;
+  await plus.click();
+  await expect(count).toHaveText(new RegExp(`^${before + 1} aliment`));
 }

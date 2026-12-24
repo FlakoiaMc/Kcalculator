@@ -96,6 +96,7 @@
 
 .titleField {
   display: grid;
+  min-height: 44px;
 }
 
 .titleField::after,

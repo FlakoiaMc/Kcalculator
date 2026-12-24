@@ -283,11 +283,12 @@ Ce que le PRD ne détaille pas et qui gênerait le plus à l'usage. Chaque point
 
 ## 7. Étapes
 
-Chaque étape : construction en parallèle, intégration, essais écrits par un agent qui n'a pas codé, trois relectures (conformité
-au PRD, robustesse, écran et accessibilité), corrections, `npm run verif`, captures regardées, `PROGRESS.md`, commit.
+Chaque étape : emplacements et contrats posés d'abord, un agent par écran ou module, essais d'abord, puis assemblage, essai de
+l'étape entière, `npm run regles`, `npm run verif`, captures regardées, `PROGRESS.md`, commit. Une seule relecture d'ensemble et une seule
+passe de recette, à la fin.
 
 - [x] **1a** Calculs · Recherche · Ciqual · Dépôts · Plateforme · Kit d'écran
-- [ ] **1b** Accueil · Ajouter et Aliment · Entrée et Cibles · Essais
+- [x] **1b** Accueil · Ajouter et Aliment · Entrée · Cibles
 - [ ] **2** Export, import, réglages, installation, mises à jour, publication
 - [ ] **3** Codes-barres, Open Food Facts, corrections, file des produits
 - [ ] **4** Clé, phrase, photo, file d'attente, étiquette, correction

@@ -91,7 +91,8 @@ export function audit(): string[] {
       if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim() || style.visibility === 'hidden') continue;
       read(el, style.color, 4.5);
       if (el.closest('[aria-hidden]')) continue; // le petit titre d'une barre peut être coupé : l'écran a son grand titre
-      for (const word of node.textContent!.matchAll(/\S+/g)) {
+      // « grand-mère » peut passer à la ligne après son trait d'union.
+      for (const word of node.textContent!.matchAll(/[^\s-]+-?|-/g)) {
         const range = document.createRange();
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);

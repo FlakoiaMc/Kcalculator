@@ -5,12 +5,38 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | Étape | État |
 |---|---|
 | 1a. Fondations : calculs, recherche, Ciqual, base, démarrage, composants d'écran | Finie le 24 décembre 2026 |
-| 1b. Écrans du journal | À faire. Accueil, Ajouter, Entrée, Aliment et Cibles sont des ébauches |
+| 1b. Écrans du journal : accueil, ajout, aliment, entrée, cibles | Finie le 24 décembre 2026 |
 | 2 à 8, puis recette finale | À faire |
+
+**Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
+refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
+noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
+(règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 1b
+
+Une journée se note en entier, réseau coupé : ajouter, créer un aliment, corriger, copier hier, fixer ses cibles.
+
+**Vérifié** : les 43 règles de l'étape 1 ont chacune au moins un essai (`npm run regles -- 1`). `e2e/etape-1.spec.ts` rejoue la recette du
+PRD par l'écran seul, réseau coupé, sur la vraie table : 2 œufs, un bol de riz, une tomate font 396 kcal, P 18, G 54, L 11.
+
+**Corrigé dans les fondations** : appli tuée pendant la création de ses fichiers, au premier lancement ; Ciqual qui n'arrive pas alors que
+le téléphone se croit en ligne ; stockage qui se tait au retour au premier plan ; écriture lancée en parallèle dans une transaction
+annulée ; étiquette « CUIT » sur « non cuite » et « à cuire ».
+
+**Écarts et choix**
+
+1. **J19** « n lignes à compléter » compte les lignes sans calories. S'il ne manque qu'une macro, c'est elle qui dit « au plus ».
+2. **J19** Un total dont rien n'est connu s'écrit « ? kcal », pas « au moins 0 kcal ». Une macro dépassée dit « 8 g de trop ».
+3. **A12** Une valeur trop haute reste affichée et bloque « Enregistrer », au lieu d'être ramenée en silence à la borne.
+4. **A12** Une mesure vaut au plus 5 000 g ou ml, ou 100 pièces, comme les maximums de J12. Fibres, sucres et sel ne se saisissent pas ici.
+5. **C1** Sans cible, taper les trois macros sans les calories remplit les calories.
+6. **C2** Si retirer des protéines ou des lipides seuls ne suffit pas, la phrase le dit sans grammes.
+7. **J13** « Changer l'aliment » n'a pas de + : la ligne garde son poids, un toucher suffit.
 
 ## Étape 1a
 
-L'appli construite s'ouvre sur la vraie base, réseau coupé compris. On y cherche les 3 484 aliments de Ciqual ; on n'y note encore rien.
+L'appli construite s'ouvre sur la vraie base, réseau coupé compris.
 
 ### Vérifié
 

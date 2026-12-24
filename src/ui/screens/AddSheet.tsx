@@ -1,52 +1,103 @@
-import { memo, useDeferredValue } from 'react';
-import { fmtKcal } from '../../core/format.ts';
-import { search, stateOf } from '../../core/search.ts';
+import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { addDays } from '../../core/day.ts';
+import { fmtKcal, plural } from '../../core/format.ts';
+import { copyable, entryView } from '../../db/journal.ts';
+import { unlock, useCleared } from '../add/add.ts';
+import styles from '../add/Add.module.css';
+import { Results } from '../add/Results.tsx';
 import { useDraft } from '../drafts.ts';
-import { useFoods, useFoodsNote } from '../foods.ts';
-import { Button, EmptyState, List, Row, SearchField, Sheet, StateTag } from '../kit/index.ts';
-import { closeSheet } from '../nav.ts';
+import { sumText } from '../home/amounts.ts';
+import { copyYesterday } from '../journal.ts';
+import { ActionRow, Button, List, SearchField, Sheet } from '../kit/index.ts';
+import { useLive } from '../live.ts';
+import { closeSheet, push, useNav } from '../nav.ts';
 
 /**
- * Ébauche : la feuille d'ajout (partie 6) cherche, mais n'ajoute pas encore. Au premier aliment, l'entrée naît : appelle
- * alors openSheet({ name: 'add', entryId }), la feuille la retient et les suivants la rejoignent (J5).
+ * La feuille d'ajout (partie 6). `entryId` : l'entrée que les aliments rejoignent, retenue dès le premier (J5).
+ * `replaceLineId` : la même feuille choisit l'aliment d'une ligne déjà notée (J13).
  */
-export function AddSheet(_: { entryId?: number; replaceLineId?: number }) {
+export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replaceLineId?: number }) {
   const [query, setQuery] = useDraft('draft.search', '');
+  const replacing = replaceLineId !== undefined;
+  const title = replacing ? "Changer l'aliment" : 'Ajouter';
+  const head = useRef<HTMLDivElement>(null);
+  // La lettre tapée s'affiche d'abord, les résultats la rattrapent (partie 16 : moins de 100 ms par frappe).
+  const asked = useDeferredValue(query);
+
+  const onCleared = useEffectEvent(() => {
+    setQuery('');
+    head.current!.querySelector('input')!.focus(); // dans le geste, sinon iOS range le clavier
+  });
+  useEffect(() => useCleared.subscribe(() => onCleared()), []);
+  useLayoutEffect(() => {
+    head.current!.closest('[role=dialog]')!.querySelector('[data-scroll]')!.scrollTop = 0;
+  }, [asked]);
+
   return (
     <Sheet
-      title="Ajouter"
+      title={title}
       full
-      header={<SearchField value={query} onChange={setQuery} autoFocus />}
+      header={
+        <div ref={head}>
+          {replacing && <h2 className={styles.title}>{title}</h2>}
+          <SearchField
+            value={query}
+            onChange={(text) => {
+              unlock();
+              setQuery(text);
+            }}
+            autoFocus
+          />
+        </div>
+      }
       footer={
         <>
-          <span />
-          <Button tone="primary" onPress={closeSheet}>
-            Terminé
+          <span role="status">{entryId && !replacing && <Count entryId={entryId} />}</span>
+          <Button tone={replacing ? 'secondary' : 'primary'} onPress={closeSheet}>
+            {replacing ? 'Annuler' : 'Terminé'}
           </Button>
         </>
       }
     >
-      {/* La lettre tapée s'affiche d'abord, les résultats la rattrapent (partie 16 : moins de 100 ms par frappe). */}
-      <Results query={useDeferredValue(query)} />
+      {!query && !entryId && <CopyYesterday />}
+      <Results query={asked} replacing={replacing} />
     </Sheet>
   );
 }
 
-const Results = memo(function Results({ query }: { query: string }) {
-  const foods = useFoods();
-  const note = useFoodsNote();
-  const found = foods && query.trim().length > 1 ? search(query, foods) : [];
-  if (!found.length) return <EmptyState text={foods ? "Rien pour l'instant." : note} />;
+/** « 3 aliments · 396 kcal », pour l'entrée en cours ; le toucher l'ouvre. */
+function Count({ entryId }: { entryId: number }) {
+  const view = useLive((db) => entryView(db, entryId), [entryId]);
+  if (!view) return null;
+  const { lines, kcal, kcal_unknown } = view.total;
   return (
-    <List label="Résultats">
-      {found.map(({ item }) => (
-        <Row
-          key={item.id}
-          title={item.name}
-          tags={<StateTag state={stateOf(item.label)} />}
-          detail={`${fmtKcal(item.kcal)} pour 100 g`}
-        />
-      ))}
+    <Button
+      tone="quiet"
+      onPress={() => {
+        closeSheet();
+        push({ name: 'entry', entryId });
+      }}
+    >
+      {lines} {plural(lines, 'aliment')} · {sumText(fmtKcal, kcal, kcal_unknown, lines)}
+    </Button>
+  );
+}
+
+function CopyYesterday() {
+  const day = useNav((state) => state.day);
+  const entries = useLive((db) => copyable(db, addDays(day, -1)), [day]);
+  if (!entries) return null;
+  return (
+    <List>
+      <ActionRow
+        label="Copier d'hier"
+        icon="copy"
+        detail={`${entries} ${plural(entries, 'entrée')}`}
+        onPress={() => {
+          closeSheet();
+          void copyYesterday(day);
+        }}
+      />
     </List>
   );
-});
+}

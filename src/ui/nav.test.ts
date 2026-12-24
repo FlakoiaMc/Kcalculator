@@ -28,7 +28,10 @@ class FakeWindow extends EventTarget {
   }
 }
 
-const rest = () => new Promise((resolve) => setTimeout(resolve, 20));
+/** Plusieurs tours d'horloge, l'un après l'autre : chaque `go` a répondu, même sur une machine chargée. */
+const rest = async () => {
+  for (let turn = 0; turn < 8; turn++) await new Promise((resolve) => setTimeout(resolve, 2));
+};
 const names = () => useNav.getState().layers.map((layer) => (layer.kind === 'screen' ? layer.screen.name : layer.sheet.name));
 
 let page: FakeWindow;

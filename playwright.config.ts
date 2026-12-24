@@ -24,7 +24,7 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: `test-results-${port}`,
   fullyParallel: true,
-  workers: 4,
+  workers: 6, // sur 12 cœurs : au-delà, plus rien à gagner
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
   timeout: 30_000,
@@ -37,6 +37,7 @@ export default defineConfig({
     isMobile: true,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
+    actionTimeout: 6_000, // un bouton introuvable se dit tout de suite
     // Une trace coûte un quart du temps. Ici, un essai se relance avec --trace on ; en CI, elle est tout ce qui reste.
     trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
@@ -55,13 +56,9 @@ export default defineConfig({
       grepInvert: /rangée|jours|glisser|en haut de sa liste/, // le doigt qui glisse se simule dans Chromium seul
     },
   ],
+  // Avec E2E_PORT, Vite prend un cache à part : un `npm run dev` ouvert à côté ne gêne pas les essais.
   webServer: [
-    { command: `${vite} preview --port ${port} --strictPort --outDir ${dist}`, url: app, timeout: 30_000 },
-    {
-      command: `${vite} --port ${devPort} --strictPort`,
-      url: bench,
-      timeout: 30_000,
-      env: { E2E_PORT: String(port) },
-    },
+    { command: `${vite} preview --port ${port} --strictPort --outDir ${dist}`, url: app, timeout: 30_000, env: { E2E_PORT: `${port}` } },
+    { command: `${vite} --port ${devPort} --strictPort`, url: bench, timeout: 30_000, env: { E2E_PORT: `${port}` } },
   ],
 });

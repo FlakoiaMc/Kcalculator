@@ -1,0 +1,17 @@
+.title {
+  padding: 4px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.problem {
+  flex: 1 0 100%;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.problem:empty {
+  display: none;
+}

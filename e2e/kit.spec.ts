@@ -205,7 +205,7 @@ test.describe('clavier', () => {
     });
     await fakeKeyboard(page, { height: 844 - 336, offsetTop: 40 });
     await fakeKeyboard(page, { height: 844 });
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0); // WebKit défile un instant après la demande
   });
 });
 

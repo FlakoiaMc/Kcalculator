@@ -1,17 +1,52 @@
-import { dayTitle } from '../../core/day.ts';
-import { EmptyState, FloatingButton, Page } from '../kit/index.ts';
+import { addDays, dayTitle } from '../../core/day.ts';
+import type { Db } from '../../db/db.ts';
+import { copyable, dayView } from '../../db/journal.ts';
+import { readState } from '../../db/state.ts';
+import { budgetOn } from '../../db/targets.ts';
+import type { Mode } from '../home/amounts.ts';
+import { Journal } from '../home/Journal.tsx';
+import { Summary } from '../home/Summary.tsx';
+import { copyYesterday } from '../journal.ts';
+import { Button, EmptyState, FloatingButton, Page, WeekStrip } from '../kit/index.ts';
+import { useLive } from '../live.ts';
 import { openSheet, setDay, useNav } from '../nav.ts';
 
-/** Ébauche : l'accueil (partie 6). */
+async function readHome(db: Db, day: string, today: string) {
+  const [view, budget, toCopy, display] = await Promise.all([
+    dayView(db, day),
+    budgetOn(db, day),
+    copyable(db, addDays(day, -1)),
+    readState<{ mode: Mode }>(db, 'display'),
+  ]);
+  return { ...view, today, budget, toCopy, mode: display?.mode ?? 'remaining' };
+}
+
+/** L'accueil (partie 6) : un jour, son reste, son journal. */
 export function Home() {
   const { day, today } = useNav();
+  const home = useLive((db) => readHome(db, day, today), [day, today]);
+  if (!home) return null;
   return (
     <Page
-      title={dayTitle(day, today)}
+      // Le jour de la réponse, comme tout le reste : jamais le titre d'un jour sur les repas d'un autre.
+      title={dayTitle(home.day, home.today)}
       onTitle={() => openSheet({ name: 'calendar', day, pick: setDay })}
       floating={<FloatingButton label="Ajouter" onPress={() => openSheet({ name: 'add' })} />}
     >
-      <EmptyState text="Rien noté." />
+      {/* Lui suit le doigt : un balayage part de la semaine demandée, même si la base n'a pas encore répondu. */}
+      <WeekStrip day={day} today={today} onPick={setDay} />
+      <Summary {...home} />
+      {home.entries.length ? (
+        <Journal entries={home.entries} />
+      ) : (
+        <EmptyState text="Rien noté.">
+          {home.toCopy > 0 && (
+            <Button icon="copy" onPress={() => void copyYesterday(home.day)}>
+              Copier d'hier
+            </Button>
+          )}
+        </EmptyState>
+      )}
     </Page>
   );
 }
