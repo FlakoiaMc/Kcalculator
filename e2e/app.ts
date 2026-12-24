@@ -2,7 +2,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import type { Db } from '../src/db/db.ts';
 import { openSchema } from '../src/db/migrate.ts';
 import { openNode } from '../src/db/node.ts';
@@ -18,10 +18,16 @@ interface Options {
   storage?: StorageKind;
   /** Laisse arriver le vrai pack de produits, 7 Mo. */
   pack?: boolean;
+  /** Montre le parcours du premier lancement, passé d'office ailleurs. */
+  welcome?: boolean;
 }
 
-export async function openApp(page: Page, { now, seed, storage, pack }: Options = {}): Promise<void> {
+/** Le parcours du premier lancement, déjà vu : pour un essai qui ouvre l'appli lui-même. */
+export const skipWelcome = (context: BrowserContext) => context.addInitScript(() => localStorage.setItem('kcal.welcome', 'vu'));
+
+export async function openApp(page: Page, { now, seed, storage, pack, welcome }: Options = {}): Promise<void> {
   await stayHome(page);
+  if (!welcome) await skipWelcome(page.context());
   // Un page.route de l'essai passe avant : il peut servir un petit pack.
   if (!pack) await page.context().route('**/produits_fr.sqlite*', (route) => route.abort());
   if (now) await page.clock.install({ time: new Date(now) });

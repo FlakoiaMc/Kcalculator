@@ -214,11 +214,13 @@ interface SearchFieldProps {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  /** Un exemple à la place du nom, que VoiceOver lit toujours. */
+  hint?: string | undefined;
   /** Clavier ouvert dès l'arrivée de la feuille. */
   autoFocus?: boolean;
 }
 
-export function SearchField({ value, onChange, label = 'Chercher un aliment', autoFocus }: SearchFieldProps) {
+export function SearchField({ value, onChange, label = 'Chercher un aliment', hint = label, autoFocus }: SearchFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div className={styles.search}>
@@ -227,7 +229,7 @@ export function SearchField({ value, onChange, label = 'Chercher un aliment', au
         ref={input}
         type="search"
         aria-label={label}
-        placeholder={label}
+        placeholder={hint}
         enterKeyHint="search"
         autoComplete="off"
         autoCorrect="off"

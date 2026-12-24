@@ -25,6 +25,7 @@
   /* La feuille est déjà une carte : ses listes vont d'un bord à l'autre (List.module.css). */
   --list-bleed: calc(-1 * var(--page));
   --list-radius: 0;
+  --list-shadow: none;
   --heading-inset: 0;
 }
 

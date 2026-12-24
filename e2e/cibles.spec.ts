@@ -58,6 +58,24 @@ test('C1 taper les mêmes glucides chiffre par chiffre laisse les calories ; les
   await shows(page, '2 000', '140', '223', '61');
 });
 
+test('C1 la tête suit la frappe : les calories en grand, et la part de chaque macro', async ({ page }) => {
+  await open(page, CUT);
+  const head = page.getByRole('group', { name: 'Ta cible' });
+  await expect(head).toContainText(/1\s961/);
+  const width = async (macro: string) => (await head.locator(`[data-part=${macro}]`).boundingBox())!.width;
+  const before = await width('protein');
+  await field(page, 'Protéines').fill('240');
+  await expect.poll(() => width('protein')).toBeGreaterThan(before * 1.5);
+  await field(page, 'Calories').fill('2100');
+  await expect(head).toContainText(/2\s100/);
+});
+
+test('C9 sans cible, « Estimer mes calories » est au-dessus des champs', async ({ page }) => {
+  await open(page);
+  const estimate = page.getByRole('button', { name: 'Estimer mes calories' });
+  expect((await estimate.boundingBox())!.y).toBeLessThan((await field(page, 'Calories').boundingBox())!.y);
+});
+
 test('C2 protéines et lipides trop hauts : l’excès se dit, « Enregistrer » est grisé', async ({ page }) => {
   await open(page, CUT);
   await field(page, 'Protéines').fill('193');

@@ -37,14 +37,15 @@ function sameWeight(line: EntryLine, { quantite, unite, grammes }: AiLine): bool
   return Math.abs(grammes - weight) <= (counted ? 0.15 * weight : Math.max(1, 0.02 * weight));
 }
 
-/** Les lignes actuelles dans leur ordre, puis les ajouts. */
+/** Les lignes actuelles dans leur ordre, puis les ajouts. Un ajout qui vise une ligne disparue la ferait revenir : il est décoché. */
 export function diffLines(current: readonly EntryLine[], answer: readonly AiLine[]): Change[] {
   const added = new Set(answer);
+  const known = new Set([0, ...current.map(lineNumber)]);
   const changes = current.map((line): Change => {
     const match = answer.find((one) => one.ligne === lineNumber(line)) ?? null;
     if (match) added.delete(match);
     const kind = !match ? 'removed' : sameFood(line, match) && sameWeight(line, match) ? 'kept' : 'changed';
     return { kind, line, answer: match, checked: kind === 'kept' || line.origin !== 'user' };
   });
-  return [...changes, ...[...added].map((one): Change => ({ kind: 'added', line: null, answer: one, checked: true }))];
+  return [...changes, ...[...added].map((one): Change => ({ kind: 'added', line: null, answer: one, checked: known.has(one.ligne) }))];
 }

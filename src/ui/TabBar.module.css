@@ -2,12 +2,12 @@
   position: absolute;
   left: var(--page);
   /* La place du bouton + de l'accueil, gardée sur les autres onglets : la barre ne bouge jamais. */
-  right: calc(var(--page) + 60px + 12px);
+  right: calc(var(--page) + 64px + 12px);
   bottom: calc(12px + var(--safe-bottom));
   display: flex;
-  min-height: 60px;
-  padding: 4px;
-  border-radius: 30px;
+  min-height: 64px;
+  padding: 5px;
+  border-radius: 32px;
   background: var(--card);
   /* Le filet la détache des cartes en sombre, où l'ombre ne se voit pas. */
   box-shadow:

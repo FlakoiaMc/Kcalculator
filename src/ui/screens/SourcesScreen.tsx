@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { GUIDES } from '../../core/guides.ts';
 import { Card, Screen, Section } from '../kit/index.ts';
 import styles from '../settings/settings.module.css';
 
@@ -19,6 +20,36 @@ function Source({ title, text, links }: { title: string; text: ReactNode; links:
         <div className={styles.links}>{links}</div>
       </Card>
     </Section>
+  );
+}
+
+const FILE = `${import.meta.env.BASE_URL}licences.txt`;
+
+/**
+ * Le texte s'ouvre sous le lien : installée, l'appli n'a pas de bouton retour sur un fichier à elle.
+ */
+function Licences() {
+  const [text, setText] = useState('');
+  const open = async (event: MouseEvent) => {
+    event.preventDefault();
+    if (text) return setText('');
+    try {
+      const response = await fetch(FILE);
+      if (!response.ok) throw new Error();
+      setText(await response.text());
+    } catch {
+      setText('Pas de réseau. Les licences se liront à la prochaine connexion.');
+    }
+  };
+  return (
+    <>
+      <a className={styles.link} href={FILE} aria-expanded={!!text} onClick={(event) => void open(event)}>
+        Licences des bibliothèques
+      </a>
+      <div role="status" className={styles.quiet} style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere', fontSize: '0.875rem' }}>
+        {text}
+      </div>
+    </>
   );
 }
 
@@ -52,6 +83,29 @@ export function SourcesScreen() {
             <Link to="https://opendatacommons.org/licenses/odbl/1-0/">Licence ODbL</Link>
           </>
         }
+      />
+      <Source
+        title="Repères"
+        text={
+          <>
+            <p>
+              Fibres, {GUIDES.fiber.grams}&nbsp;g, et sucres, {GUIDES.sugars.grams}&nbsp;g au plus hors lactose : Anses, 2016,
+              pour un adulte.
+            </p>
+            <p>Sel, moins de {GUIDES.salt.grams}&nbsp;g : Organisation mondiale de la santé (OMS).</p>
+          </>
+        }
+        links={
+          <>
+            <Link to="https://www.anses.fr">Site de l'Anses</Link>
+            <Link to="https://www.who.int/fr">Site de l'OMS</Link>
+          </>
+        }
+      />
+      <Source
+        title="Code"
+        text={<p>React, Zod, Zustand, zxing-wasm et Workbox, sous licence MIT.</p>}
+        links={<Licences />}
       />
     </Screen>
   );

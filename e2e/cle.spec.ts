@@ -25,6 +25,7 @@ test('I1 la clé se tape masquée, se vérifie, reste après un rechargement et 
   await open(page);
   await expect(field(page)).toHaveAttribute('type', 'password');
   await expect(page.getByText("Une photo ou une phrase part chez Anthropic, qui la garde jusqu'à 30 jours, davantage si un contrôle de sécurité la signale. Elle n'entraîne aucun modèle sans ton accord.")).toBeVisible();
+  await expect(page.getByText(/^Quand tu corriges un repas, ou pour reconnaître ses aliments, leurs noms et leurs quantités partent aussi/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Fixer un plafond de dépense' })).toHaveAttribute('href', 'https://platform.claude.com/spending/spend-limits');
   await field(page).scrollIntoViewIfNeeded();
   await checkScreen(page, 'cle-vide');

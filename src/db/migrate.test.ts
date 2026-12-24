@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Db } from './db.ts';
 import { openSchema, SCHEMA_VERSION } from './migrate.ts';
@@ -33,6 +35,20 @@ test('D1 rouvrir une base à jour ne change rien et remet les clés étrangères
   await openSchema(db);
   assert.equal(await count(db, 'food'), 1);
   assert.equal(await foreignKeys(db), 1);
+});
+
+test('D6 un repas supprimé ne reste pas lisible dans le fichier de la base', async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'kcal-')), 'base.db');
+  const secret = 'gâteau secret de minuit';
+  let db = openNode(path);
+  await openSchema(db);
+  await db.close();
+  db = openNode(path); // à chaque ouverture, pas seulement à la création
+  await openSchema(db);
+  await db.run("INSERT INTO entry (day, time, meal, name) VALUES ('2026-12-24', '23:59', 'dinner', ?)", [secret]);
+  await db.run('DELETE FROM entry');
+  await db.close();
+  assert.equal(readFileSync(path).includes(secret), false);
 });
 
 test('D1 une création interrompue ne laisse pas une base à moitié faite', async () => {

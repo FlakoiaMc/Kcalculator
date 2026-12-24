@@ -18,25 +18,36 @@ export class NewerDatabaseError extends Error {
   }
 }
 
+const versionOf = async (db: Db) => (await db.get<{ user_version: number }>('PRAGMA user_version'))!.user_version;
+
+/** Encore sans schéma : jamais servie, ou disparue. */
+export const isBlank = async (db: Db): Promise<boolean> => (await versionOf(db)) === 0;
+
 /**
- * À appeler à chaque ouverture, avant toute requête : clés étrangères, création, migrations (D1).
- * `options` ne sert qu'aux tests.
+ * À appeler à chaque ouverture, avant toute requête : clés étrangères, effacement réel, création, migrations (D1).
+ * `fill` remplit une base neuve dans la transaction qui la crée. `schema` et `migrations` ne servent qu'aux tests.
  */
 export async function openSchema(
   db: Db,
-  { schema = SCHEMA, migrations = MIGRATIONS }: { schema?: string; migrations?: readonly Migration[] } = {},
+  {
+    schema = SCHEMA,
+    migrations = MIGRATIONS,
+    fill,
+  }: { schema?: string; migrations?: readonly Migration[]; fill?: (tx: Db) => Promise<void> } = {},
 ): Promise<void> {
-  await db.script('PRAGMA foreign_keys = ON');
-  const read = async () => (await db.get<{ user_version: number }>('PRAGMA user_version'))!.user_version;
-
-  if ((await read()) === 0) {
+  // secure_delete : sinon un repas supprimé resterait lisible dans les octets de l'export (D6).
+  await db.script('PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON');
+  if (await isBlank(db)) {
     // SQLite refuse de changer de journal dans une transaction, et ce réglage est sans effet dans le navigateur.
     const script = schema.replace(/^PRAGMA journal_mode.*$/m, '');
-    await db.tx((tx) => tx.script(script));
+    await db.tx(async (tx) => {
+      await tx.script(script);
+      await fill?.(tx);
+    });
   }
 
   const latest = migrations.at(-1)?.to ?? SCHEMA_VERSION;
-  const current = await read();
+  const current = await versionOf(db);
   if (current > latest) throw new NewerDatabaseError();
   for (const { to, sql } of migrations) {
     if (to > current) await db.tx((tx) => tx.script(`${sql};\nPRAGMA user_version = ${to};`));

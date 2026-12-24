@@ -5,6 +5,11 @@ import { activeSetup, type Proposal } from './setups.ts';
 
 export { budgetsOf, dayFacts } from './budget.ts';
 
+/** Tous les jours avec une entrée, pour la série (S5). */
+export async function notedDays(db: Db): Promise<string[]> {
+  return (await db.all<{ day: string }>('SELECT DISTINCT day FROM entry')).map(({ day }) => day);
+}
+
 /** Toutes les pesées, la plus ancienne d'abord (S2). */
 export async function weighings(db: Db): Promise<{ day: string; kg: number }[]> {
   return db.all<{ day: string; kg: number }>('SELECT day, kg FROM weighing ORDER BY day');

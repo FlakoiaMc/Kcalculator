@@ -104,6 +104,19 @@ test('R1 une ligne retirée et une recette supprimée reviennent à l’identiqu
   assert.deepEqual(await dump(), before);
 });
 
+test('R1 J15 annuler le retrait d’une ligne garde la quantité changée et l’aliment ajouté depuis', async () => {
+  const { db, beef, chili, lines } = await fresh();
+  const before = (await recipeView(db, chili))!.lines;
+  const removed = await removeRecipeLine(db, lines[0]);
+  await setRecipeQuantity(db, lines[1], q(333));
+  await addRecipeFood(db, chili, beef, q(77));
+  await setRecipe(db, chili, { yield_portions: 7 });
+  await restoreRecipe(db, removed);
+  const { recipe, lines: now } = (await recipeView(db, chili))!;
+  assert.equal(recipe.yield_portions, 7);
+  assert.deepEqual(now.map((l) => l.quantity).sort(), [before[0]!.quantity, 333, 77].sort());
+});
+
 test('R2 noter à la portion : lignes d’une portion, portions mangées, valeurs relues', async () => {
   const { db, beef, chili } = await fresh();
   await updateFood(db, beef, input('Boeuf haché', 240));

@@ -253,3 +253,25 @@ test('D5 passer minuit sans quitter l’appli : « aujourd’hui » suit au gest
   show();
   assert.equal(useNav.getState().day, '2026-12-25', 'le retour au premier plan, lui, change de jour');
 });
+
+test('J15 un double toucher ne traverse pas la feuille qui se ferme : au même endroit, pendant 400 ms, pas au clavier', async () => {
+  const reached: number[] = [];
+  // Le toucher passe d'abord par la fenêtre, en capture ; avalé, il n'arrive pas plus loin.
+  const tap = (x: number, detail = 1) => {
+    const event = Object.assign(new Event('click', { cancelable: true }), { clientX: x, clientY: 300, detail });
+    page.dispatchEvent(event);
+    if (!event.defaultPrevented) reached.push(x);
+  };
+  tap(100);
+  closeSheet();
+  tap(110);
+  tap(100);
+  assert.deepEqual(reached, [100], 'même un triple toucher');
+  tap(100, 0);
+  tap(200);
+  assert.deepEqual(reached, [100, 100, 200], 'le clavier et un autre bouton passent');
+  closeSheet();
+  await new Promise((resolve) => setTimeout(resolve, 420));
+  tap(200);
+  assert.deepEqual(reached, [100, 100, 200, 200]);
+});

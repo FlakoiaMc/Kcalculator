@@ -19,7 +19,7 @@ import { foodsNote, foodsNow } from '../ui/foods.ts';
 import { currentDb, refresh, write } from '../ui/live.ts';
 import { correctionText, findFoods } from './analyse.ts';
 import { readAnalysis } from './answers.ts';
-import { AiError, aiMessage, ask } from './client.ts';
+import { AiError, aiMessage, ask, type AiAnswer } from './client.ts';
 import { loadPhoto, sweepPhotos } from './photos.ts';
 
 /** Ce que la file prend au dehors, remplacé dans ses essais. */
@@ -35,6 +35,9 @@ const TOOLS: Tools = { ask, loadPhoto, foods: foodsReady, now: () => new Date().
 /** Un réseau qui se dit présent ne prévient pas quand il revient. */
 const OFFLINE_RETRY = 30_000;
 const [BUSY_RETRY, LONGEST_RETRY] = [60, 900]; // secondes
+
+/** Réponses arrivées pour une entrée supprimée entre-temps : « Annuler » la rend, et la même demande n'est pas repayée. */
+const paid = new Map<string, AiAnswer>();
 
 let working = false;
 let woken = false;
@@ -81,8 +84,10 @@ async function send(job: Job, tools: Tools): Promise<boolean> {
       return true;
     }
     const text = job.kind === 'correction' ? correctionText((await entryView(currentDb(), job.entry_id))?.lines ?? [], job.input_text) : job.input_text;
-    const answer = await tools.ask(photo ? 'photo' : 'text', { ...(text && { text }), ...(photo && { photo }) });
-    await write((tx) => receiveAnswer(tx, job.id, answer));
+    const demand = JSON.stringify([job.photo_file, text]);
+    const answer = paid.get(demand) ?? (await tools.ask(photo ? 'photo' : 'text', { ...(text && { text }), ...(photo && { photo }) }));
+    if (await write((tx) => receiveAnswer(tx, job.id, answer))) paid.delete(demand);
+    else paid.set(demand, answer);
     return true;
   } catch (error) {
     const reason = error instanceof AiError ? error.reason : undefined;

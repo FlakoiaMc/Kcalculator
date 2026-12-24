@@ -209,7 +209,7 @@ test('P9 feuille fermée pendant la lecture : rien ne s’ajoute, et c’est dit
   await expect(sheet(page)).toBeHidden();
   answer();
   await expect(page.getByText('Pas ajouté : Skyr nature.')).toBeVisible();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
 });
 
 test('P5 un produit montre sa marque et le badge « valeurs douteuses »', async ({ page }) => {

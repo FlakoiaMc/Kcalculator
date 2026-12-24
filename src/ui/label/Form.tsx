@@ -1,7 +1,8 @@
 import { foodProblem, PER } from '../../core/foodForm.ts';
+import { fmt } from '../../core/format.ts';
 import type { Basis, Nutrient } from '../../core/types.ts';
 import { Doubt } from '../entry/Doubt.tsx';
-import { Badge, Card, Choice, List, MacroDot, MACROS, NumberField, Section, TextField } from '../kit/index.ts';
+import { Badge, Card, Choice, Icon, List, MACROS, NumberField, Panel, Section, TextField } from '../kit/index.ts';
 import { inputOfForm } from './add.ts';
 import { labelDoubt, type LabelForm } from './form.ts';
 import styles from './Label.module.css';
@@ -34,6 +35,12 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
           {note}
         </p>
       )}
+      {values.kcal !== null && (
+        <Panel className={styles.key}>
+          <p className={styles.number}>{fmt(values.kcal)}</p>
+          <p className={styles.quiet}>kcal pour {PER[basis]}</p>
+        </Panel>
+      )}
       {/* Avant les champs : dessous, on ne verrait que le bouton grisé. */}
       {doubt && (
         <Card>
@@ -65,6 +72,7 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
       <List>
         <NumberField
           label="Calories"
+          leading={<Sign of="kcal" />}
           unit="kcal"
           {...ANY}
           optional={optional('kcal')}
@@ -75,7 +83,7 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
           <NumberField
             key={key}
             label={label}
-            leading={<MacroDot macro={key} />}
+            leading={<Sign of={key} />}
             unit="g"
             {...ANY}
             optional={optional(key)}
@@ -87,6 +95,7 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
           <NumberField
             key={key}
             label={label}
+            leading={<Sign of={key} />}
             unit="g"
             {...ANY}
             optional={optional(key)}
@@ -96,5 +105,14 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
         ))}
       </List>
     </>
+  );
+}
+
+/** Le pictogramme du nutriment, à sa couleur ; son nom est écrit à côté. */
+function Sign({ of }: { of: Nutrient }) {
+  return (
+    <span className={`${styles.icon} ${styles[of]}`} data-decor>
+      <Icon name={of === 'kcal' ? 'flame' : of} size={20} />
+    </span>
   );
 }

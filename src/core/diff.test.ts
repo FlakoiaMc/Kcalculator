@@ -40,11 +40,11 @@ test('I14 ce qui touche une ligne saisie à la main est décoché', () => {
   ]);
 });
 
-test('I14 le numéro suit la ligne après un retrait ; un numéro inconnu ou répété est un ajout', () => {
+test('I14 le numéro suit la ligne après un retrait ; un numéro répété est un ajout, celui d’une ligne disparue un ajout décoché', () => {
   const lines = [RICE, current(2, 'Beurre', 10)];
   assert.deepEqual(
     kinds(lines, [answer(3, 'beurre', 10), answer(1, 'riz blanc', 150), answer(1, 'lentilles', 50), answer(9, 'pain', 30)]),
-    [['kept', true, RICE.name], ['kept', true, 'Beurre'], ['added', true, 'lentilles'], ['added', true, 'pain']],
+    [['kept', true, RICE.name], ['kept', true, 'Beurre'], ['added', true, 'lentilles'], ['added', false, 'pain']],
   );
 });
 

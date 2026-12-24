@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { fmt } from '../../core/format.ts';
+import { Icon } from './Icon.tsx';
 import styles from './Macros.module.css';
 
 export type Macro = 'protein' | 'carbs' | 'fat';
 
 /** Toujours dans cet ordre, toujours ces couleurs (partie 6). La couleur ne va jamais sans la lettre ou le nom. */
 export const MACROS = [
-  { key: 'protein', label: 'Protéines', letter: 'P' },
-  { key: 'carbs', label: 'Glucides', letter: 'G' },
-  { key: 'fat', label: 'Lipides', letter: 'L' },
+  { key: 'protein', label: 'Protéines', letter: 'P', feminine: true },
+  { key: 'carbs', label: 'Glucides', letter: 'G', feminine: false },
+  { key: 'fat', label: 'Lipides', letter: 'L', feminine: false },
 ] as const;
 
 export function MacroDot({ macro }: { macro: Macro }) {
@@ -58,4 +59,21 @@ export function MacroBar({ macro, children, ratio }: MacroBarProps) {
 /** Trois colonnes ; deux ou une quand le texte grandit. */
 export function MacroRow({ children }: { children: ReactNode }) {
   return <div className={styles.macros}>{children}</div>;
+}
+
+/** Trois pictogrammes et leurs grammes : la version des cartes de repas. `texts` : déjà en mots, « 18 g », « au moins 18 g ». */
+export function MacroIcons({ texts }: { texts: Record<Macro, string> }) {
+  return (
+    <span className={styles.icons}>
+      {MACROS.map(({ key, label }) => (
+        <span key={key}>
+          <span className={styles[`${key}Icon`]} data-decor>
+            <Icon name={key} size="1.05rem" />
+          </span>
+          <span className={styles.hidden}>{label} </span>
+          {texts[key]}
+        </span>
+      ))}
+    </span>
+  );
 }

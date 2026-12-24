@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Estimate } from '../../core/estimate.ts';
-import { fmt, fmtKcal } from '../../core/format.ts';
+import { fmtGrams, fmtKcal } from '../../core/format.ts';
 import type { Target } from '../../core/types.ts';
-import { MacroDot, MACROS } from '../kit/index.ts';
+import type { Macro } from '../kit/index.ts';
+import { Overview } from '../targets/Overview.tsx';
 import styles from './Estimate.module.css';
 
 interface ResultProps {
@@ -16,28 +17,16 @@ interface ResultProps {
 
 /** Le résultat, fixe en bas : il suit chaque frappe (C15). */
 export function Result({ shown, current, message, children }: ResultProps) {
+  const text = (macro: Macro) => (shown ? `${fmtGrams(shown.target[macro])} · ${shown.percents[macro]}\u00a0%` : fmtGrams(null));
   return (
     <div className={styles.foot} role="group" aria-label="Résultat">
-      <div className={styles.result}>
-        <span className={styles.kcal}>{fmtKcal(shown && shown.target.kcal)}</span>
-        {shown && (
-          <span className={styles.small}>
-            {MACROS.map(({ key, letter }) => (
-              <span key={key}>
-                <MacroDot macro={key} /> {letter} {fmt(shown.target[key])}
-                {'\u00a0'}g · {shown.percents[key]}
-                {'\u00a0'}%
-              </span>
-            ))}
-          </span>
-        )}
-      </div>
-      {current && (
-        <p className={styles.current}>
-          Cible actuelle : {fmtKcal(current.kcal)} · P{'\u00a0'}{current.protein} · G{'\u00a0'}{current.carbs} · L{'\u00a0'}
-          {current.fat}
-        </p>
-      )}
+      <Overview
+        kcal={shown && shown.target.kcal}
+        macros={shown?.target ?? { protein: null, carbs: null, fat: null }}
+        texts={{ protein: text('protein'), carbs: text('carbs'), fat: text('fat') }}
+        unit="kcal"
+        aside={current && <span className={styles.current}>Cible actuelle : {fmtKcal(current.kcal)}</span>}
+      />
       <p className={styles.message} role="status">
         {message}
       </p>

@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { fmtGrams, fmtKcal } from '../../core/format.ts';
+import { fmtKcal } from '../../core/format.ts';
 import { counterOf, PORTIONS, type Counter } from '../../core/measure.ts';
+import { totals } from '../../core/nutrition.ts';
 import { portionsFor } from '../../core/recipe.ts';
 import { recipeView, type RecipeView } from '../../db/recipes.ts';
 import { addPortions } from '../add/add.ts';
 import styles from '../add/Add.module.css';
+import { BigKcal, KcalCard, MacroCards } from '../entry/Amounts.tsx';
+import entry from '../entry/Entry.module.css';
 import { sumText } from '../home/amounts.ts';
-import { Button, Card, Choice, EmptyState, MacroBar, MacroRow, MACROS, Sheet, Stepper } from '../kit/index.ts';
+import { Button, Choice, EmptyState, Sheet, Stepper } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 
 type Way = 'portions' | 'grams';
@@ -26,7 +29,7 @@ export function PortionSheet({ recipeId, entryId }: { recipeId: number; entryId?
   );
 }
 
-function Portion({ view: { recipe, lines, portion }, entryId }: { view: RecipeView; entryId?: number }) {
+function Portion({ view: { recipe, lines }, entryId }: { view: RecipeView; entryId?: number }) {
   // Le poids se déduit des portions : passer de l'un à l'autre garde la même part.
   const [portions, setPortions] = useState(1);
   const [way, setWay] = useState<Way>('portions');
@@ -42,8 +45,7 @@ function Portion({ view: { recipe, lines, portion }, entryId }: { view: RecipeVi
     }
   };
 
-  const text = (unit: (x: number | null) => string, key: 'kcal' | 'protein' | 'carbs' | 'fat') =>
-    sumText(unit, portion[key] * portions, portion[`${key}_unknown`], lines.length);
+  const served = totals(lines, portions / yield_portions);
   return (
     <div className={styles.portion}>
       {weighed && <Choice label="Compter en" options={WAYS} value={way} onChange={setWay} />}
@@ -58,18 +60,14 @@ function Portion({ view: { recipe, lines, portion }, entryId }: { view: RecipeVi
       ) : (
         <Stepper key="portions" label="Portions" value={portions} onChange={setPortions} {...PORTIONS} />
       )}
-      <Card>
-        <p className={styles.sum} role="status">
-          {text(fmtKcal, 'kcal')}
-        </p>
-        <MacroRow>
-          {MACROS.map(({ key }) => (
-            <MacroBar key={key} macro={key} ratio={null}>
-              {text(fmtGrams, key)}
-            </MacroBar>
-          ))}
-        </MacroRow>
-      </Card>
+      <div className={entry.inSheet}>
+        <KcalCard note={served.kcal_unknown > 0 && 'Il manque des valeurs.'}>
+          <p role="status">
+            <BigKcal text={sumText(fmtKcal, served.kcal, served.kcal_unknown, lines.length)} />
+          </p>
+        </KcalCard>
+        <MacroCards total={served} lines={lines.length} />
+      </div>
       <Button tone="primary" wide disabled={busy || !lines.length} onPress={() => void add()}>
         Ajouter
       </Button>

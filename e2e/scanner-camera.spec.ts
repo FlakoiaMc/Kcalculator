@@ -31,6 +31,7 @@ async function openScanner(page: Page) {
 
 test('P1 un code vu par la caméra se lit sans déclencher ; trois gestes depuis l’accueil', async ({ page }) => {
   await openScanner(page);
+  await page.waitForFunction(() => document.body.innerText.includes('Code lu.')); // le cadre vert, un instant
   await expect(card(page)).toContainText('Skyr nature');
   await expect(card(page)).toContainText('Marque test');
   await expect.poll(() => filming(page)).toBe(false);

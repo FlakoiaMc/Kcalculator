@@ -1,0 +1,130 @@
+.overview {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.number {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.huge .number {
+  font-size: min(4rem, 26cqi);
+}
+
+.large .number {
+  font-size: min(3rem, 24cqi);
+}
+
+.small .number {
+  font-size: min(1.75rem, 22cqi);
+}
+
+.unit {
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+
+.small .unit {
+  font-size: 0.875rem;
+}
+
+.split {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--fill);
+}
+
+.huge .split {
+  height: 16px;
+  border-radius: 8px;
+}
+
+.small .split {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.split > span {
+  flex: 0 1 0;
+  transition: flex-grow 0.35s var(--ease);
+}
+
+/* Assez grands pour se lire d'un coup d'œil, répartis sous la barre. */
+.grams {
+  font-weight: 600;
+}
+
+.grams > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* « 192 g · 39 % » : trois de front sur un iPhone courant. */
+.dense {
+  font-size: clamp(0.8rem, 4cqi, 1rem);
+}
+
+.dense > span {
+  column-gap: 6px;
+}
+
+.small .grams {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.small .grams > span {
+  justify-content: flex-start;
+}
+
+.glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.kcalGlyph {
+  background: var(--fill);
+}
+
+.proteinGlyph {
+  background: var(--protein-soft);
+  color: var(--protein);
+}
+
+.carbsGlyph {
+  background: var(--carbs-soft);
+  color: var(--carbs);
+}
+
+.fatGlyph {
+  background: var(--fat-soft);
+  color: var(--fat);
+}

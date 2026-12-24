@@ -1,11 +1,15 @@
-import { addDays } from '../../core/day.ts';
+import { addDays, dayLong } from '../../core/day.ts';
 import { fmt, fmtKcal, plural } from '../../core/format.ts';
+import { roundTo } from '../../core/numbers.ts';
 import type { Averages, DayFact, Span } from '../../core/progress.ts';
+import { eatenOf, isPartial } from '../../core/trends.ts';
 
 const NBSP = '\u00a0';
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 export const fmtKg = (kg: number) => `${fmt(kg, 1)}${NBSP}kg`;
+/** « +0,4 », « −1,2 », « 0 » : un écart se dit, il ne se juge pas. */
+export const signed = (x: number, maxDecimals = 0) => `${x > 0 ? '+' : ''}${fmt(x, maxDecimals)}`;
 export const daysText = (n: number) => `${fmt(n)}${NBSP}${plural(n, 'jour')}`;
 export const skippedText = (n: number) => `${daysText(n)} ${plural(n, 'laissé')} de côté`;
 
@@ -19,12 +23,6 @@ export function averageText({ kcal, days, skipped }: Averages): string {
 export const spanDays = (span: Span, today: string): string[] =>
   Array.from({ length: span }, (_, i) => addDays(today, i - span));
 
-export const isPartial = (fact: DayFact): boolean => fact.pending > 0 || fact.kcal_unknown > 0;
-
-/** null : rien de connu ce jour-là, donc rien à dessiner (règle 3). */
-export const eatenOf = (fact: DayFact | undefined): number | null =>
-  !fact || (isPartial(fact) && fact.kcal === 0) ? null : fact.kcal;
-
 export function eatenText(fact: DayFact | undefined): string {
   if (!fact) return 'rien noté';
   const eaten = fmtKcal(eatenOf(fact));
@@ -36,4 +34,29 @@ export function shortDay(day: string, today: string): string {
   const [year, month, date] = day.split('-');
   const text = `${date === '01' ? '1er' : Number(date)}${NBSP}${MONTHS[Number(month) - 1]}`;
   return year === today.slice(0, 4) ? text : `${text} ${year}`;
+}
+
+export const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+
+/** L'écart à la pesée précédente. */
+export const stepText = (kg: number, before: number) => `${signed(roundTo(kg - before, 1), 1)}${NBSP}kg`;
+
+interface MonthRow {
+  day: string;
+  kg: number;
+  /** La pesée précédente ; null : c'est la première. */
+  before: number | null;
+}
+
+/** Les pesées, reçues de la plus ancienne à la plus récente, rangées par mois dans l'autre sens. */
+export function byMonth(list: readonly { day: string; kg: number }[]): { month: string; rows: MonthRow[] }[] {
+  const months = new Map<string, MonthRow[]>();
+  for (let i = list.length - 1; i >= 0; i--) {
+    const { day, kg } = list[i]!;
+    const name = dayLong(day, day).split(' ')[2]!;
+    const month = `${capital(name)} ${day.slice(0, 4)}`;
+    if (!months.has(month)) months.set(month, []);
+    months.get(month)!.push({ day, kg, before: list[i - 1]?.kg ?? null });
+  }
+  return [...months].map(([month, rows]) => ({ month, rows }));
 }

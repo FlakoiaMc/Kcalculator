@@ -4,8 +4,11 @@ import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry, setEntry, type NewEntry } from '../src/db/journal.ts';
 import { writeState } from '../src/db/state.ts';
+import { addPending } from '../src/db/products.ts';
 import { openApp } from './app.ts';
+import { month, plate, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
+import { simulateOff } from './off.ts';
 
 /** L'entrée (partie 6), ouverte sans passer par l'accueil : la pile d'une saisie interrompue se rouvre au lancement (D4). */
 const DAY = '2026-12-24';
@@ -177,6 +180,7 @@ test('J15 supprimer une ligne agit tout de suite ; « Annuler » la remet', asyn
 
 test('J15 une ligne se supprime aussi par balayage', async ({ page }) => {
   await openEntry(page, [EGG, RICE]);
+  await row(page, 'Riz blanc').scrollIntoViewIfNeeded();
   const box = (await row(page, 'Riz blanc').boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 250, y);
@@ -216,8 +220,8 @@ test('J19 une valeur inconnue s’affiche « ? », et le total dit « au moins �
   await expect(row(page, 'Riz blanc')).toHaveAccessibleName(/100 grammes, calories inconnues$/);
   await expect(row(page, 'Riz blanc')).toContainText('? kcal'.replace(' ', '\u00a0'));
   await expect(total(page)).toContainText('au moins 140');
-  await expect(total(page)).toContainText('Protéinesau moins 13');
-  await expect(total(page)).toContainText('Glucides28');
+  await expect(total(page).getByRole('button', { name: /^Protéines, au moins 13\sg/ })).toBeVisible();
+  await expect(total(page).getByRole('button', { name: /^Glucides, 28\sg/ })).toBeVisible();
 });
 
 test('partie 16 VoiceOver lit la ligne en toutes lettres', async ({ page }) => {
@@ -275,7 +279,70 @@ test('J1 « Ajouter un aliment » complète cette entrée ; l’aliment touché 
   await expect(portions(page)).toHaveValue('1');
 });
 
+test('J7 jour, heure et repas tiennent sur une rangée de pastilles', async ({ page }) => {
+  await openEntry(page, [EGG, RICE]);
+  const tops = [];
+  for (const pill of [page.getByRole('button', { name: /^Jour/ }), page.getByLabel('Heure'), page.getByLabel('Repas')])
+    tops.push((await pill.boundingBox())!.y);
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('J21 chaque macro dit sa part des calories', async ({ page }) => {
+  await openEntry(page, [RICE]);
+  await expect(total(page).getByRole('button', { name: /^Glucides, \d+\sg, \d\d\s% des calories$/ })).toBeVisible();
+});
+
+test('J23 fibres, sucres et sel de l’entrée, chacun avec son nom', async ({ page }) => {
+  await openEntry(page, [RICE, [personal('Sauce maison'), g(10)]]);
+  for (const name of ['Fibres', 'Sucres', 'Sel']) await expect(total(page).getByText(name, { exact: true })).toBeVisible();
+  await expect(total(page)).toContainText(/au moins [\d,]+\sg/);
+});
+
+test('J14 rien à enregistrer : « Terminé » revient à l’accueil', async ({ page }) => {
+  await openEntry(page, [EGG, RICE]);
+  await page.getByRole('button', { name: 'Terminé' }).click();
+  await expect(home(page)).toBeVisible();
+  await expect(page.getByLabel('Nom')).toHaveCount(0);
+});
+
+test('P7 P8 un code introuvable : « à compléter », et Chercher, Scanner, Créer ; créer garde le code', async ({ page }) => {
+  const CODE = '3000000000001';
+  await simulateOff(page);
+  await openApp(page, {
+    now: `${DAY}T13:05`,
+    seed: async (db) => {
+      const entryId = await createEntry(db, { day: DAY, time: '12:30' });
+      await addPending(db, entryId, CODE);
+      await writeState(db, 'draft.decor', { value: 0, layers: [{ id: 1, kind: 'screen', screen: { name: 'entry', entryId } }], day: DAY, leftOn: DAY });
+    },
+  });
+  await expect(row(page, `Produit ${CODE}`)).toHaveAccessibleName(/calories inconnues, à compléter$/);
+  await page.context().setOffline(true); // sans réseau, la recherche n'a pas encore eu lieu
+  await expect(row(page, `Produit ${CODE}`)).toHaveAccessibleName(/valeurs à venir$/);
+  await page.context().setOffline(false);
+  const ways = page.getByRole('group', { name: `Compléter Produit ${CODE}` });
+  for (const name of ['Chercher', 'Scanner', 'Créer']) await expect(ways.getByRole('button', { name })).toBeVisible();
+  await checkScreen(page, 'entree-code');
+  await ways.getByRole('button', { name: 'Créer' }).click();
+  await expect(page.getByText(`Code-barres ${CODE}`)).toBeVisible();
+  const card = page.getByRole('region', { name: 'Aliment' });
+  await card.getByLabel('Nom').fill('Biscuits');
+  await card.getByLabel('Calories').fill('450');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(row(page, 'Biscuits')).toHaveAccessibleName('Biscuits, 100 grammes, 450 kilocalories');
+});
+
 test.describe('à voir', () => {
+  test('partie 6 une entrée avec sa photo, puis défilée', async ({ page }) => {
+    await openApp(page, { now: `${TODAY}T14:10`, seed: month });
+    await plate(page);
+    await page.getByRole('main').getByRole('button', { name: /^Poulet, riz/ }).click();
+    await expect(page.getByRole('img', { name: 'Photo du repas' })).toBeVisible();
+    await checkScreen(page, 'entree-photo');
+    await page.getByRole('button', { name: 'Supprimer', exact: true }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await checkScreen(page, 'entree-photo-bas');
+  });
   const LONG = 'Spécialité de fruits, tout type de fruits, sans sucres ajoutés, préemballée, rayon frais, du marché couvert de la ville';
   const spoon = { label: 'cuillère à soupe bien remplie', amount: 15 };
   const states: [name: string, lines: Line[], entry?: Partial<NewEntry>, open?: number][] = [

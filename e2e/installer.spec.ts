@@ -35,7 +35,7 @@ test.describe('dans Safari', () => {
   test('D10 Safari sur iPhone : aucune base ouverte, rien d’écrit', async ({ page }) => {
     const asked: string[] = [];
     page.on('request', (request) => asked.push(request.url()));
-    await openApp(page);
+    await openApp(page, { welcome: true }); // sans rien écrire d'avance
     await expect(title(page)).toBeVisible();
     await page.waitForLoadState('networkidle');
     expect(asked.filter((url) => /sqlite|worker|\.wasm/.test(url))).toEqual([]);

@@ -4,6 +4,7 @@ import { dayOf } from '../core/day.ts';
 import type { GoalId } from '../core/activities.ts';
 import type { Proposal } from '../db/setups.ts';
 import type { IconName } from './kit/Icon.tsx';
+import { ignoreDoubleTap, watchTaps } from './kit/press.ts';
 
 /**
  * La pile d'écrans (partie 6). L'adresse ne change jamais : chaque écran ou feuille ajoute une page à l'histoire,
@@ -22,6 +23,12 @@ export type Screen =
   /** `proposed` : les nombres de l'estimation, à ajuster (C18). */
   | { name: 'targets'; proposed?: Proposal }
   | { name: 'setups' }
+  /** Les pesées, à ajouter, corriger ou retirer. */
+  | { name: 'weights' }
+  | { name: 'badges' }
+  | { name: 'bodyPhotos' }
+  /** Le parcours du premier lancement, qu'on peut passer. */
+  | { name: 'welcome' }
   | { name: 'recipe'; recipeId: number; lineId?: number }
   /** `goal` : l'objectif choisi dans Setups. `forNew` : « Utiliser » crée un setup (C9). */
   | { name: 'estimate'; goal?: GoalId; forNew?: boolean }
@@ -39,6 +46,8 @@ export type Sheet =
    * `replaceLineId` : la ligne dont on change l'aliment (J13).
    */
   | { name: 'add'; entryId?: number; replaceLineId?: number; recipeId?: number }
+  /** D'où vient le score du jour. */
+  | { name: 'score'; day: string }
   /** « Copier vers… » (J22). `title` : ce qui se copie. */
   | { name: 'copy'; entryIds: readonly number[]; title: string }
   /** Une recette, à la portion ou au poids servi (R2, R3). */
@@ -102,8 +111,9 @@ export function back(): void {
   show(useNav.getState().layers.slice(0, -1));
 }
 
-/** Ferme la feuille la plus haute et ce qui la couvre. */
+/** Ferme la feuille la plus haute et ce qui la couvre. Un double toucher ne traverse pas la feuille qui s'en va (J15). */
 export function closeSheet(): void {
+  ignoreDoubleTap();
   const { layers } = useNav.getState();
   const index = layers.findLastIndex((layer) => layer.kind === 'sheet');
   if (index >= 0) show(layers.slice(0, index));
@@ -167,10 +177,13 @@ export function startNav(target: Window): () => void {
     seen = today;
     useNav.setState(({ layers }) => ({ day: today, today, layers: layers.map(forNewDay) }));
   };
+  const taps = new AbortController();
+  watchTaps(target, taps.signal);
   target.addEventListener('popstate', onPopState);
   target.document.addEventListener('visibilitychange', onVisible);
   return () => {
     page = undefined;
+    taps.abort();
     target.removeEventListener('popstate', onPopState);
     target.document.removeEventListener('visibilitychange', onVisible);
   };

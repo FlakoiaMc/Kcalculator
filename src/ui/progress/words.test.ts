@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayFact } from '../../core/progress.ts';
-import { averageText, eatenText, shortDay, skippedText, spanDays } from './words.ts';
+import { averageText, byMonth, eatenText, shortDay, signed, skippedText, spanDays, stepText } from './words.ts';
 
 const plain = (text: string) => text.replace(/[\u202f\u00a0]/g, ' ');
 const mean = (days: number, skipped: number) => ({ days, skipped, kcal: 2100, protein: 0, carbs: 0, fat: 0 });
@@ -27,4 +27,19 @@ test('S3 la période : les derniers jours finis, sans aujourd’hui, passage d�
   assert.deepEqual([days.length, days[0], days[6]], [7, '2026-12-27', '2027-01-02']);
   assert.equal(plain(shortDay('2026-12-01', '2026-12-24')), '1er déc.');
   assert.equal(plain(shortDay('2025-05-12', '2026-12-24')), '12 mai 2025');
+});
+
+test('S1 les pesées par mois, la plus récente d’abord, chacune face à la précédente', () => {
+  const list = [
+    { day: '2025-12-30', kg: 82 },
+    { day: '2026-11-30', kg: 81 },
+    { day: '2026-12-02', kg: 81.4 },
+    { day: '2026-12-09', kg: 80.2 },
+  ];
+  const months = byMonth(list);
+  assert.deepEqual(months.map(({ month }) => month), ['Décembre 2026', 'Novembre 2026', 'Décembre 2025']);
+  assert.deepEqual(months[0]!.rows, [{ day: '2026-12-09', kg: 80.2, before: 81.4 }, { day: '2026-12-02', kg: 81.4, before: 81 }]);
+  assert.equal(months[2]!.rows[0]!.before, null);
+  assert.equal(plain(stepText(80.2, 81.4)), '−1,2 kg');
+  assert.deepEqual([signed(0.4, 1), signed(0), signed(-120)], ['+0,4', '0', '−120']);
 });

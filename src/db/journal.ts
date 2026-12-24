@@ -41,12 +41,20 @@ export type NewEntry = Pick<Entry, 'day' | 'time'> &
 
 export type EntryPatch = Partial<Pick<Entry, 'name' | 'day' | 'time' | 'meal' | 'portions'>>;
 
-/** L'entrée telle qu'en base avant une suppression, pour « Annuler » (J15). `gone` : l'entrée a été emportée. */
-export interface Snapshot {
+/** L'entrée telle qu'en base avant une suppression, pour « Annuler » (J15). */
+export interface Snapshot extends Kept {
+  /** L'entrée a été emportée. */
+  gone: boolean;
+  /** Une ligne seule est partie : laquelle, et ce qui est resté. */
+  line?: { id: number; after: Kept };
+}
+
+interface Kept {
   entry: Row;
   lines: Row[];
   analyses: Row[];
-  gone: boolean;
+  /** Née d'une recette, elle n'a encore reçu aucun ajout (R4). */
+  fromRecipe: boolean;
 }
 
 const VALUES = NUTRIENTS.join(', ');
@@ -237,11 +245,12 @@ export async function absorbRecipe(tx: Db, entryId: number): Promise<void> {
 
 // ---------------------------------------------------- Supprimer, annuler
 
-async function snapshot(tx: Db, entryId: number): Promise<Omit<Snapshot, 'gone'> | undefined> {
+async function snapshot(tx: Db, entryId: number): Promise<Kept | undefined> {
   const entry = await tx.get('SELECT * FROM entry WHERE id = ?', [entryId]);
   const lines = await tx.all(`SELECT ${LINE} FROM entry_line l WHERE entry_id = ? ORDER BY id`, [entryId]);
   const analyses = await tx.all('SELECT * FROM analysis WHERE entry_id = ? ORDER BY id', [entryId]);
-  return entry && { entry, lines, analyses };
+  const recipes = (await readState<Record<string, string>>(tx, FROM_RECIPE)) ?? {};
+  return entry && { entry, lines, analyses, fromRecipe: recipes[entryId] === entry.created_at };
 }
 
 export const removeEntry = (db: Db, entryId: number): Promise<Snapshot> =>
@@ -263,7 +272,7 @@ export const removeLine = (db: Db, lineId: number): Promise<Snapshot> =>
     await tx.run('DELETE FROM entry_line WHERE id = ?', [lineId]);
     await absorbPortions(tx, entry_id);
     await markReviewed(tx, entry_id);
-    return { ...before, gone: false };
+    return { ...before, gone: false, line: { id: lineId, after: (await snapshot(tx, entry_id))! } };
   });
 
 /** Remet une ligne de table à l'identique. Son identifiant a pu servir entre-temps : elle en reçoit alors un neuf. */
@@ -282,19 +291,33 @@ export async function put(
   return lastId;
 }
 
-/** « Annuler » : remet l'entrée entière telle qu'avant la suppression. */
-export const restore = (db: Db, { gone, ...before }: Snapshot): Promise<void> =>
+/**
+ * « Annuler ». Une entrée emportée revient entière. Restée, elle ne reçoit que sa ligne si autre chose a changé depuis :
+ * un ajout, une correction ou un nouveau jour tiennent.
+ */
+export const restore = (db: Db, { gone, line, ...before }: Snapshot): Promise<void> =>
   db.tx(async (tx) => {
     const id = before.entry.id as number;
-    const there = await snapshot(tx, id);
-    if (JSON.stringify(there) === JSON.stringify(before)) return; // déjà annulé
-    // L'entrée est restée : ses analyses ont pu avancer depuis, ne pas les ramener en arrière.
-    const { analyses } = (!gone && there) || before;
-    if (!gone) await removeEntries(tx, [id]);
+    const found = await snapshot(tx, id);
+    if (same(found, before) && JSON.stringify(found!.analyses) === JSON.stringify(before.analyses)) return; // déjà annulé
+    const there = !gone && found?.entry.created_at === before.entry.created_at ? found : undefined;
+    if (there && line && !same(there, line.after)) return putLine(tx, before, line, there);
+    if (there) await removeEntries(tx, [id]);
     const entry_id = await put(tx, 'entry', before.entry);
-    for (const line of before.lines) await put(tx, 'entry_line', { ...line, entry_id });
-    for (const analysis of analyses) await put(tx, 'analysis', { ...analysis, entry_id });
+    for (const row of before.lines) await put(tx, 'entry_line', { ...row, entry_id });
+    // L'entrée est restée : ses analyses ont pu avancer depuis, ne pas les ramener en arrière.
+    for (const analysis of (there ?? before).analyses) await put(tx, 'analysis', { ...analysis, entry_id });
   });
+
+const same = (a: Kept | undefined, b: Kept) => JSON.stringify([a?.entry, a?.lines]) === JSON.stringify([b.entry, b.lines]);
+
+/** La ligne seule. Si les autres ont absorbé les portions entre-temps (J4, R4), elle les prend aussi : elle compte comme avant. */
+async function putLine(tx: Db, before: Kept, { id, after }: NonNullable<Snapshot['line']>, there: Kept): Promise<void> {
+  const row = before.lines.find((line) => line.id === id)!;
+  const absorbed = after.entry.portions !== before.entry.portions || (after.fromRecipe && !there.fromRecipe);
+  const portions = absorbed ? (before.entry.portions as number) : 1;
+  await put(tx, 'entry_line', { ...row, quantity: (row.quantity as number) * portions });
+}
 
 export async function removeEntries(db: Db, ids: readonly number[]): Promise<void> {
   await db.run('DELETE FROM entry WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]);

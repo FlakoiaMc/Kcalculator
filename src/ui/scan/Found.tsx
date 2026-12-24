@@ -1,16 +1,19 @@
 import { useState } from 'react';
+import { emojiOf } from '../../core/emoji.ts';
 import { doubtOf, draftOf, inputOf } from '../../core/foodForm.ts';
-import { fmtGrams, fmtKcal } from '../../core/format.ts';
+import { fmtKcal } from '../../core/format.ts';
 import { changeUnit, counterOf, unitChoices } from '../../core/measure.ts';
-import { lineAmounts } from '../../core/nutrition.ts';
+import { totals } from '../../core/nutrition.ts';
 import type { Quantity } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
 import { foodById, quantitiesToAdd, updateFood } from '../../db/foods.ts';
 import { addFood } from '../../db/journal.ts';
 import { correctFood } from '../../db/products.ts';
+import { BigKcal, KcalCard, MacroCards, MinorCard } from '../entry/Amounts.tsx';
 import { Doubt } from '../entry/Doubt.tsx';
+import entry from '../entry/Entry.module.css';
 import { writeFoods } from '../foods.ts';
-import { Badge, Button, Choice, MacroBar, MacroRow, MACROS, Stepper } from '../kit/index.ts';
+import { Badge, Button, Choice, Stepper } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import styles from './Scan.module.css';
 
@@ -44,7 +47,7 @@ export function Found({ foodId, replacing, saving, onAdd, onReplace, onLabel }: 
   const quantity = chosen ?? suggested;
   const unit = { label: quantity.unit_label, amount: quantity.unit_amount };
   const choices = unitChoices(food.basis, units, unit);
-  const amounts = lineAmounts({ ...food, ...quantity });
+  const total = totals([{ ...food, ...quantity }]);
   const doubt = doubtOf(food);
   const add = (more: boolean) => onAdd((tx, entryId) => addFood(tx, entryId, foodId, quantity), food.name, more);
   // P5 : rien n'est encore noté, seule la fiche change.
@@ -57,9 +60,14 @@ export function Found({ foodId, replacing, saving, onAdd, onReplace, onLabel }: 
 
   return (
     <>
-      <div>
-        <h2 className={styles.title}>{food.name}</h2>
-        {food.brand && <p className={styles.quiet}>{food.brand}</p>}
+      <div className={entry.product}>
+        <span className={entry.emoji} aria-hidden="true">
+          {emojiOf(food.name) ?? '🍽️'}
+        </span>
+        <div>
+          <h2 className={styles.title}>{food.name}</h2>
+          {food.brand && <p className={styles.quiet}>{food.brand}</p>}
+        </div>
       </div>
       {doubt && (
         <div className={styles.values}>
@@ -74,15 +82,14 @@ export function Found({ foodId, replacing, saving, onAdd, onReplace, onLabel }: 
       )}
       {!replacing && (
         <>
-          <div className={styles.values} role="group" aria-label="Pour cette quantité">
-            <p className={styles.kcal}>{fmtKcal(amounts.kcal)}</p>
-            <MacroRow>
-              {MACROS.map(({ key }) => (
-                <MacroBar key={key} macro={key} ratio={null}>
-                  {fmtGrams(amounts[key])}
-                </MacroBar>
-              ))}
-            </MacroRow>
+          <div className={entry.inSheet} role="group" aria-label="Pour cette quantité">
+            <KcalCard>
+              <p>
+                <BigKcal text={fmtKcal(total.kcal_unknown ? null : total.kcal)} />
+              </p>
+            </KcalCard>
+            <MacroCards total={total} lines={1} />
+            <MinorCard total={total} lines={1} />
           </div>
           <Stepper
             label="Quantité"

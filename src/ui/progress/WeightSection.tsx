@@ -1,13 +1,20 @@
 import { useState } from 'react';
-import { flushSync } from 'react-dom';
-import { dayTitle } from '../../core/day.ts';
-import { BODY_LIMITS } from '../../core/estimate.ts';
-import { Button, Card, List, NumberField, Row, Section } from '../kit/index.ts';
-import { WeighForm } from './WeighForm.tsx';
-import { WeightChart, type Weighing } from './WeightChart.tsx';
-import { setGoal } from './weight.ts';
-import { fmtKg } from './words.ts';
+import { addDays } from '../../core/day.ts';
+import { fmt } from '../../core/format.ts';
+import { Button, Icon, Panel, Segments } from '../kit/index.ts';
+import { push } from '../nav.ts';
+import { changes, goalShare, type Weighing } from '../../core/trends.ts';
+import { WeightChart } from './WeightChart.tsx';
+import { signed } from './words.ts';
 import styles from './Progress.module.css';
+
+const RANGES = [
+  { value: 90, label: '90\u00a0j' },
+  { value: 182, label: '6\u00a0mois' },
+  { value: 365, label: '1\u00a0an' },
+  { value: 0, label: 'Tout' },
+];
+const openWeights = () => push({ name: 'weights' });
 
 interface WeightSectionProps {
   /** La plus ancienne d'abord. */
@@ -16,32 +23,48 @@ interface WeightSectionProps {
   today: string;
 }
 
-/** Poids : courbe, dernière pesée, « Peser », poids visé (S1, S2). */
+/** « Courbe de poids » (S2), et ce qu'elle a bougé. */
 export function WeightSection({ list, goal, today }: WeightSectionProps) {
-  const [weighing, setWeighing] = useState(false);
-  const last = list.at(-1);
+  const [range, setRange] = useState(90);
+  const shown = range ? list.filter(({ day }) => day >= addDays(today, -range)) : list;
+  const share = list.length && goal !== null ? goalShare(list[0]!.kg, list.at(-1)!.kg, goal) : null;
   return (
-    <Section title="Poids">
-      <div className={styles.stack}>
-        <Card>
-          {list.length < 2 ? (
-            <p className={styles.quiet}>Encore une pesée pour tracer la courbe.</p>
-          ) : (
-            <WeightChart key={`${last!.day} ${last!.kg}`} list={list} goal={goal} today={today} />
-          )}
-        </Card>
-        {weighing ? (
-          <WeighForm today={today} last={last?.kg ?? null} onDone={() => setWeighing(false)} />
-        ) : (
-          <Button tone="primary" wide onPress={() => flushSync(() => setWeighing(true))}>
-            Peser
-          </Button>
-        )}
-        <List>
-          {last && <Row title="Dernière pesée" value={fmtKg(last.kg)} detail={dayTitle(last.day, today)} />}
-          <NumberField label="Poids visé" unit="kg" {...BODY_LIMITS.kg} decimals={1} optional value={goal} onChange={setGoal} />
-        </List>
+    <Panel className={styles.block}>
+      <div className={styles.head}>
+        <h2 className={styles.title}>Courbe de poids</h2>
+        {/* Jamais « 100 % » avant d'y être. */}
+        {share !== null && <span className={styles.pill}>{fmt(Math.floor(share * 100 + 1e-9))}{'\u00a0'}% du chemin</span>}
       </div>
-    </Section>
+      {list.length < 2 ? (
+        <>
+          <p className={styles.quiet}>Encore une pesée pour tracer la courbe.</p>
+          <Button onPress={openWeights}>Ajouter une pesée passée</Button>
+        </>
+      ) : (
+        <>
+          {shown.length < 2 ? (
+            <p className={styles.quiet}>Moins de deux pesées sur cette période.</p>
+          ) : (
+            <WeightChart key={range} list={shown} goal={goal} today={today} />
+          )}
+          <Segments label="Période de la courbe" options={RANGES} value={range} onChange={setRange} />
+          <button type="button" className={styles.changes} onClick={openWeights}>
+            <span className={styles.changesHead}>
+              Variations
+              <Icon name="next" size="1rem" />
+            </span>
+            {changes(list, today).map(({ label, kg }) => (
+              <span key={label} className={styles.change}>
+                <span className={styles.tiny}>{label} </span>
+                <span className={styles.figure}>
+                  {kg === null ? '?' : signed(kg, 1)}
+                  {'\u00a0'}kg{' '}
+                </span>
+              </span>
+            ))}
+          </button>
+        </>
+      )}
+    </Panel>
   );
 }

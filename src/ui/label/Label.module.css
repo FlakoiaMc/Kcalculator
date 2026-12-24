@@ -14,3 +14,63 @@
 .quiet {
   color: var(--text-2);
 }
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.lead {
+  font-size: min(1.25rem, 8.5vw);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border-radius: 20px;
+  background: var(--fill);
+  object-fit: cover;
+}
+
+/* Les calories lues : le nombre d'abord, son nom dessous. */
+.key {
+  display: grid;
+  gap: 2px;
+}
+
+.number {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.icon {
+  display: flex;
+}
+
+.kcal { color: var(--text); }
+.protein { color: var(--protein); }
+.carbs { color: var(--carbs); }
+.fat { color: var(--fat); }
+.fiber { color: var(--fiber); }
+.sugars { color: var(--sugars); }
+.salt { color: var(--salt); }

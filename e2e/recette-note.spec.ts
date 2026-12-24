@@ -49,7 +49,7 @@ test('R4 une recette se cherche comme un aliment, et son + ajoute une portion', 
   await openApp(page, { now, seed: async (db) => void (await chili(db)) });
   await button(page, 'Ajouter').click();
   await field(page).fill('chili');
-  await expect(button(page, /^Chili 1 portion · 600\skcal$/)).toBeVisible();
+  await expect(button(page, /^Chili 1 portion 600\skcal$/)).toBeVisible();
   await expect(button(page, 'Créer la recette “chili”')).toBeAttached();
   await checkScreen(page, 'recette-note-cherchee');
   await button(page, 'Ajouter Chili').click();
@@ -130,7 +130,7 @@ test('R4 la feuille ouverte depuis une recette y ajoute des aliments, et rien d�
   await button(page, /^Haricots maison/).click();
   await expect(sheet(page)).toHaveCount(0);
   await page.goBack();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
 });
 
 test('R4 changer l’aliment d’une ligne de recette', async ({ page }) => {
@@ -159,7 +159,7 @@ test('R1 « Créer la recette » l’ouvre, prête à remplir', async ({ page })
   await button(page, 'Terminé').click();
   await button(page, 'Retour').click();
   await expect(field(page)).toHaveValue('chili');
-  await expect(button(page, /^chili 1 portion · 70\skcal$/)).toBeVisible();
+  await expect(button(page, /^chili 1 portion 70\skcal$/)).toBeVisible();
 });
 
 test('R6 une étoile, dans le menu, met en tête de « Déjà utilisés »', async ({ page }) => {

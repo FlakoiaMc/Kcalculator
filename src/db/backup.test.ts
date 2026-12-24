@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import type { FoodInput } from '../core/types.ts';
+import { BODY_PHOTOS, readBodyPhotos } from './analysis.ts';
 import { BackupError, backupName, backupStatus, describe, inspect, looksLikeSqlite, replaceAll, summary, withoutWal } from './backup.ts';
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
@@ -210,4 +211,17 @@ test('D7 au moindre échec, la base en place reste', async () => {
   await file.script('PRAGMA foreign_keys = OFF; UPDATE entry_line SET entry_id = 999');
   await assert.rejects(replaceAll(db, file), /FOREIGN KEY/);
   assert.deepEqual(await dump(db), before);
+});
+
+test('D7 l’import garde les photos de progression de cet iPhone : elles ne sont dans aucune sauvegarde', async () => {
+  const here = [{ day: '2026-12-01', file: 'ici.jpg' }];
+  const [mine, file] = [await live(), await filled(['2026-11-02'])];
+  await writeState(mine, BODY_PHOTOS, here);
+  await writeState(file, BODY_PHOTOS, [{ day: '2026-10-01', file: 'ailleurs.jpg' }]);
+  await replaceAll(mine, file);
+  assert.deepEqual(await readBodyPhotos(mine), here);
+
+  const bare = await live();
+  await replaceAll(bare, file);
+  assert.deepEqual(await readBodyPhotos(bare), [], 'une image d’un autre iPhone ne s’affiche pas');
 });

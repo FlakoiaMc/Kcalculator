@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { showError } from './errors.ts';
+import { ignoreDoubleTap } from './kit/press.ts';
 
 interface Toast {
   id: number;
@@ -26,6 +27,7 @@ function dismiss() {
 
 export function undoToast(): void {
   const { current } = useToast.getState();
-  dismiss(); // d'abord : un second toucher ne trouve plus rien
+  dismiss(); // d'abord : un second toucher ne trouve plus rien, ni l'annonce, ni ce qu'elle couvrait
+  ignoreDoubleTap();
   current?.undo?.().catch(showError);
 }

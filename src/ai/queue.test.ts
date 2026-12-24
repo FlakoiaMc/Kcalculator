@@ -4,7 +4,7 @@ import type { AiAnalysis, AiLine } from '../core/ai.ts';
 import { analysisOf, cancelAnalysis, claimAnalysis, receiveAnswer, requestAnalysis, requestCorrection } from '../db/analysis.ts';
 import type { Db } from '../db/db.ts';
 import { createFood } from '../db/foods.ts';
-import { entryView } from '../db/journal.ts';
+import { entryView, removeEntry, restore, type Snapshot } from '../db/journal.ts';
 import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
 import { prepare } from '../core/search.ts';
@@ -177,4 +177,22 @@ test('I12 annulée pendant l’appel, sa réponse se jette ; une photo disparue 
   const gone = await request('', 'z.jpg');
   await workQueue(tools);
   assert.deepEqual([calls.length, (await state(gone))[0]], [1, 'failed']);
+});
+
+test('I12 supprimée pendant l’appel puis rendue : sa réponse, déjà payée, sert sans nouvel appel', async () => {
+  const entry = await request('un plat rendu');
+  let before: Snapshot;
+  reply = async () => {
+    before = await removeEntry(db, entry);
+    return answer(line('riz blanc'));
+  };
+  await workQueue(tools);
+  await restore(db, before!);
+  now = '2026-12-24T12:05:00.000Z';
+  await workQueue(tools);
+  assert.deepEqual([calls.length, await lines(entry)], [1, ['Riz blanc, cuit']]);
+  reply = () => answer(line('beurre doux'));
+  await request('un plat rendu'); // la même phrase, notée une autre fois, repart
+  await workQueue(tools);
+  assert.equal(calls.length, 2);
 });

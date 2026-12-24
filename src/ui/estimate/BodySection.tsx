@@ -1,6 +1,6 @@
 import { ageOn, BODY_LIMITS, type Body } from '../../core/estimate.ts';
 import { fmt } from '../../core/format.ts';
-import { Choice, FieldRow, List, NumberField, Section } from '../kit/index.ts';
+import { FieldRow, List, NumberField, Section, Segments } from '../kit/index.ts';
 import styles from './Estimate.module.css';
 
 interface BodySectionProps {
@@ -30,7 +30,8 @@ export function BodySection({ body, kg, today, onBody, onKg }: BodySectionProps)
   return (
     <Section title="Corps">
       <div className={styles.stack}>
-        <Choice label="Sexe" options={SEXES} value={body.sex ?? undefined} onChange={(sex) => change({ sex })} />
+        {/* Rien de coché tant que rien n'est choisi. */}
+        <Segments label="Sexe" options={SEXES} value={body.sex ?? ('' as 'male')} onChange={(sex) => change({ sex })} />
         <List>
           <FieldRow label="Date de naissance">
             {(id) => (
@@ -60,7 +61,7 @@ export function BodySection({ body, kg, today, onBody, onKg }: BodySectionProps)
           <Bounds value={body.body_fat} limits={BODY_LIMITS.body_fat} unit="%" />
         </List>
         <p className={styles.help}>Le poids tapé ici devient ta pesée du jour. La masse grasse est facultative.</p>
-        <Choice label="Formule" options={FORMULAS} value={body.formula} onChange={(formula) => change({ formula })} />
+        <Segments label="Formule" options={FORMULAS} value={body.formula} onChange={(formula) => change({ formula })} />
         <p className={styles.help}>{ABOUT[body.formula]}</p>
       </div>
     </Section>

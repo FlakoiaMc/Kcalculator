@@ -27,3 +27,52 @@
   font-size: 0.875rem;
   color: var(--text-2);
 }
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.card {
+  position: relative;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.active {
+  outline: 2.5px solid var(--text);
+  outline-offset: -2.5px;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: inherit;
+  transition: transform 0.2s var(--ease);
+}
+
+button.main:active {
+  transform: scale(0.98);
+}
+
+/* La place du bouton ⋯, posé dans le coin. */
+.name {
+  padding-right: 40px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.below {
+  padding: 0 18px 16px;
+}

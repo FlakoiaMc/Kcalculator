@@ -6,11 +6,12 @@ import { activeSetup, applyProposal, type Proposal } from '../../db/setups.ts';
 import { clearState } from '../../db/state.ts';
 import { saveTargets, targetOn } from '../../db/targets.ts';
 import { useDraft } from '../drafts.ts';
-import { ActionRow, Button, List, MacroDot, MACROS, NumberField, Row, Screen } from '../kit/index.ts';
+import { Button, List, MACROS, NumberField, Panel, Row, Screen } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import { back, push, useNav } from '../nav.ts';
 import { bmrOn, floorText } from '../targets/floor.ts';
 import { edit, EMPTY, isComplete, problem, type TargetForm } from '../targets/form.ts';
+import { Glyph, Overview } from '../targets/Overview.tsx';
 import styles from './TargetsScreen.module.css';
 
 /** `from` : la cible d'où part la saisie. Un autre setup activé entre-temps, elle ne vaut plus. */
@@ -54,6 +55,9 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
   });
   const wrong = problem(form);
   const low = !wrong && form.kcal !== null && bmr !== null ? floorText(form.kcal, bmr) : null; // C17 : sans bloquer
+  /** Rien de posé : l'estimation est l'action de l'écran, jusqu'à ce qu'on tape soi-même. */
+  const first = !proposed && !saved;
+  const untouched = first && Object.values(form).every((x) => x === null);
   const save = async () => {
     if (!isComplete(form)) return;
     setSaving(true);
@@ -77,20 +81,31 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
     <Screen
       title="Cibles"
       footer={
-        <Button tone="primary" wide disabled={saving || !isComplete(form) || !!wrong} onPress={() => void save()}>
+        <Button tone={untouched ? 'secondary' : 'primary'} wide disabled={saving || !isComplete(form) || !!wrong} onPress={() => void save()}>
           Enregistrer
         </Button>
       }
     >
-      {!proposed && (
+      <Panel>
+        <div role="group" aria-label="Ta cible">
+          <Overview kcal={form.kcal} macros={form} size="huge" />
+        </div>
+      </Panel>
+      {first && (
+        <Button tone={untouched ? 'primary' : 'secondary'} icon="spark" wide onPress={() => push({ name: 'estimate' })}>
+          Estimer mes calories
+        </Button>
+      )}
+      {!first && !proposed && (
         <List>
-          <Row title="Setup" value={setup?.name ?? 'Aucun'} onPress={() => push({ name: 'setups' })} />
+          <Row title="Setup" icon="star" value={setup?.name ?? 'Aucun'} onPress={() => push({ name: 'setups' })} />
+          <Row title="Estimer mes calories" icon="spark" onPress={() => push({ name: 'estimate' })} />
         </List>
       )}
       <List>
-        <NumberField label="Calories" unit="kcal" {...field('kcal')} />
+        <NumberField label="Calories" leading={<Glyph of="kcal" />} unit="kcal" {...field('kcal')} />
         {MACROS.map(({ key, label }) => (
-          <NumberField key={key} label={label} leading={<MacroDot macro={key} />} unit="g" {...field(key)} />
+          <NumberField key={key} label={label} leading={<Glyph of={key} />} unit="g" {...field(key)} />
         ))}
       </List>
       <div className={styles.notes}>
@@ -102,11 +117,6 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
           fait avec les macros.
         </p>
       </div>
-      {!proposed && (
-        <List>
-          <ActionRow label="Estimer mes calories" icon="scale" onPress={() => push({ name: 'estimate' })} />
-        </List>
-      )}
     </Screen>
   );
 }

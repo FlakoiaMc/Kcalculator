@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import type { Activity } from '../../core/activities.ts';
-import { fmt, fmtKcal } from '../../core/format.ts';
+import { fmt } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
 import type { Db } from '../../db/db.ts';
 import { targetOn } from '../../db/targets.ts';
 import { recentActivities, workoutsOn } from '../../db/workouts.ts';
 import { stepBy } from '../estimate/choice.ts';
 import { PaceField } from '../estimate/WeekSection.tsx';
-import { Button, Card, EmptyState, List, NumberField, Row, SearchField, Sheet, StepperField } from '../kit/index.ts';
+import { Button, cx, EmptyState, Icon, List, NumberField, Row, SearchField, Segments, Sheet, Stepper } from '../kit/index.ts';
 import { useLive } from '../live.ts';
+import { Family } from '../sport/Family.tsx';
 import { changeWorkout, noteWorkout } from '../sport/note.ts';
 import { Pick } from '../sport/Pick.tsx';
 import { DURATION, fromWorkout, sessionKcal, startSession, toWorkout, type Session } from '../sport/session.ts';
@@ -25,6 +26,7 @@ async function readAll(db: Db, day: string, workoutId: number | undefined) {
 }
 
 const MINUTES = { min: DURATION.min, max: DURATION.max };
+const SHORTCUTS = [15, 30, 60, 90].map((value) => ({ value, label: `${value}\u00a0min` }));
 
 /** Noter ou modifier une séance (S6). `day` : le jour affiché. */
 export function WorkoutSheet({ day, workoutId }: { day: string; workoutId?: number }) {
@@ -104,8 +106,22 @@ function Form({ session, bmr, target, onChange, onOther }: FormProps) {
   return (
     <div className={styles.stack}>
       <List>
-        <Row title={session.name} detail="Changer d'activité" onPress={onOther} />
-        <StepperField
+        <Row title={session.name} detail="Changer d'activité" leading={<Family name={session.name} />} onPress={onOther} />
+      </List>
+      <div role="status">
+        {kcal !== null && (
+          <div className={cx(styles.block, styles.burnt)}>
+            <p className={styles.kcal}>
+              <Icon name="flame" size="2rem" />
+              <strong>{fmt(kcal)}</strong>
+              {'\u00a0'}kcal
+            </p>
+            <Effect kcal={kcal} target={target} />
+          </div>
+        )}
+      </div>
+      <div className={cx(styles.block, styles.duration)}>
+        <Stepper
           label="Durée, en minutes"
           {...MINUTES}
           integer
@@ -113,12 +129,23 @@ function Form({ session, bmr, target, onChange, onOther }: FormProps) {
           step={stepBy(5, MINUTES)}
           onChange={(next) => onChange({ ...session, minutes: next })}
         />
-        {session.activity?.id === 'run' && !isTyped && (
-          <li className={styles.pace}>
-            <PaceField pace={pace} onChange={(next) => onChange({ ...session, pace: next })} />
-          </li>
-        )}
-        {isTyped && (
+        <p className={styles.caption} aria-hidden="true">
+          minutes
+        </p>
+        <Segments
+          label="Durées courantes"
+          options={SHORTCUTS}
+          value={minutes}
+          onChange={(next) => onChange({ ...session, minutes: next })}
+        />
+      </div>
+      {session.activity?.id === 'run' && !isTyped && (
+        <div className={styles.block}>
+          <PaceField pace={pace} onChange={(next) => onChange({ ...session, pace: next })} />
+        </div>
+      )}
+      {isTyped && (
+        <List>
           <NumberField
             label="Calories"
             unit="kcal"
@@ -129,15 +156,7 @@ function Form({ session, bmr, target, onChange, onOther }: FormProps) {
             value={typed}
             onChange={(next) => onChange({ ...session, typed: next })}
           />
-        )}
-      </List>
-      {kcal !== null && (
-        <Card>
-          <div role="status">
-            {!isTyped && <p className={styles.kcal}>{fmtKcal(kcal)}</p>}
-            <p>{effect(kcal, target)}</p>
-          </div>
-        </Card>
+        </List>
       )}
       {computed === null ? (
         <p className={styles.note}>
@@ -156,8 +175,13 @@ function Form({ session, bmr, target, onChange, onOther }: FormProps) {
 }
 
 /** Ce que la séance change au budget du jour (C20). */
-function effect(kcal: number, target: FormProps['target']): string {
-  if (!target) return 'En plus de ta dépense de tous les jours.';
-  if (target.sport_mode === 'included') return 'Déjà comptée dans ta cible.';
-  return `Ajoute ${fmt((1 + target.delta) * kcal)}\u00a0kcal à ton budget du jour.`;
+function Effect({ kcal, target }: { kcal: number; target: FormProps['target'] }) {
+  if (!target) return <p className={styles.effect}>En plus de ta dépense de tous les jours.</p>;
+  if (target.sport_mode === 'included') return <p className={styles.effect}>Déjà comptée dans ta cible.</p>;
+  return (
+    <p className={styles.gain}>
+      +{fmt((1 + target.delta) * kcal)}
+      {'\u00a0'}kcal à ton budget
+    </p>
+  );
 }

@@ -41,7 +41,7 @@ test('J22 un repas se copie vers plusieurs jours choisis au calendrier ; « Annu
   await button(page, 'Copier').click();
   await expect(page.getByText('2 entrées copiées sur 2 jours')).toBeVisible();
   await button(page, /^dimanche 27 décembre/).click();
-  await expect(cards(page)).toHaveText([/^Riz blanc.*12:30/, /^Riz soufflé.*13:00/]);
+  await expect(cards(page)).toHaveText([/Riz blanc.*12:30/, /Riz soufflé.*13:00/]);
   await button(page, 'Annuler').click();
   await expect(page.getByText('Rien noté.')).toBeVisible();
   await button(page, /^vendredi 25 décembre/).click();

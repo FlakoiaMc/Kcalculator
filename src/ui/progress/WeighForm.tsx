@@ -1,21 +1,30 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BODY_LIMITS } from '../../core/estimate.ts';
 import { roundTo } from '../../core/numbers.ts';
-import { Button, List, NumberField } from '../kit/index.ts';
-import { weighToday } from './weight.ts';
+import { Button, DayField, List, NumberField } from '../kit/index.ts';
+import { useNav } from '../nav.ts';
+import { saveKg } from './weight.ts';
 import styles from './Progress.module.css';
 
 const { min, max } = BODY_LIMITS.kg;
 
 interface WeighFormProps {
-  today: string;
-  /** La dernière pesée, ou null : jamais pesé. */
-  last: number | null;
+  /** « Peser », « Ajouter une pesée », « Corriger la pesée ». */
+  label: string;
+  day: string;
+  /** Prérempli par la dernière pesée, ou celle qu'on corrige ; null : jamais pesé. */
+  kg: number | null;
+  /** Laisse choisir la date. */
+  dated?: boolean;
+  /** Corrige la pesée de `day`, qu'un changement de date déplace. */
+  correcting?: boolean;
   onDone: () => void;
 }
 
-/** « Peser » (S1) : un champ au dixième, clavier ouvert, prérempli par la dernière pesée. */
-export function WeighForm({ today, last, onDone }: WeighFormProps) {
+/** Une pesée (S1) : un champ au dixième, clavier ouvert. */
+export function WeighForm({ label, day: start, kg: last, dated, correcting, onDone }: WeighFormProps) {
+  const today = useNav((state) => state.today);
+  const [day, setDay] = useState(start);
   const [kg, setKg] = useState(last);
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLDivElement>(null);
@@ -27,17 +36,23 @@ export function WeighForm({ today, last, onDone }: WeighFormProps) {
   const save = async () => {
     setSaving(true);
     try {
-      await weighToday(today, roundTo(kg!, 1));
+      await saveKg(day, roundTo(kg!, 1), correcting ? start : undefined);
       onDone();
     } catch {
       setSaving(false); // write() a déjà montré l'erreur ; la saisie reste
     }
   };
   return (
-    <div ref={form} className={styles.stack} role="dialog" aria-label="Peser">
+    <div ref={form} className={styles.form} role="dialog" aria-label={label}>
       <List>
         {/* Sans bornes ici : hors d'elles, le champ se rangerait sur 30 ou 300 sans le dire. */}
-        <NumberField label="Poids du jour" unit="kg" min={0} max={Infinity} decimals={1} optional value={kg} onChange={setKg} />
+        <NumberField
+          {...{ label: dated ? 'Poids' : 'Poids du jour', unit: 'kg', min: 0, max: Infinity, decimals: 1 }}
+          optional
+          value={kg}
+          onChange={setKg}
+        />
+        {dated && <DayField label="Date" value={day} onChange={setDay} />}
       </List>
       {kg !== null && !valid && (
         <p className={styles.note} role="status">
@@ -45,9 +60,16 @@ export function WeighForm({ today, last, onDone }: WeighFormProps) {
           {'\u00a0'}kg.
         </p>
       )}
+      {day > today && (
+        <p className={styles.note} role="status">
+          Choisis aujourd'hui ou un jour passé.
+        </p>
+      )}
       <div className={styles.actions}>
-        <Button onPress={onDone}>Fermer</Button>
-        <Button tone="primary" disabled={!valid || saving} onPress={() => void save()}>
+        <Button tone="quiet" onPress={onDone}>
+          Fermer
+        </Button>
+        <Button tone="primary" disabled={!valid || day > today || saving} onPress={() => void save()}>
           Enregistrer
         </Button>
       </div>

@@ -68,6 +68,8 @@ export interface RecipeItem extends Searchable {
 export interface RecipeSnapshot {
   recipe: Row;
   lines: Row[];
+  /** Une ligne seule est partie. */
+  lineId?: number;
 }
 
 const VALUES = NUTRIENTS.join(', ');
@@ -193,7 +195,7 @@ export const removeRecipeLine = (db: Db, lineId: number): Promise<RecipeSnapshot
     if (!line) throw new Error('Cette ligne n’existe plus.');
     const before = (await snapshot(tx, line.recipe_id))!;
     await tx.run('DELETE FROM recipe_line WHERE id = ?', [lineId]);
-    return before;
+    return { ...before, lineId };
   });
 
 /** Les repas notés ne changent pas (R5). */
@@ -205,13 +207,17 @@ export const deleteRecipe = (db: Db, id: number): Promise<RecipeSnapshot> =>
     return before;
   });
 
-/** « Annuler » : remet la recette entière telle qu'avant. */
-export const restoreRecipe = (db: Db, before: RecipeSnapshot): Promise<void> =>
+/** « Annuler » : la ligne seule si la recette est restée, pour garder ce qui y a changé depuis ; sinon la recette entière. */
+export const restoreRecipe = (db: Db, { lineId, ...before }: RecipeSnapshot): Promise<void> =>
   db.tx(async (tx) => {
-    const id = before.recipe.id as number;
-    if (JSON.stringify(await snapshot(tx, id)) === JSON.stringify(before)) return; // déjà annulé
-    // Une ligne retirée laisse la recette ; supprimée, son identifiant a pu servir à une autre.
-    await tx.run('DELETE FROM recipe WHERE id = ? AND created_at = ?', [id, before.recipe.created_at!]);
+    const found = await snapshot(tx, before.recipe.id as number);
+    if (JSON.stringify(found) === JSON.stringify(before)) return; // déjà annulé
+    // Supprimée, son identifiant a pu servir à une autre.
+    const there = found?.recipe.created_at === before.recipe.created_at;
+    if (there && lineId !== undefined) {
+      await put(tx, 'recipe_line', before.lines.find((line) => line.id === lineId)!);
+      return;
+    }
     const recipe_id = await put(tx, 'recipe', before.recipe);
     for (const line of before.lines) await put(tx, 'recipe_line', { ...line, recipe_id });
   });

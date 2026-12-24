@@ -1,0 +1,71 @@
+.card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.press {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 18px 16px;
+  transition: background-color 0.25s;
+}
+
+.press:active {
+  background: var(--fill);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.quiet {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.number {
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.of {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text);
+}
+
+.total {
+  display: grid;
+  gap: 10px;
+}
+
+.part {
+  display: grid;
+  gap: 8px;
+}

@@ -79,7 +79,8 @@ export function audit(): string[] {
 
   for (const el of active) {
     const style = getComputedStyle(el);
-    if (el.matches('svg') && !el.closest(':disabled')) read(el, style.color, 3, ' (icône)');
+    // `data-decor` : un pictogramme dont le sens est écrit juste à côté.
+    if (el.matches('svg') && !el.closest(':disabled, [data-decor]')) read(el, style.color, 3, ' (icône)');
     if (el.matches('input, textarea') && !el.matches('[type=radio]')) {
       read(el, style.color, 4.5);
       read(el, getComputedStyle(el, '::placeholder').color, 4.5, ' (invite)');
@@ -90,6 +91,8 @@ export function audit(): string[] {
     for (const node of el.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim() || style.visibility === 'hidden') continue;
       read(el, style.color, 4.5);
+      if (style.clipPath !== 'none') continue; // dit par VoiceOver, pas dessiné
+      if (style.webkitLineClamp !== 'none' && el.closest('[aria-label]')) continue; // coupé exprès : le nom entier se dit
       if (el.closest('[aria-hidden]')) continue; // le petit titre d'une barre peut être coupé : l'écran a son grand titre
       // « grand-mère » peut passer à la ligne après son trait d'union.
       for (const word of node.textContent!.matchAll(/[^\s-]+-?|-/g)) {
@@ -100,7 +103,9 @@ export function audit(): string[] {
         if (word[0].length < 14 && !/^\d{8,}$/.test(word[0]) && new Set(rects.map(({ top }) => Math.round(top))).size > 1) problems.push(`mot coupé en deux : ${word[0]}`);
         for (let box = el as Element | null; box && box.id !== 'root'; box = box.parentElement) {
           const { overflowX, overflowY } = getComputedStyle(box);
-          const edge = box.getBoundingClientRect();
+          // Un carrousel : chaque page se juge dans sa propre largeur, même hors de l'écran.
+          const page = overflowX === 'auto' && box.scrollWidth > box.clientWidth + 1 && [...box.children].find((child) => child.contains(el));
+          const edge = (page || box).getBoundingClientRect();
           const clipsX = overflowX !== 'visible' || box.matches('button, label');
           const clipsY = overflowY === 'hidden' || box.matches('button');
           const out = rects.some(
@@ -109,7 +114,7 @@ export function audit(): string[] {
               (clipsY && (rect.top < edge.top - slack || rect.bottom > edge.bottom + slack)),
           );
           if (out) problems.push(`hors de son cadre : ${word[0]} (${label(el)})`);
-          if (out || overflowY === 'auto') break;
+          if (out || page || overflowY === 'auto') break;
         }
       }
     }

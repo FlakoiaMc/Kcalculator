@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { addDays } from '../../core/day.ts';
 import { fmtKcal, plural } from '../../core/format.ts';
 import { copyable, entryView } from '../../db/journal.ts';
@@ -6,15 +6,18 @@ import { recipeView } from '../../db/recipes.ts';
 import { unlock, useField } from '../add/add.ts';
 import styles from '../add/Add.module.css';
 import { Alternatives } from '../add/Alternatives.tsx';
+import { ActionList } from '../add/FoodRow.tsx';
 import { Results } from '../add/Results.tsx';
 import { Ways } from '../add/Ways.tsx';
 import { useDraft } from '../drafts.ts';
 import { sumText } from '../home/amounts.ts';
 import { copyYesterday } from '../journal.ts';
-import { ActionRow, Button, List, SearchField, Sheet } from '../kit/index.ts';
+import { Button, SearchField, Sheet } from '../kit/index.ts';
 import { useLayer } from '../layer.ts';
 import { useLive } from '../live.ts';
 import { closeSheet, push, useNav } from '../nav.ts';
+
+const PHRASE = '2 œufs et une tranche de pain';
 
 /**
  * La feuille d'ajout (partie 6). `entryId` : l'entrée que les aliments rejoignent, retenue dès le premier (J5).
@@ -24,6 +27,7 @@ import { closeSheet, push, useNav } from '../nav.ts';
 export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: number; replaceLineId?: number; recipeId?: number }) {
   // Une recette créée depuis une recherche s'ouvre par-dessus : deux feuilles empilées, deux brouillons.
   const [query, setQuery] = useDraft(recipeId ? 'draft.search.recipe' : 'draft.search', '');
+  const [describing, setDescribing] = useState(false);
   const { id } = useLayer();
   const replacing = replaceLineId !== undefined;
   const title = replacing ? "Changer l'aliment" : 'Ajouter';
@@ -55,6 +59,7 @@ export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: numbe
               unlock();
               setQuery(text);
             }}
+            hint={describing ? PHRASE : undefined}
             autoFocus
           />
         </div>
@@ -80,7 +85,16 @@ export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: numbe
           }}
         />
       )}
-      {!query && !recipeId && <Ways {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })} />}
+      {!query && !recipeId && (
+        <Ways
+          describing={describing}
+          onDescribe={() => {
+            setDescribing(!describing);
+            head.current!.querySelector('input')!.focus(); // dans le geste, sinon iOS n'ouvre pas le clavier
+          }}
+          {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })}
+        />
+      )}
       {!query && !entryId && !recipeId && <CopyYesterday />}
       <Results query={asked} replacing={replacing} foodsOnly={replacing || !!recipeId} {...(entryId && { entryId })} />
     </Sheet>
@@ -122,16 +136,14 @@ function CopyYesterday() {
   const entries = useLive((db) => copyable(db, addDays(day, -1)), [day]);
   if (!entries) return null;
   return (
-    <List>
-      <ActionRow
-        label="Copier d'hier"
-        icon="copy"
-        detail={`${entries} ${plural(entries, 'entrée')}`}
-        onPress={() => {
-          closeSheet();
-          void copyYesterday(day);
-        }}
-      />
-    </List>
+    <ActionList
+      label="Copier d'hier"
+      icon="copy"
+      detail={`${entries} ${plural(entries, 'entrée')}`}
+      onPress={() => {
+        closeSheet();
+        void copyYesterday(day);
+      }}
+    />
   );
 }

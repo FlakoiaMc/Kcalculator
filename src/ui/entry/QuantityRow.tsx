@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { emojiOf } from '../../core/emoji.ts';
 import { doubtOf } from '../../core/foodForm.ts';
 import { fmt, fmtGrams, fmtKcal, plural } from '../../core/format.ts';
 import { fmtQuantity, spokenLine } from '../../core/measure.ts';
@@ -11,6 +12,7 @@ import type { MenuAction } from '../nav.ts';
 import { Doubt } from './Doubt.tsx';
 import styles from './Entry.module.css';
 import { LineEditor, type ChangeQuantity } from './LineEditor.tsx';
+import { useOnline } from './online.ts';
 
 /** Une fiche et ses mesures. null : elle n'existe plus. */
 export type LineCard = { food: Food; units: FoodUnit[] } | null;
@@ -45,13 +47,21 @@ export function QuantityRow(props: QuantityRowProps) {
   const { name, basis, amounts } = line;
   // Les valeurs figées de la ligne, pas celles de la fiche : corrigée ailleurs, elle ne change pas ce repas (P6).
   const doubt = card && doubtOf({ ...card.food, ...line });
-  const missing = noFood(line);
+  // Un code pas encore trouvé (P8) manque d'aliment tout autant : rien ne dit que le réseau le connaîtra.
+  const waiting = line.barcode !== null && line.food_id === null;
+  const missing = noFood(line) || waiting;
+  const online = useOnline();
   const badges = [...(props.badges ?? [])];
-  if (line.barcode !== null && line.food_id === null) badges.push(['valeurs à venir', 'clock']);
+  if (waiting && !online) badges.push(['valeurs à venir', 'clock']);
   else if (missing) badges.push(['à compléter']);
   else if (doubt) badges.push(['valeurs douteuses', 'warning']);
   return (
     <Row
+      leading={
+        <span className={styles.emoji} aria-hidden="true">
+          {emojiOf(name) ?? '🍽️'}
+        </span>
+      }
       title={name}
       tags={
         <>

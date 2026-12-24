@@ -3,12 +3,15 @@ import { GOALS } from '../../core/activities.ts';
 import { readWeek } from '../../db/body.ts';
 import { activeSetup, listSetups } from '../../db/setups.ts';
 import { useDraft } from '../drafts.ts';
-import { EmptyState, List, Row, Screen, SearchField, Section } from '../kit/index.ts';
+import { EmptyState, List, Screen, SearchField, Section } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { push } from '../nav.ts';
-import { deltaText, matching } from '../setups/match.ts';
+import { matching } from '../setups/match.ts';
+import { GoalFace } from '../setups/GoalTile.tsx';
+import tiles from '../setups/GoalTile.module.css';
 import { Rename } from '../setups/Rename.tsx';
 import { SetupRow } from '../setups/SetupRow.tsx';
+import styles from '../setups/Setups.module.css';
 
 /** Les setups, l'actif en tête, puis les six objectifs (C7 à C9). */
 export function SetupsScreen() {
@@ -22,15 +25,18 @@ export function SetupsScreen() {
     <Screen title="Setups">
       {found.all.length > 0 && <SearchField label="Chercher un setup" value={query} onChange={setQuery} />}
       {shown.length > 0 && (
-        <List label="Setups">
+        <ul className={styles.cards} aria-label="Setups">
           {shown.map((setup) =>
             renaming?.id === setup.id ? (
-              <Rename
-                key={setup.id}
-                {...renaming}
-                onChange={(name) => setRenaming({ id: setup.id, name })}
-                onDone={() => setRenaming(null)}
-              />
+              <li key={setup.id}>
+                <List>
+                  <Rename
+                    {...renaming}
+                    onChange={(name) => setRenaming({ id: setup.id, name })}
+                    onDone={() => setRenaming(null)}
+                  />
+                </List>
+              </li>
             ) : (
               <SetupRow
                 key={setup.id}
@@ -41,21 +47,20 @@ export function SetupsScreen() {
               />
             ),
           )}
-        </List>
+        </ul>
       )}
       {found.all.length === 0 && <EmptyState text="Aucun setup. Choisis un objectif pour créer le premier." />}
       {found.all.length > 0 && shown.length === 0 && <EmptyState text={`Rien pour “${query.trim()}”.`} />}
       <Section title="Créer depuis un objectif">
-        <List label="Objectifs">
+        <ul className={tiles.grid} aria-label="Objectifs">
           {GOALS.map(({ id, label, delta }) => (
-            <Row
-              key={id}
-              title={label}
-              detail={deltaText(delta)}
-              onPress={() => push({ name: 'estimate', goal: id, forNew: true })}
-            />
+            <li key={id}>
+              <button type="button" className={tiles.tile} onClick={() => push({ name: 'estimate', goal: id, forNew: true })}>
+                <GoalFace label={label} delta={delta} />
+              </button>
+            </li>
           ))}
-        </List>
+        </ul>
       </Section>
     </Screen>
   );

@@ -5,17 +5,22 @@ import {
   BackupError, backupName, describe, inspect, looksLikeSqlite, replaceAll, summary, withoutWal, type Refusal,
 } from '../db/backup.ts';
 import type { Db } from '../db/db.ts';
+import { openSchema } from '../db/migrate.ts';
 import { clearState, readState, writeState } from '../db/state.ts';
+import type { WebDatabase } from '../db/web.ts';
 import { database } from './database.ts';
 import { showError } from './errors.ts';
 import { startFoods } from './foods.ts';
 import { refresh } from './live.ts';
 import { goTab, openSheet } from './nav.ts';
+import { resumePending } from './resume.ts';
 import { toast } from './toast.ts';
 
 /** Les gestes de la section Sauvegarde : exporter (D6), importer (D7). */
 
 export const LAST_EXPORT = 'export.last';
+/** La date que porte le fichier en cours de partage. À l'import, elle devient celle du dernier export. */
+const THIS_EXPORT = 'export.current';
 
 interface BackupState {
   busy: boolean;
@@ -49,19 +54,19 @@ export const exportBackup = (): Promise<void> =>
   once(async () => {
     const { db } = database();
     const today = dayOf(new Date());
-    const before = await readState<string>(db, LAST_EXPORT);
-    await writeState(db, LAST_EXPORT, today); // avant la lecture : le fichier porte sa propre date
-    let done = false;
-    try {
-      const file = new File([await database().exportBytes()], backupName(today), { type: 'application/octet-stream' });
-      const outcome = await share(file);
-      done = outcome === 'done';
-      useBackup.setState({ unshared: outcome === 'late' ? file : undefined });
-    } finally {
-      if (!done) await (before ? writeState(db, LAST_EXPORT, before) : clearState(db, LAST_EXPORT));
-      refresh();
-    }
+    await writeState(db, THIS_EXPORT, today); // avant la lecture : le fichier porte sa propre date
+    const file = new File([await database().exportBytes()], backupName(today), { type: 'application/octet-stream' });
+    await clearState(db, THIS_EXPORT);
+    const outcome = await share(file);
+    useBackup.setState({ unshared: outcome === 'late' ? file : undefined });
+    if (outcome === 'done') await exported();
   });
+
+/** Une fois le partage fait, pas avant : tuée pendant qu'il est ouvert, l'appli ne croit pas à une sauvegarde. */
+async function exported() {
+  await writeState(database().db, LAST_EXPORT, dayOf(new Date()));
+  refresh();
+}
 
 /** « Partager le fichier » : un nouveau geste, et rien à lire avant. Un second refus télécharge. */
 export const shareAgain = (): Promise<void> =>
@@ -71,8 +76,7 @@ export const shareAgain = (): Promise<void> =>
     if (outcome === 'cancelled') return;
     if (outcome === 'late') download(file);
     useBackup.setState({ unshared: undefined });
-    await writeState(database().db, LAST_EXPORT, dayOf(new Date()));
-    refresh();
+    await exported();
   });
 
 async function share(file: File): Promise<'done' | 'cancelled' | 'late'> {
@@ -110,7 +114,7 @@ const REFUSALS: Record<Refusal, string> = {
 export const openBackup = (file: File): Promise<void> =>
   importing(async () => {
     const bytes = withoutWal(await read(file));
-    const incoming = await withCandidate(bytes, (candidate) => inspect(candidate, database().db));
+    const incoming = await withCandidate(database(), bytes, (candidate) => inspect(candidate, database().db));
     openSheet({
       name: 'confirm',
       title: 'Importer cette sauvegarde ?',
@@ -123,16 +127,53 @@ export const openBackup = (file: File): Promise<void> =>
 /** Le fichier se rouvre ici : une feuille fermée sans répondre ne laisse aucune base ouverte derrière elle. */
 const replace = (bytes: Uint8Array) =>
   importing(async () => {
-    const { entries } = await withCandidate(bytes, async (candidate) => {
+    const { entries } = await withCandidate(database(), bytes, async (candidate) => {
       const incoming = await inspect(candidate, database().db);
+      await dateExport(candidate);
       await replaceAll(database().db, candidate);
       return incoming;
     });
-    void startFoods(database()); // Ciqual à la version de l'appli (A7), et l'index de recherche
+    // Ciqual à la version de l'appli (A7), et l'index de recherche. Les analyses reprises s'en servent.
+    void startFoods(database()).then(resumePending);
     refresh();
     goTab('home');
-    toast(`${fmt(entries)} ${plural(entries, 'entrée')} ${plural(entries, 'importée')}`);
+    announce(entries);
   });
+
+const announce = (entries: number) => toast(`${fmt(entries)} ${plural(entries, 'entrée')} ${plural(entries, 'importée')}`);
+
+async function dateExport(candidate: Db): Promise<void> {
+  const day = await readState<string>(candidate, THIS_EXPORT);
+  if (!day) return;
+  await writeState(candidate, LAST_EXPORT, day);
+  await clearState(candidate, THIS_EXPORT);
+}
+
+/**
+ * La base a disparu : importe dans une base encore sans schéma, avant que l'appli s'affiche. Tout ou rien.
+ * Rend la phrase à montrer si le fichier est refusé.
+ */
+export async function importIntoEmpty(database: WebDatabase, file: File): Promise<string | undefined> {
+  try {
+    const bytes = withoutWal(await read(file));
+    const { entries } = await withCandidate(database, bytes, async (candidate) => {
+      const model = await database.openBytes(new Uint8Array());
+      try {
+        await openSchema(model);
+        const incoming = await inspect(candidate, model);
+        await dateExport(candidate);
+        await openSchema(database.db, { fill: (tx) => replaceAll(tx, candidate) });
+        return incoming;
+      } finally {
+        await model.close();
+      }
+    });
+    announce(entries);
+  } catch (error) {
+    if (!(error instanceof BackupError)) throw error;
+    return REFUSALS[error.reason];
+  }
+}
 
 const importing = (job: () => Promise<void>) =>
   once(async () => {
@@ -149,8 +190,8 @@ async function read(file: File): Promise<Uint8Array> {
   return new Uint8Array(await file.arrayBuffer());
 }
 
-async function withCandidate<T>(bytes: Uint8Array, job: (candidate: Db) => Promise<T>): Promise<T> {
-  const candidate = await database()
+async function withCandidate<T>(from: WebDatabase, bytes: Uint8Array, job: (candidate: Db) => Promise<T>): Promise<T> {
+  const candidate = await from
     .openBytes(bytes)
     .catch((error: Error & { code?: string }) => {
       throw /^SQLITE_(NOTADB|CORRUPT)/.test(error.code ?? '') ? new BackupError('damaged', error) : error;

@@ -3,6 +3,7 @@ import type { TargetPeriod } from '../../db/targets.ts';
 import type { Workout } from '../../db/workouts.ts';
 import { List, Row, Section } from '../kit/index.ts';
 import { openSheet } from '../nav.ts';
+import { Family } from '../sport/Family.tsx';
 import { workoutText } from './amounts.ts';
 import { deleteWorkout } from './deleteWorkout.ts';
 
@@ -18,6 +19,7 @@ export function Sport({ workouts, target }: { workouts: readonly Workout[]; targ
           return (
             <Row
               key={id}
+              leading={<Family name={name} />}
               title={name}
               value={value}
               detail={minutes === null ? time : `${time} · ${fmt(minutes)}\u00a0min`}

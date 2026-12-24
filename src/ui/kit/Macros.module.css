@@ -64,3 +64,43 @@
   gap: 5px;
   white-space: nowrap;
 }
+
+.icons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.icons > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.proteinIcon,
+.carbsIcon,
+.fatIcon {
+  display: inline-flex;
+}
+
+.proteinIcon {
+  color: var(--protein);
+}
+
+.carbsIcon {
+  color: var(--carbs);
+}
+
+.fatIcon {
+  color: var(--fat);
+}
+
+/* Dit par VoiceOver, pas dessiné : le pictogramme suffit à l'œil. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

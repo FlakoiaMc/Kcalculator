@@ -33,8 +33,9 @@
 .wide {
   display: flex;
   width: 100%;
-  min-height: 52px;
-  border-radius: 26px;
+  min-height: 56px;
+  border-radius: 28px;
+  font-size: 1.0625rem;
 }
 
 .primary {
@@ -97,8 +98,8 @@
   bottom: calc(12px + var(--safe-bottom));
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   background: var(--accent);
   color: var(--on-accent);

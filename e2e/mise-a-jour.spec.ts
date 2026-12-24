@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { skipWelcome } from './app.ts';
 import { checkScreen } from './ecran.ts';
 import { publish } from './publication.ts';
 
 test.use({ serviceWorkers: 'allow' });
+test.beforeEach(({ context }) => skipWelcome(context));
 
 const add = (page: Page) => page.getByRole('button', { name: 'Ajouter', exact: true });
 const banner = (page: Page) => page.getByText('Nouvelle version prête.');

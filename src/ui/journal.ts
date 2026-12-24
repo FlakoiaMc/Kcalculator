@@ -1,16 +1,17 @@
 import { addDays, dayOf, timeOf } from '../core/day.ts';
 import { entryName } from '../core/entryName.ts';
 import { plural } from '../core/format.ts';
-import { copyDay, copyEntries, copyTo, removeEntries, removeEntry, removeLine, restore, type LineView } from '../db/journal.ts';
+import { copyDay, copyEntries, copyTo, removeEntries, removeEntry, removeLine, restore, type LineView, type Snapshot } from '../db/journal.ts';
 import { createRecipe } from '../db/recipes.ts';
 import { writeFoods } from './foods.ts';
+import { DOUBLE_TAP, ignoreDoubleTap } from './kit/press.ts';
 import { write } from './live.ts';
 import { push } from './nav.ts';
+import { resumePending } from './resume.ts';
 import { toast } from './toast.ts';
 
 /** Les gestes du journal communs à l'accueil, à la feuille d'ajout et à l'entrée : chacun écrit, l'annonce, et sait s'annuler. */
 
-const DOUBLE_TAP = 400;
 const recent = new Set<string>();
 
 /** Le second toucher d'un double toucher ne compte pas : « Copier d'hier » copierait deux fois. */
@@ -37,6 +38,7 @@ function announce({ created, pending }: { created: readonly number[]; pending: n
 /** « Copier d'hier » : la veille du jour affiché (J17), sauf ce qui attend son analyse (I16). */
 export const copyYesterday = (day: string) =>
   once(`copy ${day}`, async () => {
+    ignoreDoubleTap(); // les repas copiés prennent la place du bouton
     announce(await write((db) => copyDay(db, addDays(day, -1), day)), 1);
   });
 
@@ -60,17 +62,24 @@ export const noteAgain = (entryId: number) =>
     toast(`Noté aujourd'hui à ${time}.`, forget(created));
   });
 
+/** « Annuler » une suppression. Une analyse ou un code en attente reprend (I12, P8). */
+const undo = (before: Snapshot) => async () => {
+  ignoreDoubleTap(); // l'annonce s'en va sous le doigt
+  await write((db) => restore(db, before));
+  if (before.analyses.length || before.lines.some((line) => line.barcode)) resumePending();
+};
+
 /** Agit tout de suite ; « Annuler » rétablit à l'identique (J15). */
 export const deleteEntry = (entryId: number) =>
   once(`entry ${entryId}`, async () => {
     const before = await write((db) => removeEntry(db, entryId));
-    toast('Entrée supprimée', () => write((db) => restore(db, before)));
+    toast('Entrée supprimée', undo(before));
   });
 
 /** Rend vrai si l'entrée est partie avec sa dernière ligne (J1) : son écran n'a plus rien à montrer. */
 export const deleteLine = (line: Pick<LineView, 'id' | 'name'>) =>
   once(`line ${line.id}`, async () => {
     const before = await write((db) => removeLine(db, line.id));
-    toast(before.gone ? 'Entrée supprimée' : `${entryName('', [line.name])} supprimé`, () => write((db) => restore(db, before)));
+    toast(before.gone ? 'Entrée supprimée' : `${entryName('', [line.name])} supprimé`, undo(before));
     return before.gone;
   });

@@ -1,18 +1,65 @@
 .stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 
-.pace {
-  padding: 12px 16px 14px;
+/* Un bloc teinté : la feuille est déjà une carte. */
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.burnt {
+  justify-items: center;
+  gap: 2px;
+  padding-block: 20px;
+  text-align: center;
 }
 
 .kcal {
-  font-size: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+}
+
+.kcal > strong {
+  font-size: min(3.5rem, 22vw);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.effect {
+  color: var(--text-2);
+}
+
+.gain {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  font-weight: 600;
+}
+
+.duration input {
+  font-size: min(2.5rem, 15vw);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: none;
+}
+
+.caption {
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-2);
 }
 
 .note {
@@ -20,16 +67,17 @@
   color: var(--text-2);
 }
 
-/* Sur la rangée de Sport : une de plus cacherait « Déjà utilisés » derrière le clavier. */
-.water {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.family {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 24px;
+  line-height: 1;
 }
 
-.water > button {
-  flex: 1 1 auto;
-  padding-inline: 10px;
+.family::before {
+  content: attr(data-emoji);
 }

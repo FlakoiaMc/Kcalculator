@@ -59,7 +59,7 @@ test('I12 panne passagère : elle attend, puis repart seule', async ({ page }) =
     index ? meal(RICE) : { fail: { status: 529, headers: { 'x-should-retry': 'false' } } },
   );
   await openApp(page, { now, seed });
-  await expect(page.getByText('En attente du réseau')).toBeVisible();
+  await expect(page.getByText('Claude ne répond pas, nouvel essai bientôt')).toBeVisible();
   await page.clock.fastForward(61_000);
   await expect(page.getByText(/≈/).first()).toBeVisible();
   expect(calls).toHaveLength(2);

@@ -1,26 +1,44 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { PER } from '../../core/foodForm.ts';
 import { fmtKcal } from '../../core/format.ts';
 import { fmtQuantity } from '../../core/measure.ts';
+import { factor } from '../../core/nutrition.ts';
 import { prepare, stateOf } from '../../core/search.ts';
 import type { FoodItem } from '../../core/types.ts';
 import { quantitiesToAdd } from '../../db/foods.ts';
 import { recipeItems, type RecipeItem } from '../../db/recipes.ts';
 import { useFoods, useFoodsNote } from '../foods.ts';
-import { ActionRow, Badge, EmptyState, Icon, IconButton, List, Row, Section, StateTag } from '../kit/index.ts';
+import { Badge, EmptyState, List, Row, Section, Segments } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { openSheet, push } from '../nav.ts';
 import { addAndStay, addPortionAndStay, newRecipe, pick } from './add.ts';
 import styles from './Add.module.css';
-import { Detail } from './Detail.tsx';
+import { Detail, isPhrase, PhotoNote } from './Detail.tsx';
 import { foodMenu } from './foodMenu.ts';
+import { FoodRow } from './FoodRow.tsx';
+import rowStyles from './FoodRow.module.css';
 import { Online } from './Online.tsx';
 import { useProducts, type PackAnswer } from './products.ts';
 import { recentKeys } from './recent.ts';
 import { recipeMenu } from './recipeMenu.ts';
-import { isRecipe, searchable, sortItems, type Item } from './results.ts';
+import { isRecipe, listOf, searchable, sortItems, type Item, type Tab } from './results.ts';
 
 const NONE: FoodItem[] = [];
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'recent', label: 'Récents' },
+  { value: 'favorites', label: 'Favoris' },
+  { value: 'recipes', label: 'Recettes' },
+  { value: 'own', label: 'Mes aliments' },
+];
+const TITLES: Record<Tab, string> = { recent: 'Déjà utilisés', favorites: 'Favoris', recipes: 'Recettes', own: 'Mes aliments' };
+/** Chaque liste vide dit comment la remplir. */
+const NOTHING: Record<Tab, string> = {
+  recent: "Tape le nom d'un aliment.",
+  favorites: "Aucun favori. Touche ⋯ à côté d'un aliment, puis «\u00a0Mettre en favori\u00a0».",
+  recipes: 'Aucune recette. Crées-en une, ou ouvre un repas noté et touche «\u00a0Enregistrer comme recette\u00a0».',
+  own: "Aucun aliment à toi. Crée celui que la recherche ne trouve pas, d'après son emballage.",
+};
 
 interface ResultsProps {
   query: string;
@@ -32,7 +50,10 @@ interface ResultsProps {
   entryId?: number;
 }
 
-/** « Déjà utilisés », les réponses, « Produits », « Détailler avec l'IA », « Produits en ligne », puis « Créer », toujours dernier (A12). */
+/**
+ * Champ vide : quatre listes au choix. Sinon « Déjà utilisés », les réponses, « Produits », « Détailler avec l'IA », en tête
+ * pour une phrase, « Produits en ligne », puis « Créer », toujours dernier (A12).
+ */
 export const Results = memo(function Results({ query, replacing, foodsOnly, entryId }: ResultsProps) {
   const foods = useFoods();
   const note = useFoodsNote();
@@ -44,7 +65,10 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
     () => foods && noted && [...foods, ...noted.recipes.map((recipe) => prepare<Item>(recipe))],
     [foods, noted],
   );
+  const [tab, setTab] = useState<Tab>('recent');
+  const searching = query.trim() !== '';
   const { used, others } = index && noted ? sortItems(query, index, noted.recent) : { used: [], others: [] };
+  const listed = !searching && tab !== 'recent' && index && noted ? listOf(tab, index, noted.recent) : [];
   const found = [...used, ...others];
   const { products, settled } = useProducts(query);
   // Déjà dans food : montré plus haut, ou, s'il répond au-delà du vingtième, ici avec sa fiche. Jamais deux fois.
@@ -53,66 +77,88 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
     if (found.some((item) => !isRecipe(item) && item.id === product.foodId)) return [];
     return foods?.find(({ item }) => item.id === product.foodId)?.item ?? NONE;
   });
-  const ids = [...found, ...offered].flatMap((item) => ('code' in item || isRecipe(item) ? [] : item.id));
+  const ids = [...found, ...listed, ...offered].flatMap((item) => ('code' in item || isRecipe(item) ? [] : item.id));
   const quantities = useLive((db) => quantitiesToAdd(db, ids), [ids.join()]);
 
   const row = (item: Item) => (isRecipe(item) ? recipeRow(item) : foodRow(item));
   const recipeRow = (item: RecipeItem) => (
-    <Row
+    <FoodRow
       key={`recipe ${item.id}`}
-      title={item.name}
-      leading={<Icon name="recipe" />}
-      detail={`1 portion · ${portionKcal(item)}`}
+      name={item.name}
+      icon="recipe"
+      quantity="1 portion"
+      kcal={portionKcal(item)}
       onPress={() => openSheet({ name: 'portion', recipeId: item.id, ...(entryId && { entryId }) })}
-      trailing={
-        <IconButton label={`Ajouter ${item.name}`} icon="plus" tone="fill" onPress={() => void addPortionAndStay(item.id)} />
-      }
+      onAdd={() => void addPortionAndStay(item.id)}
       menu={recipeMenu(item)}
     />
   );
   const foodRow = (item: FoodItem | PackAnswer) => {
     const packed = 'code' in item;
     const food = packed ? { code: item.code } : item.id;
-    const quantity = !packed && quantities?.get(item.id);
+    const quantity = !replacing && !packed && quantities?.get(item.id);
     return (
-      <Row
+      <FoodRow
         key={packed ? `pack ${item.code}` : item.id}
-        title={item.name}
+        name={item.name}
+        state={stateOf(item.label)}
         tags={
-          <>
-            <StateTag state={stateOf(item.label)} />
-            {!packed && item.quality_note && (
-              <span className={styles.doubt}>
-                <Badge icon="warning">valeurs douteuses</Badge>
-              </span>
-            )}
-          </>
-        }
-        detail={
-          <>
-            {item.brand && <span>{item.brand} </span>}
-            <span>
-              {fmtKcal(item.kcal)} pour {PER[item.basis]}
+          !packed &&
+          item.quality_note && (
+            <span className={styles.doubt}>
+              <Badge icon="warning">valeurs douteuses</Badge>
             </span>
-          </>
-        }
-        note={!replacing && quantity && fmtQuantity(quantity, item.basis)}
-        onPress={() => void pick(food)}
-        trailing={
-          !replacing && (
-            <IconButton label={`Ajouter ${item.name}`} icon="plus" tone="fill" onPress={() => void addAndStay(food)} />
           )
         }
+        brand={item.brand}
+        per={`${fmtKcal(item.kcal)} pour ${PER[item.basis]}`}
+        {...(quantity && {
+          same: factor({ ...quantity, basis: item.basis }) === 1,
+          quantity: fmtQuantity(quantity, item.basis),
+          kcal: fmtKcal(item.kcal === null ? null : item.kcal * factor({ ...quantity, basis: item.basis })),
+        })}
+        onPress={() => void pick(food)}
+        onAdd={!replacing && (() => void addAndStay(food))}
         {...(!packed && { menu: foodMenu(item) })}
       />
     );
   };
 
   const asked = query.trim();
-  const empty = searchable(query) ? `Rien pour “${asked}”.` : "Tape le nom d'un aliment.";
-  const text = note || (noted && settled && !found.length && !offered.length ? empty : '');
+  const empty = searchable(query) ? `Rien pour “${asked}”.` : NOTHING.recent;
+  const text = note || (noted && settled && searching && !found.length && !offered.length ? empty : '');
+  const phrase = isPhrase(asked);
+  if (!searching) {
+    const list = tab === 'recent' ? used : listed;
+    return (
+      <>
+        <div className={styles.tabs}>
+          <Segments label="Liste" options={foodsOnly ? TABS.filter(({ value }) => value !== 'recipes') : TABS} value={tab} onChange={setTab} />
+        </div>
+        {note && <EmptyState text={note} />}
+        {!note && noted && !list.length && <EmptyState text={NOTHING[tab]} />}
+        {list.length > 0 && (
+          <section>
+            <h2 className={rowStyles.spoken}>{TITLES[tab]}</h2>
+            <List>{list.map(row)}</List>
+          </section>
+        )}
+        {tab === 'recipes' && (
+          <List>
+            <Row title="Créer une recette" icon="plus" onPress={() => void newRecipe('Nouvelle recette')} />
+          </List>
+        )}
+        {tab === 'own' && (
+          <List>
+            <Row title="Créer un aliment" icon="plus" onPress={() => push({ name: 'food' })} />
+          </List>
+        )}
+      </>
+    );
+  }
   return (
     <>
+      {phrase && !foodsOnly && <Detail query={asked} />}
       {text && <EmptyState text={text} />}
       {used.length > 0 && (
         <Section title="Déjà utilisés">
@@ -131,12 +177,13 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
               <List>{offered.map(foodRow)}</List>
             </Section>
           )}
-          {!foodsOnly && <Detail query={asked} />}
+          {!foodsOnly && !phrase && <Detail query={asked} />}
+          {!foodsOnly && <PhotoNote query={asked} />}
           <Online key={asked} query={asked} replacing={replacing} />
           <List>
-            <ActionRow label={`Créer “${asked}”`} icon="plus" onPress={() => push({ name: 'food', seedName: asked })} />
+            <Row title={`Créer “${asked}”`} icon="plus" onPress={() => push({ name: 'food', seedName: asked })} />
             {!foodsOnly && (
-              <ActionRow label={`Créer la recette “${asked}”`} icon="recipe" onPress={() => void newRecipe(asked)} />
+              <Row title={`Créer la recette “${asked}”`} icon="recipe" onPress={() => void newRecipe(asked)} />
             )}
           </List>
         </>

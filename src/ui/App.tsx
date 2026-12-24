@@ -9,7 +9,7 @@ import { startFoods } from './foods.ts';
 import { startFocus } from './kit/focus.ts';
 import { CalendarSheet, ConfirmSheet, MenuSheet } from './kit/sheets.tsx';
 import { connect } from './live.ts';
-import { startNav, useNav, type Layer, type Tab } from './nav.ts';
+import { push, startNav, useNav, type Layer, type Tab } from './nav.ts';
 import { startPack } from './pack.ts';
 import { AddSheet } from './screens/AddSheet.tsx';
 import { EntryScreen } from './screens/EntryScreen.tsx';
@@ -28,9 +28,15 @@ import { PortionSheet } from './screens/PortionSheet.tsx';
 import { RecipeScreen } from './screens/RecipeScreen.tsx';
 import { Progress } from './screens/Progress.tsx';
 import { WorkoutSheet } from './screens/WorkoutSheet.tsx';
+import { BadgesScreen } from './screens/BadgesScreen.tsx';
+import { BodyPhotosScreen } from './screens/BodyPhotosScreen.tsx';
+import { ScoreSheet } from './screens/ScoreSheet.tsx';
+import { WeightsScreen } from './screens/WeightsScreen.tsx';
+import { WelcomeScreen } from './screens/WelcomeScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
+import { isFirstLaunch } from './welcome/first.ts';
 
 const TABS: readonly TabItem[] = [
   { tab: 'home', label: 'Accueil', icon: 'home' },
@@ -52,6 +58,14 @@ function renderLayer(layer: Layer): ReactNode {
         return <TargetsScreen {...screen} />;
       case 'setups':
         return <SetupsScreen />;
+      case 'weights':
+        return <WeightsScreen />;
+      case 'badges':
+        return <BadgesScreen />;
+      case 'bodyPhotos':
+        return <BodyPhotosScreen />;
+      case 'welcome':
+        return <WelcomeScreen />;
       case 'recipe':
         return <RecipeScreen {...screen} />;
       case 'estimate':
@@ -76,6 +90,8 @@ function renderLayer(layer: Layer): ReactNode {
       return <CalendarSheet {...sheet} />;
     case 'workout':
       return <WorkoutSheet {...sheet} />;
+    case 'score':
+      return <ScoreSheet {...sheet} />;
     case 'copy':
       return <CopySheet {...sheet} />;
     case 'portion':
@@ -96,6 +112,9 @@ export function App({ database }: { database: WebDatabase }) {
     const stop = [startNav(window), startFocus(), catchErrors(), () => (current = false)];
     // D4 avant tout affichage : une saisie interrompue se rouvre en place, sans montrer l'accueil d'abord.
     void restoreDrafts(database.db)
+      .then(async () => {
+        if ((await isFirstLaunch(database.db)) && current) push({ name: 'welcome' });
+      })
       .catch(showError)
       .then(() => current && setReady(true));
     void startFoods(database);

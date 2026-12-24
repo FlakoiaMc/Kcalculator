@@ -1,7 +1,7 @@
 import type { Budget } from '../../core/budget.ts';
 import { fmt, fmtGrams, fmtKcal } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
-import type { Totals } from '../../core/types.ts';
+import { GUIDES } from '../../core/guides.ts';
 import type { TargetPeriod } from '../../db/targets.ts';
 
 /** Choix de J11, gardé dans app_state 'display'. */
@@ -25,19 +25,42 @@ export function macroText(p: { eaten: number; target: number | null; unknown: nu
   return `${p.unknown ? 'au plus ' : ''}${fmtGrams(left)}`;
 }
 
-const MINOR = [
-  { key: 'fiber', label: 'Fibres', decimals: 0 },
-  { key: 'sugars', label: 'Sucres', decimals: 0 },
-  { key: 'salt', label: 'Sel', decimals: 1 },
-] as const;
-type Minor = (typeof MINOR)[number]['key'];
+/** Une macro du jour, en morceaux pour sa carte : mêmes nombres que macroText. */
+export interface Figure {
+  prefix?: string;
+  value: string;
+  goal?: string;
+  state: string;
+}
 
-/** « Fibres 12 g · Sucres 48 g · Sel 4,2 g » (J23). Un repas en attente vaut une ligne inconnue (J19). */
-export function minorText(total: Pick<Totals, Minor | `${Minor}_unknown`>, lines: number, pending = 0): string {
-  return MINOR.map(({ key, label, decimals }) => {
-    const grams = (x: number | null) => fmtGrams(x, decimals);
-    return `${label} ${sumText(grams, total[key], total[`${key}_unknown`] + pending, lines + pending)}`;
-  }).join(' · ');
+export function macroFigure(p: Parameters<typeof macroText>[0] & { feminine: boolean }): Figure {
+  const eaten = round(p.eaten);
+  const agreed = (word: string) => `${word}${p.feminine ? 'es' : 's'}`;
+  const nothingKnown = p.unknown > 0 && eaten === 0;
+  const atLeast = p.unknown > 0 && !nothingKnown && { prefix: 'au moins' };
+  if (p.target === null || p.mode === 'eaten')
+    return {
+      ...atLeast,
+      // « 18 / 192 g » : l'unité vient avec la cible.
+      value: nothingKnown ? (p.target === null ? fmtGrams(null) : '?') : p.target === null ? fmtGrams(eaten) : fmt(eaten),
+      ...(p.target !== null && { goal: `/ ${fmtGrams(p.target)}` }),
+      state: agreed('mangé'),
+    };
+  const left = p.target - eaten;
+  if (left < 0) return { ...atLeast, value: fmtGrams(-left), state: 'de trop' };
+  return { ...(p.unknown > 0 && { prefix: 'au plus' }), value: fmtGrams(left), state: agreed('restant') };
+}
+
+/** Fibres, sucres ou sel mangés, face au repère d'un adulte (J23). `unknown` sur `lines` : ce que le total ignore (J19). */
+export function guideFigure(key: keyof typeof GUIDES, eaten: number, unknown: number, lines: number): Figure & { ratio: number | null } {
+  const { grams, limit } = GUIDES[key];
+  const nothingKnown = unknown > 0 && unknown === lines; // jamais zéro (règle 3)
+  return {
+    ...(unknown > 0 && !nothingKnown && { prefix: 'au moins' }),
+    value: fmtGrams(nothingKnown ? null : eaten, key === 'salt' ? 1 : 0),
+    state: limit ? `${grams}\u00a0g au plus` : `viser ${grams}\u00a0g`,
+    ratio: nothingKnown ? null : eaten / grams,
+  };
 }
 
 /** « 1 961 + 510 sport + 200 report − 633 » : chaque morceau seulement s'il existe, et jamais coupé en fin de ligne. */

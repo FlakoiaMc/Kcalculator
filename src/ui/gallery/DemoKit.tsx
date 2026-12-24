@@ -123,7 +123,7 @@ export function DemoKit({ icons }: { icons?: boolean }) {
             <StatusDot key={status} status={status} />
           ))}
         </Line>
-        <WeekStrip day={day} today={TODAY} onPick={setDay} statusOf={(date) => STATUS[(Number(date.slice(8)) + 1) % 7]!} />
+        <WeekStrip day={day} today={TODAY} onPick={setDay} ringOf={(date) => ({ status: STATUS[(Number(date.slice(8)) + 1) % 7]!, ratio: 0.55 })} />
         <Card>
           <MacroRow>
             <MacroBar macro="protein" ratio={1.4}>

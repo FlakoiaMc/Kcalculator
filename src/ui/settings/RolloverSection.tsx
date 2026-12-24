@@ -1,6 +1,6 @@
 import { ROLLOVER_LIMITS, setRollover, targetOn } from '../../db/targets.ts';
 import { stepBy } from '../estimate/choice.ts';
-import { List, Section, StepperField } from '../kit/index.ts';
+import { List, Medallion, StepperField } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import { useNav } from '../nav.ts';
 import { Switch } from '../sport/Switch.tsx';
@@ -15,20 +15,20 @@ export function RolloverSection() {
   const cap = target?.rollover_cap ?? 0;
   const save = (next: number) => write((tx) => setRollover(tx, next, today));
   return (
-    <Section title="Report">
-      <div className={styles.text}>
-        <List>
-          <li>
-            <Switch label="Report du reste d'hier" checked={cap > 0} disabled={!target} onChange={(on) => save(on ? usual : 0)} />
-          </li>
-          {cap > 0 && <StepperField label="Plafond" {...CAP} integer value={cap} step={stepBy(50, CAP)} onChange={save} />}
-        </List>
-        <p className={styles.quiet}>
-          {target === null
-            ? "Choisis d'abord tes cibles."
-            : "Ce qu'il te restait hier s'ajoute au budget du jour, jusqu'au plafond, en kcal. Un jour vide ou incomplet ne reporte rien."}
-        </p>
-      </div>
-    </Section>
+    <List>
+      <li>
+        <div className={styles.toggle}>
+          <Medallion icon="again" />
+          <Switch label="Report du reste d'hier" checked={cap > 0} disabled={!target} onChange={(on) => save(on ? usual : 0)} />
+        </div>
+        {target === null && <p className={styles.why}>Choisis d'abord tes cibles.</p>}
+        {cap > 0 && (
+          <p className={styles.why}>
+            Ce qu'il te restait hier s'ajoute au budget du jour, jusqu'au plafond, en kcal. Un jour vide ou incomplet ne reporte rien.
+          </p>
+        )}
+      </li>
+      {cap > 0 && <StepperField label="Plafond" {...CAP} integer value={cap} step={stepBy(50, CAP)} onChange={save} />}
+    </List>
   );
 }

@@ -2,9 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood as addLine, createEntry } from '../src/db/journal.ts';
+import { addRecipeFood, createRecipe } from '../src/db/recipes.ts';
 import { writeState } from '../src/db/state.ts';
 import type { Layer } from '../src/ui/nav.ts';
 import { addFood, openApp } from './app.ts';
+import { month } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
 /** La feuille d'ajout : chercher, ajouter, copier hier, changer un aliment. */
@@ -17,7 +19,7 @@ const sheet = (page: Page) => page.getByRole('dialog');
 const field = (page: Page) => page.getByLabel('Chercher un aliment');
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const rows = (page: Page, group: string) => sheet(page).locator('section', { has: page.getByRole('heading', { name: group }) }).getByRole('listitem');
-const open = (page: Page) => button(page, 'Ajouter').click();
+const open = (page: Page) => page.getByRole('main').locator('> button[aria-label=Ajouter]').click();
 
 /** Une entrée de fiches Ciqual, 100 g de chaque. */
 async function eat(db: Db, day: string, ...codes: string[]) {
@@ -88,7 +90,7 @@ test('A10 champ vide : « Déjà utilisés », puis en tête des réponses', asy
   await checkScreen(page, 'ajouter-vide');
   await field(page).fill('riz');
   await expect(rows(page, 'Déjà utilisés')).toHaveText([/^Riz au lait.*125\sg/, /^Riz blanc, cuit.*155\skcal pour 100\sg\s100\sg/]);
-  await expect(rows(page, 'Résultats').first()).toHaveText(/^Riz blanc, cru CRU/);
+  await expect(rows(page, 'Résultats').first()).toHaveText(/^Riz blanc, cru/);
   await expect(button(page, 'Créer “riz”')).toBeAttached();
   await checkScreen(page, 'ajouter-resultats');
 });
@@ -138,4 +140,51 @@ test('J19 le compte dit « au moins » quand une valeur est inconnue', async ({ 
   await addFood(page, 'oeuf', EGG);
   await addFood(page, 'granola', 'Granola');
   await expect(button(page, '2 aliments · au moins 70 kcal')).toBeVisible();
+});
+
+test('A11 VoiceOver lit le nom entier, d’un trait, puis ce qu’ajoute le +', async ({ page }) => {
+  await openApp(page, { now, seed: async () => {} });
+  await open(page);
+  await field(page).fill('riz blanc cuit');
+  await expect(page.getByRole('button', { name: /^Riz blanc, cuit, sans sel ajouté 155.kcal pour 100.g 1 × bol.* 150.g 233.kcal$/ })).toBeVisible();
+});
+
+test('R4 R6 A12 champ vide : récents, favoris, recettes et mes aliments, sans rien taper', async ({ page }) => {
+  const seed = async (db: Db) => {
+    await month(db);
+    const cake = await createFood(db, { ...NOTHING, name: 'Gâteau de mamie', basis: 'g', kcal: 380, unit: null });
+    const chili = await createRecipe(db, { name: 'Chili du dimanche' });
+    await addRecipeFood(db, chili, cake, { quantity: 200, unit_label: 'g', unit_amount: 1 });
+  };
+  await openApp(page, { now, seed });
+  await open(page);
+  await expect(rows(page, 'Déjà utilisés').first()).toBeVisible();
+  await checkScreen(page, 'ajouter-plein');
+  const tab = (name: string) => sheet(page).getByRole('radio', { name }).check({ force: true });
+  await tab('Favoris');
+  await expect(page.getByText(/^Aucun favori/)).toBeVisible();
+  await checkScreen(page, 'ajouter-favoris');
+  await tab('Mes aliments');
+  await expect(rows(page, 'Mes aliments')).toHaveText([/^Gâteau de mamie/]);
+  await expect(button(page, 'Créer un aliment')).toBeVisible();
+  await tab('Recettes');
+  await expect(rows(page, 'Recettes')).toHaveText([/^Chili du dimanche/]);
+  await expect(button(page, 'Créer une recette')).toBeVisible();
+  await checkScreen(page, 'ajouter-recettes');
+  await button(page, 'Ajouter Chili du dimanche').click();
+  await expect(button(page, /^1 aliment · 760.kcal$/)).toBeVisible();
+});
+
+test('I4 « Décrire » donne un exemple dans le champ ; une phrase met « Détailler avec l’IA » en tête', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kcal.key', 'sk-ant-essai'));
+  await openApp(page, { now, seed: async () => {} });
+  await open(page);
+  await button(page, 'Décrire').click();
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveAttribute('placeholder', '2 œufs et une tranche de pain');
+  await checkScreen(page, 'ajouter-decrire');
+  await field(page).fill('riz');
+  await expect(sheet(page).getByRole('listitem').first()).toHaveText(/^Riz/);
+  await field(page).fill('riz et tomate');
+  await expect(sheet(page).getByRole('listitem').first()).toHaveText("Détailler avec l'IA");
 });

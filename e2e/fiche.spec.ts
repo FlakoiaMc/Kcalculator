@@ -62,6 +62,9 @@ test('P6 corrigée depuis une ligne, la fiche ne change que cette ligne, puis re
   await act(page, RICE, 'Corriger la fiche');
   await expect(field(page, 'Nom')).toHaveCount(0);
   await expect(page.getByText(/^D'origine/)).toHaveCount(0);
+  const head = page.getByRole('group', { name: 'Valeurs pour 100 g' });
+  await expect(head).toContainText('🍚');
+  await expect(head).toContainText(/155/);
   await field(page, 'Calories').fill('200');
   await expect(page.getByText(/^D'origine : 155.kcal$/)).toBeVisible();
   await button(page, 'Enregistrer').click();
@@ -111,10 +114,10 @@ test('P5 une fiche personnelle en kilojoules se corrige aussi depuis sa ligne', 
   await expect(field(page, 'Calories')).toHaveValue('200');
 });
 
-test('P8 une ligne à compléter dit « valeurs à venir », sa quantité s’édite, et « Créer la fiche » la remplit (P7)', async ({ page }) => {
+test('P8 une ligne à compléter le dit, sa quantité s’édite, et « Créer la fiche » la remplit (P7)', async ({ page }) => {
   await openEntry(page, (db, entryId) => addPending(db, entryId, CODE));
   const name = `Produit ${CODE}`;
-  await expect(rows(page, name)).toHaveAccessibleName(/calories inconnues, valeurs à venir$/);
+  await expect(rows(page, name)).toHaveAccessibleName(/calories inconnues, à compléter$/);
   await rows(page, name).click();
   await field(page, 'Quantité').fill('50');
   await expect(rows(page, name)).toContainText(/50.g/);
@@ -147,7 +150,7 @@ test('P6 corrigée depuis un résultat, la fiche ne change aucun repas noté', a
   await act(page, RICE, 'Corriger la fiche');
   await field(page, 'Calories').fill('200');
   await button(page, 'Enregistrer').click();
-  await expect(rows(page, `${RICE}.*200.kcal pour 100.g`)).toBeVisible();
+  await expect(rows(page, `${RICE}.*200.kcal`)).toBeVisible();
   await button(page, 'Terminé').click();
   await expect(rows(page, RICE)).toHaveAccessibleName(/ 155 kilocalories$/);
 });

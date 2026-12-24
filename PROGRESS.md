@@ -13,13 +13,43 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 6. Recettes, favoris, copies | Finie le 24 décembre 2026 |
 | 7. Produits hors ligne | Finie le 24 décembre 2026 |
 | 8. Poids, sport, eau, progrès | Finie le 24 décembre 2026, sauf les MET 2024 (S8), en dernier |
-| 9. Au plus près de Cal AI : visuels et fonctions | Demandée par l'utilisateur le 24 décembre 2026 |
+| 9. Au plus près de Cal AI : visuels et fonctions | Finie le 24 décembre 2026 |
 | Recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 9
+
+Demandée en cours de route : l'appli paraissait « très très loin de Cal AI », par ses visuels et par ses fonctions. La comparaison, faite sur la
+fiche App Store et des tests publiés, a donné la direction de `doc/plans/visuel.md`, qui dit aussi ce qui change dans le PRD.
+
+**Ajouté**
+
+- **Accueil** : carte de calories et son anneau, un anneau à pictogramme par macro, trois pages à balayer (macros ; fibres, sucres, sel et score ;
+  sport et eau), pastille de série, anneau autour de chaque jour, cartes de repas avec leur photo ou leurs aliments en émojis.
+- **Repas** : grande photo en tête, jour, heure et repas en pastilles, part de chaque macro. Même langage pour recettes, portions, produits scannés.
+- **Progrès** : cartes poids et série, courbe sur 90 jours, 6 mois, 1 an ou tout, variations, barres empilées par macro face au budget, jalons, photos
+  de progression ; un écran Pesées pour ajouter à une date passée, corriger, supprimer.
+- **Ajouter** : six tuiles, « Décrire », listes Récents, Favoris, Recettes et Mes aliments sans rien taper. Scanner sur tout l'écran.
+- **Premier lancement** : huit questions, qui se passent à tout moment, puis les cibles calculées par l'estimation de l'étape 5.
+- **Score du jour** (0 à 100) et **24 jalons** : fonctions pures, `src/core/score.ts` et `src/core/badges.ts` ; rien n'est stocké, l'IA n'y touche pas.
+
+**Écarts et choix**
+
+1. **Score** Fibres, sucres et sel manquent souvent dans Ciqual : une part inconnue sort du compte, le score se ramène à 100 et la carte le dit.
+2. **Repères** Fibres 30 g et sucres 100 g au plus (Anses, 2016), sel 5 g au plus (OMS) : des repères d'adulte, pas des cibles.
+3. **Photos de progression** Jamais dans l'export, ni sur le réseau. Un import garde celles de l'iPhone. Supprimer l'icône les efface ; l'écran le dit.
+4. **Variations** Sans pesée d'il y a 7, 30 ou 90 jours, « ? », plutôt qu'un écart d'une autre période.
+5. **Premier lancement** « Combien de séances » compte une heure de musculation modérée chacune ; le sport se précise dans l'estimation.
+6. **Couleurs** Le jaune et l'orange du PRD contrastent peu avec le blanc : un nombre écrit accompagne toujours l'anneau ou la barre.
+
+**Défauts trouvés par la recette et corrigés** : un double toucher sur « Supprimer » d'une ligne effaçait le repas entier ; « Annuler » effaçait ce qui
+avait été ajouté depuis ; une analyse rendue par « Annuler » ou par un import restait figée ; une base disparue rouvrait vide sans le dire ; passer dans une
+autre appli perdait la photo d'une étiquette ; une ligne retirée revenait cochée dans une correction ; un repas supprimé restait lisible dans l'export ; et
+une dizaine de textes ou de cas rares. Leurs essais : `e2e/recette-*.spec.ts`.
 
 ## Étape 8
 

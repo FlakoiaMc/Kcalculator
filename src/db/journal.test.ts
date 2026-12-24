@@ -13,6 +13,7 @@ import {
   createEntry,
   dayView,
   entryView,
+  markFromRecipe,
   removeEntries,
   removeEntry,
   removeLine,
@@ -439,6 +440,41 @@ test('J15 annuler le retrait d’une ligne ne ramène pas en arrière une analys
     { state: 'answered', response: '{"lignes":[]}' },
   ]);
   assert.equal((await dump(db)).lines.length, 6);
+});
+
+test('J15 annuler le retrait d’une ligne garde ce qui a changé depuis : quantité, ajout, jour, heure', async () => {
+  const { db, id, egg, lines } = await analysed(2);
+  const removed = await removeLine(db, lines[1]);
+  await setQuantity(db, lines[0], q(3, 'œuf', 50));
+  const added = await addFood(db, id, egg, q(80)); // reprend parfois l'identifiant libéré
+  await setEntry(db, id, { day: D24, time: '20:15' });
+  await restore(db, removed);
+  const { entry, lines: now } = await view(db, id);
+  assert.deepEqual([entry.day, entry.time, entry.portions], [D24, '20:15', 2]);
+  assert.deepEqual(now.map((l) => [l.name, l.quantity]).sort(), [['Lait', 200], ['Oeuf, cru', 3], ['Oeuf, cru', 80], ['Riz blanc, cuit', 150]]);
+  assert.ok(now.some((l) => l.id === added));
+});
+
+test('J15 J4 portions absorbées, puis l’autre ligne corrigée : la ligne rendue compte pour toutes les portions', async () => {
+  const { db, id, lines } = await analysed(2);
+  await removeLine(db, lines[0]);
+  const removed = await removeLine(db, lines[2]); // 200 ml pour chacune des 2 portions ; le riz passe à 300 g
+  await setQuantity(db, lines[1], q(250));
+  await restore(db, removed);
+  const { entry, lines: now } = await view(db, id);
+  assert.equal(entry.portions, 1);
+  assert.deepEqual(now.map((l) => [l.name, l.quantity]), [['Riz blanc, cuit', 250], ['Lait', 400]]);
+});
+
+test('J15 R4 portions de recette absorbées par un ajout : la ligne rendue les prend aussi', async () => {
+  const { db, id, egg, lines } = await analysed(2);
+  await markFromRecipe(db, id);
+  const removed = await removeLine(db, lines[1]);
+  await addFood(db, id, egg, q(80));
+  await restore(db, removed);
+  const { entry, lines: now } = await view(db, id);
+  assert.equal(entry.portions, 1);
+  assert.equal(now.find((l) => l.name.startsWith('Riz'))!.quantity, 300);
 });
 
 test('J15 annuler après la suppression de la fiche rend la ligne, sans son lien', async () => {

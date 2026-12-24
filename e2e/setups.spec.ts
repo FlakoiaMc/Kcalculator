@@ -36,7 +36,7 @@ const more = async (page: Page, name: string, action: string) => {
 test('C7 l’actif en tête, chacun ses quatre nombres ; la recherche ignore accents et casse', async ({ page }) => {
   await open(page);
   await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).first()).toContainText(/Mes cibles\s+Actif\s+1\s961\skcal\s+P 140G 213L 61/);
+  await expect(rows(page).first()).toContainText(/Mes cibles\s*Actif\s*1\s961\s*kcal par jour\s*Protéines 140\sg\s*Glucides 213\sg\s*Lipides 61\sg/);
   await expect(page.getByRole('list', { name: 'Objectifs' }).getByRole('listitem')).toHaveCount(6);
   await checkScreen(page, 'setups-liste');
   const search = page.getByRole('searchbox', { name: 'Chercher un setup' });
@@ -50,7 +50,7 @@ test('C7 l’actif en tête, chacun ses quatre nombres ; la recherche ignore acc
 test('C8 toucher un setup l’active : il passe en tête, et Cibles prend ses nombres', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: /^Entretien, 2/ }).click();
-  await expect(rows(page).first()).toContainText(/Entretien\s+Actif/);
+  await expect(rows(page).first()).toContainText(/Entretien\s*Actif/);
   await expect(page.getByText('Actif', { exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Retour' }).click();
   await expect(page.getByRole('button', { name: /^Setup\s+Entretien$/ })).toBeVisible();
@@ -67,6 +67,15 @@ test('C8 une saisie en cours dans Cibles ne passe pas dans le setup qu’on acti
   await expect(rows(page).first()).toContainText('Entretien');
   await page.getByRole('button', { name: 'Retour' }).click();
   await expect(kcal).toHaveValue(/^2\s450$/);
+});
+
+test('C20 le sport se règle dans la carte active, et dans ⋯ pour les autres', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('switch', { name: 'Ma cible contient déjà mon sport' })).toHaveCount(1);
+  await more(page, 'Entretien', 'Ajouter chaque séance à ma cible');
+  await more(page, 'Entretien', 'Ma cible contient déjà mon sport');
+  await page.getByRole('button', { name: 'Plus : Entretien' }).click();
+  await expect(page.getByRole('button', { name: 'Ajouter chaque séance à ma cible' })).toBeVisible();
 });
 
 test('C7 dupliquer, puis supprimer après confirmation ; l’actif dit pourquoi il ne se supprime pas', async ({ page }) => {

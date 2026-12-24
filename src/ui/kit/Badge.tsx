@@ -12,9 +12,9 @@ export function Badge({ icon, children }: { icon?: IconName; children: ReactNode
   );
 }
 
-/** « CRU » en contour, « CUIT » en plein : le poids n'est pas le même, la différence doit sauter aux yeux (A11). */
+/** « cru » en contour, « cuit » en plein : le poids n'est pas le même, la différence se voit sans la lire (A11). */
 export function StateTag({ state }: { state: 'cru' | 'cuit' | null }) {
-  return state && <span className={styles[state]}>{state.toUpperCase()}</span>;
+  return state && <span className={styles[state]}>{state}</span>;
 }
 
 /** Un jour du bandeau (J24) : rien noté, de 90 à 110 % du budget, au-dessus, en dessous ou incomplet. */

@@ -13,6 +13,8 @@
  *     <Button tone="primary" wide disabled={!!help} onPress={save}>Enregistrer</Button>
  *   </Screen>
  *
+ * Les nombres du jour : Hero, StatRow et StatCard, Gauge, Pages. Modèle : src/ui/screens/Home.tsx ; langage : doc/plans/visuel.md.
+ *
  * - Un seul bouton `primary` par écran : l'orange dit « c'est ici ».
  * - Row : `menu` donne le bouton ⋯ et l'appui long ; `onDelete`, le balayage, et « Supprimer » à la fin du menu.
  * - Un champ montre aussitôt ce qui est tapé. Son `onChange` peut rendre la promesse de write() : si l'écriture échoue,
@@ -31,11 +33,15 @@ export { Choice } from './Choice.tsx';
 export { cx } from './cx.ts';
 export { EmptyState } from './EmptyState.tsx';
 export { DayField, FieldRow, NumberField, NumberInput, SearchField, SelectField, TextField, TimeField, TitleField, useEcho } from './Field.tsx';
+export { Gauge, type Tone } from './Gauge.tsx';
 export { Icon, type IconName } from './Icon.tsx';
-export { ActionRow, Card, List, Row, Section } from './List.tsx';
-export { MacroBar, MacroDot, MacroDots, MacroRow, MACROS, type Macro } from './Macros.tsx';
+export { ActionRow, Card, List, Medallion, Row, Section } from './List.tsx';
+export { MacroBar, MacroDot, MacroDots, MacroIcons, MacroRow, MACROS, type Macro } from './Macros.tsx';
 export { BigNumber, Ring } from './Ring.tsx';
+export { Pages } from './Pages.tsx';
 export { Page, Screen } from './Screen.tsx';
+export { Segments } from './Segments.tsx';
 export { Sheet } from './Sheet.tsx';
+export { Hero, Panel, StatCard, StatRow } from './Stats.tsx';
 export { Stepper, StepperField } from './Stepper.tsx';
-export { WeekStrip } from './WeekStrip.tsx';
+export { WeekStrip, type DayRing } from './WeekStrip.tsx';

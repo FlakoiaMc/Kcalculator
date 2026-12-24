@@ -8,8 +8,9 @@ import { PhotoButton } from '../add/PhotoButton.tsx';
 import { needsKey } from '../ai.ts';
 import { useDraft } from '../drafts.ts';
 import { showError } from '../errors.ts';
-import { Button, EmptyState, Screen } from '../kit/index.ts';
+import { Button, Icon, Panel, Screen } from '../kit/index.ts';
 import { addLabel, startForm } from '../label/add.ts';
+import styles from '../label/Label.module.css';
 import { fillForm, type LabelForm } from '../label/form.ts';
 import { Form, formProblem } from '../label/Form.tsx';
 import { heldPhoto, holdPhoto } from '../label/photo.ts';
@@ -17,6 +18,7 @@ import { currentDb } from '../live.ts';
 import { back } from '../nav.ts';
 
 const OFFLINE = "Pas de réseau. Recopie les valeurs de l'étiquette.";
+const CUT = 'Lecture interrompue.';
 const UNREADABLE = "Le tableau ne se lit pas. Reprends-le de plus près, bien à plat.";
 
 interface LabelScreenProps {
@@ -32,6 +34,11 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
   const [form, setForm] = useDraft<LabelForm | null>('draft.label', null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  /** Lectures reprises : l'appli est passée derrière, iOS a coupé l'appel et la photo est restée. */
+  const [resumed, setResumed] = useState(0);
+  const [cut, setCut] = useState(false);
+  /** Gardée après la lecture : la fiche se compare à l'étiquette. */
+  const [seen, setSeen] = useState<Blob>();
 
   useEffect(() => holdPhoto(), []);
 
@@ -51,11 +58,25 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
       if (!form && !navigator.onLine) void typeByHand(OFFLINE);
       return;
     }
+    if (cut) return;
     const call = new AbortController();
+    let hidden = document.hidden;
+    let ended = false;
+    const again = () => setResumed((n) => n + 1);
+    const onVisibility = () => {
+      if (document.hidden) hidden = true;
+      else if (ended) again();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     read(photo, barcode, call.signal)
       .then((result) => {
         if (call.signal.aborted) return;
-        if (result === 'offline') return void typeByHand(OFFLINE);
+        if (result === 'offline') {
+          if (hidden) return document.hidden ? void (ended = true) : again();
+          // Au réveil, le réseau tarde : la photo attend un geste plutôt que d'être perdue.
+          return resumed ? setCut(true) : void typeByHand(OFFLINE);
+        }
+        setSeen(photo);
         setPhoto(undefined);
         if (typeof result === 'string') return setNote(result);
         setNote(result.note);
@@ -66,8 +87,11 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
         setPhoto(undefined);
         showError(error);
       });
-    return () => call.abort();
-  }, [photo]);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      call.abort();
+    };
+  }, [photo, resumed, cut]);
 
   if (form) {
     const problem = formProblem(form);
@@ -93,6 +117,7 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
           </>
         }
       >
+        {seen && <Snapshot photo={seen} />}
         <Form form={form} note={note} onChange={setForm} />
       </Screen>
     );
@@ -101,10 +126,23 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
   if (photo)
     return (
       <Screen title="Étiquette">
-        <div role="status">
-          <EmptyState text="Lecture de l'étiquette…" />
-        </div>
-        <Button wide onPress={back}>
+        <Panel className={styles.stage}>
+          <Snapshot photo={photo} />
+          <p role="status" className={styles.lead}>
+            {cut ? CUT : "Lecture de l'étiquette…"}
+          </p>
+        </Panel>
+        {cut && (
+          <>
+            <Button tone="primary" wide icon="again" onPress={() => setCut(false)}>
+              Reprendre
+            </Button>
+            <Button wide icon="edit" onPress={() => void typeByHand()}>
+              Saisir à la main
+            </Button>
+          </>
+        )}
+        <Button {...(cut && { tone: 'quiet' as const })} wide onPress={back}>
           Annuler
         </Button>
       </Screen>
@@ -112,9 +150,14 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
 
   return (
     <Screen title="Étiquette">
-      <div role="status">
-        <EmptyState text={note || 'Cadre le tableau des valeurs nutritionnelles.'} />
-      </div>
+      <Panel className={styles.stage}>
+        <span className={styles.sign} data-decor>
+          <Icon name="label" size={44} />
+        </span>
+        <p role="status" className={styles.lead}>
+          {note || 'Cadre le tableau des valeurs nutritionnelles.'}
+        </p>
+      </Panel>
       <PhotoButton camera icon="camera" tone="primary" wide allow={needsKey} onPhoto={setPhoto}>
         {note ? 'Reprendre la photo' : "Prendre l'étiquette en photo"}
       </PhotoButton>
@@ -123,6 +166,16 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
       </Button>
     </Screen>
   );
+}
+
+function Snapshot({ photo }: { photo: Blob }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const next = URL.createObjectURL(photo);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [photo]);
+  return url ? <img className={styles.photo} src={url} alt="L'étiquette en photo" /> : null;
 }
 
 /** La fiche remplie, ou la phrase qui dit pourquoi elle ne l'est pas. */

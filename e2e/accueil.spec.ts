@@ -52,7 +52,10 @@ test('J9 le journal range les entrées par repas puis par heure, avec le total d
     },
   });
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Petit-déjeuner', 'Déjeuner']);
-  await expect(page.getByRole('listitem')).toHaveText([/^Riz au lait ≈/, new RegExp(`^${LUNCH} 396\\s*kcal`), /^Riz du soir/]);
+  const meals = page.getByRole('listitem').getByRole('button', { name: /kilocalories/ });
+  await expect(meals).toHaveCount(3);
+  for (const [i, text] of ['Riz au lait', LUNCH, 'Riz du soir'].entries()) await expect(meals.nth(i)).toHaveAccessibleName(new RegExp(`^${text}, `));
+  await expect(meals.first()).toContainText('≈');
   await expect(page.locator('section').nth(1)).toHaveText(/^Déjeuner551\skcal/);
   await expect(card(page, 'Riz au lait')).toHaveAccessibleName(/^Riz au lait, 08:10, 155 kilocalories, quantités à vérifier$/);
   await checkScreen(page, 'accueil-normal');
@@ -89,10 +92,10 @@ test('J19 chaque nombre compte ses propres inconnues ; « 1 ligne à compléter 
   });
   await expect(button(page, 'au plus 1 310 kcal restantes')).toBeVisible();
   await expect(card(page, LUNCH)).toHaveAccessibleName(`${LUNCH}, 12:30, au moins 396 kilocalories`);
-  await expect(card(page, LUNCH)).toContainText(/P 28\s*G 74\s*L au moins 11/);
-  await expect(card(page, 'Biscuit')).toContainText(/P \?\s*G \?\s*L \?/);
+  await expect(card(page, LUNCH)).toContainText(/Protéines 28\sg\s*Glucides 74\sg\s*Lipides au moins 11\sg/);
+  await expect(card(page, 'Biscuit')).toContainText(/Protéines \?\sg\s*Glucides \?\sg\s*Lipides \?\sg/);
   await expect(page.locator('section').nth(1)).toHaveText(/^Déjeunerau moins 396\skcal/);
-  await expect(page.getByText(/^au plus \d+\sg$/)).toHaveCount(3);
+  await expect(page.getByRole('group', { name: 'Calories et macros' }).getByText('au plus', { exact: true })).toHaveCount(4); // calories comprises
   await checkScreen(page, 'accueil-inconnue');
   await button(page, '1 ligne à compléter').click();
   await expect(button(page, 'Retour')).toBeVisible();
@@ -108,7 +111,8 @@ test('partie 6 budget dépassé : « de trop », sans autre commentaire', async 
     },
   });
   await expect(button(page, '120 de trop')).toBeVisible();
-  await macros(page, '8 g de trop');
+  await macros(page, '8 g');
+  await expect(page.getByText('de trop', { exact: true })).toHaveCount(4); // les calories et les trois macros
   await checkScreen(page, 'accueil-depasse');
 });
 

@@ -1,10 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { waitForProduct } from '../../db/analysis.ts';
 import { addPending } from '../../db/products.ts';
 import { OffError } from '../../off/client.ts';
 import { lookup, type Lookup } from '../../off/lookup.ts';
 import { showError } from '../errors.ts';
 import { Button } from '../kit/index.ts';
-import { chooseFood, createWithCode, readLabel } from './add.ts';
+import { useLive, write } from '../live.ts';
+import { push, useNav } from '../nav.ts';
+import { chooseFood, createWithCode, leaveScanner, readLabel } from './add.ts';
 import { Found, type FoundProps } from './Found.tsx';
 import styles from './Scan.module.css';
 
@@ -28,6 +31,18 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
     };
   }, [code, attempt]);
 
+  const line = useNav(({ layers }) => {
+    const layer = layers.find(({ id }) => id === layerId);
+    return layer?.kind === 'screen' && layer.screen.name === 'scanner' ? layer.screen : undefined;
+  });
+  const lineId = line?.replaceLineId ?? 0;
+  /** La ligne à compléter n'a encore ni aliment ni valeurs. */
+  const empty = useLive(
+    async (db) => !!(await db.get('SELECT 1 FROM entry_line WHERE id = ? AND food_id IS NULL AND kcal IS NULL', [lineId])),
+    [lineId],
+  );
+  const [waiting, setWaiting] = useState(false);
+
   if (!answer) return <Message code={code} text="Recherche du produit…" />;
   if (answer.found === 'food') return <Found foodId={answer.foodId} onLabel={() => readLabel(layerId, code)} {...actions} />;
 
@@ -48,9 +63,20 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
       Choisir un aliment
     </Button>
   );
-  // Changer l'aliment d'une ligne demande des valeurs : un produit à venir ne la remplace pas.
-  const later = !replacing && (
-    <Button wide disabled={saving} onPress={() => pending(false)}>
+  /** Le code s'écrit sur la ligne, au poids déjà noté (I11, P8) : les valeurs suivront. */
+  const wait = async () => {
+    setWaiting(true);
+    try {
+      await write((tx) => waitForProduct(tx, lineId, code));
+    } catch {
+      return setWaiting(false); // write() a déjà montré l'erreur
+    }
+    leaveScanner(layerId);
+    if (line?.entryId) push({ name: 'entry', entryId: line.entryId, lineId });
+  };
+  // Une ligne qui a des valeurs les garde : un produit à venir ne la remplace pas.
+  const later = (!replacing || empty) && (
+    <Button wide disabled={saving || waiting} onPress={() => (replacing ? void wait() : pending(false))}>
       Plus tard
     </Button>
   );
@@ -83,7 +109,16 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
         </Message>
       );
     case 'offline':
-      if (replacing) return <Message code={code} text="Pas de réseau.">{choose}</Message>;
+      if (replacing && !empty) return <Message code={code} text="Pas de réseau.">{choose}</Message>;
+      if (replacing)
+        return (
+          <Message code={code} text="Pas de réseau. Les valeurs suivront, au poids déjà noté.">
+            {choose}
+            <Button tone="primary" wide disabled={waiting} onPress={() => void wait()}>
+              Remplacer
+            </Button>
+          </Message>
+        );
       return (
         <Message code={code} text="Pas de réseau. Produit noté, valeurs à venir.">
           <Button wide disabled={saving} onPress={() => pending(true)}>

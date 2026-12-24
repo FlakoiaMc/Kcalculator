@@ -1,17 +1,28 @@
+/* Le scanner est noir d'un bord à l'autre, barre comprise, en clair comme en sombre : on y regarde une image. */
+section:has(> [data-scroll] > .screen) {
+  isolation: isolate;
+  background: #000;
+  color: #fafafa;
+}
+
+/* L'image se cale alors sur l'écran entier, pas sur ce qui défile. */
+[data-scroll]:has(> .screen) {
+  position: static;
+  grid-template-rows: auto minmax(max-content, 1fr);
+  align-content: stretch;
+}
+
 .screen {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
 }
 
 .camera {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  width: 100%;
-  max-height: 54dvh;
-  overflow: hidden;
-  border-radius: 20px;
-  background: #09090b;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
 }
 
 .camera[hidden],
@@ -28,18 +39,56 @@
   object-fit: cover;
 }
 
+/* Le titre et les commandes se lisent sur n'importe quelle image. */
+.camera::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.65), transparent 24%, transparent 58%, rgb(0 0 0 / 0.75) 80%);
+}
+
 /* Le code se lit partout dans l'image : le cadre dit seulement où viser. */
 .frame {
-  position: absolute;
-  inset: 32% 9%;
-  border: 3px solid #fafafa;
-  border-radius: 16px;
-  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+  width: min(100%, 20rem);
+  max-height: 40dvh;
+  margin-block: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgb(0 0 0 / 0.5));
+  transition: color 0.12s, transform 0.2s var(--ease);
+}
+
+.read {
+  color: #34d399;
+  transform: scale(1.05);
+}
+
+.denied {
+  margin-block: auto;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .hint {
+  font-weight: 600;
   text-align: center;
-  color: var(--text-2);
+}
+
+.commands {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+}
+
+.commands > button {
+  padding-inline: 12px;
+  font-size: 0.9375rem;
+  background: rgb(80 80 86 / 0.7);
+  color: #fafafa;
 }
 
 .actions {
@@ -66,6 +115,7 @@
   padding: 0 var(--page) calc(16px + var(--safe-bottom));
   border-radius: 24px 24px 0 0;
   background: var(--card);
+  color: var(--text);
 }
 
 .close {

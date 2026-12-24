@@ -1,26 +1,19 @@
-import { lastWeighing, weigh } from '../../db/body.ts';
-import { clearState, writeState } from '../../db/state.ts';
+import { removeWeighing, restoreWeighings, saveWeighing, setGoalWeight, type WeighingBefore } from '../../db/body.ts';
 import { write } from '../live.ts';
 import { toast } from '../toast.ts';
 import { fmtKg } from './words.ts';
 
-/** app_state : le poids visé, en kg (S2). */
-export const GOAL = 'weight.goal';
+export const setGoal = (kg: number | null) => write((tx) => setGoalWeight(tx, kg));
 
-export const setGoal = (kg: number | null) =>
-  write((tx) => (kg === null ? clearState(tx, GOAL) : writeState(tx, GOAL, kg)));
+const undo = (old: readonly WeighingBefore[]) => () => write((tx) => restoreWeighings(tx, old));
 
-/** La pesée du jour. « Annuler » rend l'ancienne, ou aucune s'il n'y en avait pas (S1). */
-export async function weighToday(day: string, kg: number): Promise<void> {
-  const before = await write(async (tx) => {
-    const last = await lastWeighing(tx, day);
-    await weigh(tx, day, kg);
-    return last?.day === day ? last.kg : null;
-  });
-  toast(`${fmtKg(kg)} notés.`, () =>
-    write(async (tx) => {
-      if (before === null) await tx.run('DELETE FROM weighing WHERE day = ?', [day]);
-      else await weigh(tx, day, before);
-    }),
-  );
+/** Une pesée, à ce jour ; `from` : le jour de celle qu'on corrige. « Annuler » rend ce qu'elle remplace (S1). */
+export async function saveKg(day: string, kg: number, from?: string): Promise<void> {
+  const old = await write((tx) => saveWeighing(tx, day, kg, from));
+  toast(`${fmtKg(kg)} notés.`, undo(old));
+}
+
+export async function removeKg(day: string): Promise<void> {
+  const old = await write((tx) => removeWeighing(tx, day));
+  toast('Pesée supprimée.', undo(old));
 }

@@ -4,7 +4,7 @@ import type { Db } from '../../db/db.ts';
 import { prepareReader, readCode } from '../../scan/decode.ts';
 import { showError } from '../errors.ts';
 import { hide } from '../kit/hide.ts';
-import { Button, Card, EmptyState, Screen } from '../kit/index.ts';
+import { Button, cx, Screen } from '../kit/index.ts';
 import { useLayer } from '../layer.ts';
 import { addScanned, leaveScanner, replaceWith } from '../scan/add.ts';
 import { Panel } from '../scan/Panel.tsx';
@@ -12,6 +12,9 @@ import { Result } from '../scan/Result.tsx';
 import { TypeCode } from '../scan/TypeCode.tsx';
 import { useCamera, useVisible } from '../scan/useCamera.ts';
 import styles from '../scan/Scan.module.css';
+
+/** Durée du cadre vert, en ms. */
+const READ = 350;
 
 type Open = { kind: 'typing' } | { kind: 'code'; code: string };
 
@@ -23,6 +26,7 @@ export function ScannerScreen({ replaceLineId }: { entryId?: number; replaceLine
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState('');
+  const [read, setRead] = useState<string>();
   const video = useRef<HTMLVideoElement>(null);
   const still = useRef<HTMLCanvasElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -51,9 +55,22 @@ export function ScannerScreen({ replaceLineId }: { entryId?: number; replaceLine
   };
   const onRead = (raw: string) => {
     const code = normalizeBarcode(raw);
-    if (code) show({ kind: 'code', code });
+    if (!code) return;
+    freeze();
+    setNote('Code lu.');
+    setRead(code);
   };
-  const camera = useCamera(video, top && !leaving && visible && !open && !picking, onRead);
+  // Le cadre passe au vert un instant : on voit que c'est lu avant que la fiche ne monte.
+  useEffect(() => {
+    if (!read) return;
+    const timer = setTimeout(() => {
+      setNote('');
+      setRead(undefined);
+      setOpen({ kind: 'code', code: read });
+    }, READ);
+    return () => clearTimeout(timer);
+  }, [read]);
+  const camera = useCamera(video, top && !leaving && visible && !open && !read && !picking, onRead);
 
   const readPhoto = async (photo: File | undefined) => {
     if (!photo) return setPicking(false);
@@ -108,20 +125,21 @@ export function ScannerScreen({ replaceLineId }: { entryId?: number; replaceLine
   return (
     <Screen title="Code-barres" footer={panel}>
       <div className={styles.screen} {...hide(!!open)}>
-        {camera === 'denied' && (
-          <Card>
-            <EmptyState text="Pas d'accès à la caméra." />
-          </Card>
-        )}
         <div className={styles.camera} hidden={camera === 'denied'}>
           <video ref={video} playsInline muted aria-hidden="true" />
           <canvas ref={still} hidden={camera === 'live'} aria-hidden="true" />
-          <div className={styles.frame} />
         </div>
+        {camera === 'denied' ? (
+          <p className={styles.denied}>Pas d'accès à la caméra.</p>
+        ) : (
+          <svg className={cx(styles.frame, read !== undefined && styles.read)} viewBox="0 0 300 200" aria-hidden="true">
+            <path d="M4 48V28A24 24 0 0 1 28 4H48M252 4h20a24 24 0 0 1 24 24v20M296 152v20a24 24 0 0 1-24 24h-20M48 196H28A24 24 0 0 1 4 172v-20" />
+          </svg>
+        )}
         <p className={styles.hint} role="status">
           {note || (camera === 'denied' ? '' : 'Place le code dans le cadre.')}
         </p>
-        <div className={styles.actions}>
+        <div className={styles.commands}>
           <Button
             wide
             icon="camera"

@@ -4,8 +4,10 @@ import { PORTIONS } from '../../core/measure.ts';
 import type { Db } from '../../db/db.ts';
 import { foodById } from '../../db/foods.ts';
 import { deleteRecipe, recipeView, setRecipe, type RecipeLine } from '../../db/recipes.ts';
+import styles from '../entry/Entry.module.css';
+import { Drawings } from '../entry/Photo.tsx';
 import { sumText } from '../home/amounts.ts';
-import { ActionRow, Button, List, NumberField, Screen, Section, StepperField } from '../kit/index.ts';
+import { ActionRow, List, NumberField, Screen, Section, StepperField } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import { back, goTab, openSheet } from '../nav.ts';
 import { PortionValues } from '../recipe/PortionValues.tsx';
@@ -56,24 +58,41 @@ export function RecipeScreen({ recipeId, lineId }: { recipeId: number; lineId?: 
     });
 
   return (
-    <Screen title="Recette" heading={<RecipeName recipe={recipe} />}>
+    <Screen
+      title="Recette"
+      heading={
+        <div className={styles.top}>
+          <Drawings lines={lines} />
+          <div className={styles.title}>
+            <RecipeName recipe={recipe} />
+          </div>
+        </div>
+      }
+    >
+      {lines.length > 0 && (
+        <Section title="Pour 1 portion">
+          <PortionValues portion={portion} lines={lines.length} />
+        </Section>
+      )}
       <Section
         title="Pour tout le plat"
         aside={lines.length > 0 && sumText(fmtKcal, total.kcal, total.kcal_unknown, lines.length)}
       >
-        <List>
-          {lines.map((line, i) => (
-            <RecipeRow
-              key={line.id}
-              line={line}
-              card={cards[i]!}
-              open={open === line.id}
-              onToggle={() => setOpen(open === line.id ? undefined : line.id)}
-              onChangeFood={() => changeFood(line)}
-            />
-          ))}
-          <ActionRow label="Ajouter un aliment" icon="plus" onPress={() => openSheet({ name: 'add', recipeId })} />
-        </List>
+        <div className={styles.foods}>
+          <List>
+            {lines.map((line, i) => (
+              <RecipeRow
+                key={line.id}
+                line={line}
+                card={cards[i]!}
+                open={open === line.id}
+                onToggle={() => setOpen(open === line.id ? undefined : line.id)}
+                onChangeFood={() => changeFood(line)}
+              />
+            ))}
+            <ActionRow label="Ajouter un aliment" icon="plus" onPress={() => openSheet({ name: 'add', recipeId })} />
+          </List>
+        </div>
       </Section>
       <List>
         <StepperField
@@ -93,14 +112,9 @@ export function RecipeScreen({ recipeId, lineId }: { recipeId: number; lineId?: 
           onChange={(cooked_weight) => write((db) => setRecipe(db, recipeId, { cooked_weight }))}
         />
       </List>
-      {lines.length > 0 && (
-        <Section title="Pour 1 portion">
-          <PortionValues portion={portion} lines={lines.length} />
-        </Section>
-      )}
-      <Button tone="quiet" wide icon="trash" onPress={remove}>
-        Supprimer la recette
-      </Button>
+      <List>
+        <ActionRow label="Supprimer la recette" icon="trash" onPress={remove} />
+      </List>
     </Screen>
   );
 }

@@ -3,7 +3,7 @@
  *   npm run essai -- 4210 accueil entree     construit dans dist-4210, puis joue e2e/accueil*.spec.ts et e2e/entree*.spec.ts
  * N'affiche que ce qui échoue. Le nombre est un port : à chacun le sien, plusieurs essais tournent sans se gêner.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -18,7 +18,9 @@ const MODULES = join(dirname(createRequire(import.meta.url).resolve('vite/packag
 async function step(name: string, args: readonly string[], keep: (output: string) => string): Promise<boolean> {
   const start = performance.now();
   const child = spawn(process.execPath, args, { env });
-  const tooLong = setTimeout(() => ((output += '\nArrêté après quatre minutes.'), child.kill()), 240_000);
+  // Avec ses enfants : sinon les deux serveurs de Playwright gardent leurs ports et bloquent l'essai suivant.
+  const stop = () => (process.platform === 'win32' ? spawnSync('taskkill', ['/PID', `${child.pid}`, '/T', '/F']) : child.kill());
+  const tooLong = setTimeout(() => ((output += '\nArrêté après quatre minutes.'), stop()), 240_000);
   let output = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (part: Buffer) => (output += part.toString()));
   const code = await new Promise((done) => child.on('close', done));
@@ -36,7 +38,7 @@ const tsc = [`${MODULES}/typescript/bin/tsc`, '--noEmit'];
 const [types, core, node, built] = await Promise.all([
   step('types', tsc, (output) => output),
   step('types de src/core', [...tsc, '-p', 'tsconfig.core.json'], (output) => output),
-  step('tests Node', ['--test', '--test-timeout=30000', 'src/**/*.test.ts', 'scripts/**/*.test.ts'], after(/^. failing tests:/m)),
+  step('tests Node', ['--test', '--test-timeout=30000', '--test-concurrency=4', 'src/**/*.test.ts', 'scripts/**/*.test.ts'], after(/^. failing tests:/m)),
   step('construction', [`${MODULES}/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], last),
 ]);
 
@@ -44,6 +46,6 @@ const specs = readdirSync('e2e').filter((file) => file.endsWith('.spec.ts') && s
 let shown = true;
 if (built && specs.length) {
   const files = specs.map((file) => file.replaceAll('.', '\\.'));
-  shown = await step(`navigateur : ${specs.join(', ')}`, [`${MODULES}/@playwright/test/cli.js`, 'test', ...files], after(/^ {2}1\) /m));
+  shown = await step(`navigateur : ${specs.join(', ')}`, [`${MODULES}/@playwright/test/cli.js`, 'test', '--workers=3', ...files], after(/^ {2}1\) /m));
 } else if (built) console.log(`Aucun essai de navigateur ne commence par : ${starts.join(', ') || '(aucun motif)'}`);
 process.exitCode = types && core && node && built && shown ? 0 : 1;

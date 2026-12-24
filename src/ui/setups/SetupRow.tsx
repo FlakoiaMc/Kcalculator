@@ -1,12 +1,13 @@
 import { dayOf } from '../../core/day.ts';
-import { fmtKcal } from '../../core/format.ts';
-import type { Week } from '../../core/estimate.ts';
+import type { SportMode, Week } from '../../core/estimate.ts';
 import { activateSetup, deleteSetup, duplicateSetup, type Setup } from '../../db/setups.ts';
 import { setSportMode } from '../../db/targets.ts';
-import { Badge, Button, MacroDots, Row } from '../kit/index.ts';
+import { Badge, Button, cx, IconButton } from '../kit/index.ts';
+import { useLongPress } from '../kit/useLongPress.ts';
 import { write } from '../live.ts';
 import { openSheet, push, type MenuAction } from '../nav.ts';
 import { Switch } from '../sport/Switch.tsx';
+import { Overview } from '../targets/Overview.tsx';
 import { spokenTarget } from '../targets/spoken.ts';
 import { outdated } from './sport.ts';
 import styles from './Setups.module.css';
@@ -26,6 +27,8 @@ async function activate({ id }: Setup): Promise<void> {
     lockedUntil = performance.now() + DOUBLE_TAP;
   }
 }
+
+const setSport = ({ id }: Setup, mode: SportMode) => write((tx) => setSportMode(tx, id, mode, dayOf(new Date())));
 
 /** write() montre l'erreur : rien d'autre à en faire ici. */
 const quietly = (job: Promise<unknown>) => void job.catch(() => {});
@@ -48,41 +51,80 @@ interface SetupRowProps {
   onRename: () => void;
 }
 
-/** Un setup et ses quatre nombres ; le toucher l'active (C7, C8). Son réglage du sport est dessous (C20). */
+/** Un setup, une carte : l'actif en grand, entouré, avec son réglage du sport (C20) ; toucher un autre l'active (C7, C8). */
 export function SetupRow({ setup, active, week, onRename }: SetupRowProps) {
-  const { id, name, kcal, protein, carbs, fat, goal, sport_mode, estimate } = setup;
+  const { name, kcal, goal, sport_mode, estimate } = setup;
+  const included = sport_mode === 'included';
   const menu: MenuAction[] = [
     { label: 'Dupliquer', icon: 'copy', run: () => duplicate(setup) },
     { label: 'Renommer', icon: 'edit', run: onRename },
   ];
-  if (!active) menu.push({ label: 'Supprimer', icon: 'trash', run: () => confirmDelete(setup) });
+  if (!active)
+    menu.push(
+      {
+        label: included ? 'Ajouter chaque séance à ma cible' : 'Ma cible contient déjà mon sport',
+        icon: 'sport',
+        run: () => quietly(setSport(setup, included ? 'daily' : 'included')),
+      },
+      { label: 'Supprimer', icon: 'trash', run: () => confirmDelete(setup) },
+    );
+  const openMenu = () => openSheet({ name: 'menu', title: name, actions: menu });
+  const longPress = useLongPress(openMenu);
+  const main = (
+    <>
+      <span className={styles.name}>
+        {name}
+        {active && (
+          <>
+            {' '}
+            <Badge icon="check">Actif</Badge>
+          </>
+        )}
+      </span>
+      <Overview kcal={kcal} macros={setup} size={active ? 'large' : 'small'} />
+    </>
+  );
   return (
-    <Row
-      title={name}
-      tags={active && <Badge icon="check">Actif</Badge>}
-      value={fmtKcal(kcal)}
-      detail={<MacroDots protein={protein} carbs={carbs} fat={fat} />}
-      spoken={spokenTarget(active ? `${name}, actif` : name, setup)}
-      menu={menu}
-      {...(!active && { onPress: () => void activate(setup) })}
-    >
-      <Switch
-        inset
-        label="Ma cible contient déjà mon sport"
-        checked={sport_mode === 'included'}
-        onChange={(yes) => write((tx) => setSportMode(tx, id, yes ? 'included' : 'daily', dayOf(new Date())))}
-      />
-      {active && outdated(estimate, sport_mode, week) && (
-        <div className={styles.redo}>
-          <p className={styles.note}>
-            {sport_mode === 'daily'
-              ? 'Cette cible compte encore les sports de ta semaine type.'
-              : 'Cette cible ne compte pas les sports de ta semaine type.'}
-          </p>
-          <Button onPress={() => push({ name: 'estimate', ...(goal && { goal }) })}>Refaire l'estimation</Button>
+    <li className={cx(styles.card, active && styles.active)}>
+      {active ? (
+        <div className={styles.main} {...longPress}>
+          {main}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={styles.main}
+          aria-label={spokenTarget(name, setup)}
+          onClick={() => void activate(setup)}
+          {...longPress}
+        >
+          {main}
+        </button>
+      )}
+      <span className={styles.more}>
+        <IconButton label={`Plus : ${name}`} icon="more" onPress={openMenu} />
+      </span>
+      {active && (
+        <div className={styles.below}>
+          <Switch
+            inset
+            label="Ma cible contient déjà mon sport"
+            checked={included}
+            onChange={(yes) => setSport(setup, yes ? 'included' : 'daily')}
+          />
+          {outdated(estimate, sport_mode, week) && (
+            <div className={styles.redo}>
+              <p className={styles.note}>
+                {included
+                  ? 'Cette cible ne compte pas les sports de ta semaine type.'
+                  : 'Cette cible compte encore les sports de ta semaine type.'}
+              </p>
+              <Button onPress={() => push({ name: 'estimate', ...(goal && { goal }) })}>Refaire l'estimation</Button>
+            </div>
+          )}
+          <p className={styles.note}>Active un autre setup pour supprimer celui-ci.</p>
         </div>
       )}
-      {active && <p className={styles.note}>Active un autre setup pour supprimer celui-ci.</p>}
-    </Row>
+    </li>
   );
 }

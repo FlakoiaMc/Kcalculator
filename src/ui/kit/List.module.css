@@ -1,12 +1,13 @@
 .card {
   overflow: hidden;
   margin-inline: var(--list-bleed, 0);
-  border-radius: var(--list-radius, 20px);
+  border-radius: var(--list-radius, var(--radius));
   background: var(--card);
+  box-shadow: var(--list-shadow, var(--shadow));
 }
 
 .padded {
-  padding: 16px;
+  padding: 18px;
 }
 
 /* Un filet entre deux rangées, Row ou champ : il part du texte, pas du bord. */
@@ -78,6 +79,15 @@
 .leading {
   flex: none;
   display: flex;
+}
+
+.medallion {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fill);
 }
 
 .body {

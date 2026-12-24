@@ -5,6 +5,46 @@
   overflow-wrap: anywhere;
 }
 
+.head {
+  display: grid;
+  gap: 10px;
+}
+
+.about > .head {
+  margin: 8px -4px 0;
+}
+
+.top {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.drawing {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--protein-soft), var(--fat-soft));
+  font-size: 40px;
+  line-height: 1;
+}
+
+.figures {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.kcal {
+  font-size: min(3rem, 24cqi);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
 .about {
   display: grid;
   gap: 6px;

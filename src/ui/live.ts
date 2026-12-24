@@ -51,14 +51,17 @@ export function refresh(): void {
   for (const run of queries) run();
 }
 
-/** Tout ou rien, puis relecture des écrans. Un échec montre le panneau d'erreur et se relance. */
+/**
+ * Tout ou rien, puis relecture des écrans. Un échec montre le panneau d'erreur et se relance ; les écrans relisent aussi :
+ * une panne du stockage laisse parfois l'écriture faite, et la recommencer à l'aveugle la doublerait.
+ */
 export async function write<T>(job: (tx: Db) => Promise<T>): Promise<T> {
   try {
-    const result = await db.tx(job);
-    refresh();
-    return result;
+    return await db.tx(job);
   } catch (error) {
     showError(error);
     throw error;
+  } finally {
+    refresh();
   }
 }

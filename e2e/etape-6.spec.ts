@@ -65,7 +65,7 @@ test('étape 6 un repas devient une recette ; la modifier ne change pas le repas
   await portion.getByRole('textbox').blur();
   await portion.getByRole('button', { name: 'Ajouter', exact: true }).click();
   // 326 kcal × 250 ÷ 1 200 = 68 kcal.
-  await expect(main(page).getByRole('button', { name: /^Riz de midi/ })).toContainText(kcal('68'));
+  await expect(main(page).getByRole('button', { name: /^Riz de midi/ })).toHaveAccessibleName(/, 68 kilocalories$/);
 });
 
 test('étape 6 une étoile met l’aliment en tête de la feuille d’ajout', async ({ page }) => {

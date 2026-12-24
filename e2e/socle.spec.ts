@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, skipWelcome } from './app.ts';
 import { DIST, publish } from './publication.ts';
 
 /** L'accueil est affiché, donc la base est ouverte. */
@@ -10,6 +10,7 @@ const shown = (page: Page) => expect(add(page)).toBeVisible();
 const cached = (page: Page) => page.evaluate(async () => void (await navigator.serviceWorker.ready));
 
 test.use({ serviceWorkers: 'allow' });
+test.beforeEach(({ context }) => skipWelcome(context));
 
 test('partie 15 l’appli s’ouvre sous /kcalculator/, sans rien chercher ailleurs ni rien dire à la console', async ({ page }) => {
   const hosts = new Set<string>();

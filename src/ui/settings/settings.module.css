@@ -20,3 +20,62 @@
 .links {
   margin-bottom: -10px;
 }
+
+/* La carte de tête : elle s'enfonce au toucher, comme sur l'accueil. */
+.targets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: transform 0.2s var(--ease);
+}
+
+.targets:active {
+  transform: scale(0.98);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.head > span {
+  display: flex;
+  color: var(--text-2);
+}
+
+.choose {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.detail {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+
+/* Une rangée à icône autour d'un interrupteur, qui a déjà sa marge de droite. */
+.toggle {
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+}
+
+.toggle > button {
+  padding-left: 12px;
+}
+
+.why {
+  padding: 0 16px 14px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}

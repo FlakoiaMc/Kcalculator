@@ -8,7 +8,6 @@ import { write } from '../live.ts';
 import { openSheet } from '../nav.ts';
 import styles from './Entry.module.css';
 import { useOnline } from './online.ts';
-import { Photo } from './Photo.tsx';
 
 const OPEN = ['waiting', 'running', 'answered'];
 export const isOpen = (analysis: AnalysisView | null): boolean => analysis !== null && OPEN.includes(analysis.state);
@@ -37,12 +36,10 @@ export function Pending({ entry, analysis }: { entry: Entry; analysis: AnalysisV
     <>
       <Card>
         <div className={styles.pending}>
-          {entry.photo_file && <Photo name={entry.photo_file} />}
           {analysis?.text && analysis.text !== entry.name && <p className={styles.sent}>{analysis.text}</p>}
           <p role="status" className={styles.state}>
             {status}
           </p>
-          {open && analysis?.error && <p className={styles.note}>{analysis.error}</p>}
         </div>
       </Card>
       {analysis && !open && (

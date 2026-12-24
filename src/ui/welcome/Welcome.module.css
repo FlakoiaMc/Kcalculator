@@ -1,0 +1,299 @@
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--glow), var(--bg);
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--safe-top) var(--page) 0;
+  /* Bornée, comme les barres d'iOS. */
+  font-size: min(1rem, 22px);
+}
+
+.side {
+  min-height: 48px;
+  margin-left: -6px;
+}
+
+.barButton {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 48px;
+}
+
+.barButton:active {
+  opacity: 0.5;
+}
+
+.track {
+  flex: 1 0 100%;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--fill);
+}
+
+/* L'encre, pas l'orange : l'orange dit « Continuer ». */
+.track::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text);
+  transform: translateX(calc(-100% + 100% * var(--done)));
+  transition: transform 0.28s var(--ease);
+}
+
+.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 28px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 28px var(--page) 24px;
+}
+
+.question {
+  display: grid;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.title {
+  font-size: min(2.375rem, 10.5vw);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.help,
+.note {
+  color: var(--text-2);
+}
+
+.note,
+.after {
+  padding: 0 4px;
+}
+
+.note {
+  font-size: 0.875rem;
+}
+
+.footer {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 12px var(--page) calc(12px + var(--safe-bottom));
+  font-size: min(1rem, 22px);
+}
+
+.footer > button {
+  font-size: min(1.0625rem, 24px);
+}
+
+/* ------------------------------------------------------------ Réponses */
+
+.options,
+.features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.option {
+  position: relative;
+  display: grid;
+}
+
+/* Le vrai bouton radio couvre la carte, même enfoncée : même cible, même focus. */
+.option > input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-height: 68px;
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.2s var(--ease),
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.option > input:active + .face {
+  transform: scale(0.98);
+}
+
+.option > input:checked + .face {
+  background: var(--text);
+  color: var(--bg);
+}
+
+[data-keys] .option > input:focus-visible + .face {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.name {
+  display: grid;
+  min-width: 0;
+}
+
+.name strong {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.detail {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.option > input:checked + .face .detail {
+  color: inherit;
+}
+
+.aside {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tiles .face {
+  justify-content: center;
+  min-height: 80px;
+  padding: 8px;
+}
+
+.tiles strong {
+  font-size: min(1.875rem, 11vw);
+  font-weight: 800;
+}
+
+/* -------------------------------------------------------------- Champs */
+
+.fields {
+  display: grid;
+  gap: 10px;
+}
+
+.fieldName {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.input {
+  flex: 1 1 auto;
+  width: 0;
+  min-height: 60px;
+  font-size: min(3rem, 17vw);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.unit {
+  flex: none;
+  font-size: min(1.375rem, 32px);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.date {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  font-size: min(1.75rem, 9vw);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.date::-webkit-date-and-time-value {
+  text-align: center;
+}
+
+.date::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.bounds {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+/* ---------------------------------------------------- Accueil et plan */
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.feature > :first-child {
+  flex: none;
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.kcal {
+  display: grid;
+  justify-items: center;
+  padding: 12px 0;
+  text-align: center;
+}
+
+.kcal strong {
+  font-size: min(5rem, 24vw);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  white-space: nowrap;
+}

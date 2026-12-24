@@ -66,7 +66,7 @@ test('live : write rend le résultat du travail', async () => {
   assert.equal((await add('a')).changes, 1);
 });
 
-test('live : write qui échoue n’écrit rien, montre l’erreur et la relance', async () => {
+test('live : write qui échoue n’écrit rien, montre l’erreur, la relance, et relit : l’écran dit ce que la base a gardé', async () => {
   const seen: string[] = [];
   watch(all, (value) => seen.push(value));
   await settle();
@@ -79,7 +79,7 @@ test('live : write qui échoue n’écrit rien, montre l’erreur et la relance'
   );
   await settle();
   assert.match(useError.getState().text!, /CHECK constraint failed/);
-  assert.deepEqual(seen, ['']);
+  assert.deepEqual(seen, ['', '']);
 });
 
 test('live : une lecture qui échoue montre l’erreur et garde ce qui était affiché', async () => {

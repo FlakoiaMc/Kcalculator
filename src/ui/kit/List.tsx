@@ -10,7 +10,7 @@ import { useDrag } from './useDrag.ts';
 import { useLongPress } from './useLongPress.ts';
 import styles from './List.module.css';
 
-/** Une surface blanche à coins de 20. */
+/** Une surface blanche à coins de 24. */
 export function Card({ children }: { children: ReactNode }) {
   return <div className={cx(styles.card, styles.padded)}>{children}</div>;
 }
@@ -57,8 +57,10 @@ interface RowProps {
   detail?: ReactNode;
   /** En face du détail : la quantité qu'ajoute le +. */
   note?: ReactNode;
-  /** À gauche : une icône, un StatusDot. */
+  /** À gauche : une image, un StatusDot. */
   leading?: ReactNode;
+  /** À gauche, dans un rond gris : ce que fait la rangée se voit avant de se lire. */
+  icon?: IconName;
   /** Un bouton à droite, à part : le + d'un résultat. */
   trailing?: ReactNode;
   /** Ce que lit VoiceOver, si le texte affiché ne suffit pas (spokenLine). */
@@ -73,7 +75,8 @@ interface RowProps {
 }
 
 export function Row(props: RowProps) {
-  const { title, tags, value, detail, note, leading, trailing, spoken, onPress, menu = [], onDelete, children } = props;
+  const { title, tags, value, detail, note, icon, trailing, spoken, onPress, menu = [], onDelete, children } = props;
+  const leading = icon ? <Medallion icon={icon} /> : props.leading;
   const actions = onDelete ? [...menu, { label: 'Supprimer', icon: 'trash' as const, run: onDelete }] : menu;
   const openMenu = () => openSheet({ name: 'menu', title, actions });
   const longPress = useLongPress(actions.length ? openMenu : undefined);
@@ -133,6 +136,15 @@ export function Row(props: RowProps) {
         {children && <div className={styles.below}>{children}</div>}
       </div>
     </li>
+  );
+}
+
+/** Une icône dans un rond gris de 40. */
+export function Medallion({ icon }: { icon: IconName }) {
+  return (
+    <span className={styles.medallion}>
+      <Icon name={icon} size={20} />
+    </span>
   );
 }
 

@@ -62,8 +62,12 @@ test('S6 la course suit l’allure ; sport non compris, l’ajout au budget est 
   await dialog(page).getByRole('searchbox').fill('footing');
   await button(page, /^Course à pied/).click();
   await says(page, '638 kcal');
-  await says(page, 'Ajoute 510 kcal à ton budget du jour.');
+  await says(page, '\\+510 kcal à ton budget');
   await checkScreen(page, 'sport-course');
+  await dialog(page).getByRole('radio', { name: /^30/ }).check({ force: true });
+  await expect(page.getByRole('textbox', { name: 'Durée, en minutes' })).toHaveValue('30');
+  await says(page, '319 kcal');
+  await dialog(page).getByRole('radio', { name: /^60/ }).check({ force: true });
   await page.getByRole('textbox', { name: /^Allure/ }).fill('5:00');
   await says(page, '764 kcal');
 });

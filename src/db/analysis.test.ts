@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CONTRACT_VERSION } from '../ai/contract.ts';
 import type { AiAnalysis, AiLine } from '../core/ai.ts';
 import { diffLines } from '../core/diff.ts';
 import type { FoodInput, Quantity } from '../core/types.ts';
@@ -21,6 +22,7 @@ import {
   requestAnalysis,
   requestCorrection,
   retryAnalysis,
+  waitForProduct,
 } from './analysis.ts';
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
@@ -127,7 +129,7 @@ test('I13 réponse brute, modèle et version gardés dès l’arrivée ; annulé
   const entry = await requestAnalysis(db, { ...NOON, name: 'riz', text: 'riz' });
   await received(db, answer(RICE));
   const row = await db.get('SELECT state, model, contract_version, response FROM analysis');
-  assert.deepEqual(row, { state: 'answered', model: 'essai', contract_version: 1, response: JSON.stringify(answer(RICE)) });
+  assert.deepEqual(row, { state: 'answered', model: 'essai', contract_version: CONTRACT_VERSION, response: JSON.stringify(answer(RICE)) });
   const other = await requestAnalysis(db, { ...NOON, name: 'riz', text: 'riz' });
   const job = (await claimAnalysis(db, NOW))!;
   await cancelAnalysis(db, other);
@@ -260,4 +262,21 @@ test('I14 une nouvelle phrase remplace la correction en cours', async () => {
   await cancelAnalysis(db, entry);
   assert.equal((await analysisOf(db, entry))!.state, 'cancelled');
   assert.equal((await linesOf(db, entry)).length, 2);
+});
+
+test('P8 I11 une ligne sans aliment attend son produit, au même poids ; une ligne à valeurs ne bouge pas', async () => {
+  const { db, rice } = await fresh();
+  const entry = await requestAnalysis(db, { ...NOON, name: 'goûter', text: 'goûter' });
+  const json = answer(RICE, line('xqzwv', 80));
+  const { id } = await received(db, json);
+  await fillEntry(db, id, json, [rice, null]);
+  const [known, unknown] = await linesOf(db, entry);
+  assert.equal(await waitForProduct(db, known!.id, '3017620422003'), false);
+  assert.equal(await waitForProduct(db, unknown!.id, '3017620422003'), true);
+  const lines = await linesOf(db, entry);
+  assert.deepEqual(lines.map((l) => [l.name, l.barcode, l.quantity, l.kcal]), [
+    ['Riz blanc, cuit', null, 150, 155],
+    ['Produit 3017620422003', '3017620422003', 80, null],
+  ]);
+  assert.equal((await entryView(db, entry))!.entry.needs_review, 0);
 });

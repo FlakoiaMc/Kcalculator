@@ -1,11 +1,12 @@
-import { GOALS, type GoalId } from '../../core/activities.ts';
+import { useId } from 'react';
+import { GOALS } from '../../core/activities.ts';
 import { fmt } from '../../core/format.ts';
-import { Button, Choice, List, Section, StepperField } from '../kit/index.ts';
+import { Button, List, Section, StepperField } from '../kit/index.ts';
+import { GoalFace } from '../setups/GoalTile.tsx';
+import tiles from '../setups/GoalTile.module.css';
 import { goalOf, PER_KG, stepBy, type EstimatorChoice } from './choice.ts';
 import { sendSnapped } from './WeekSection.tsx';
 import styles from './Estimate.module.css';
-
-const OPTIONS = GOALS.map(({ id, label }) => ({ value: id, label }));
 
 function gapText(delta: number): string {
   if (!delta) return 'Autant que ta dépense.';
@@ -22,6 +23,7 @@ function gramsText(delta: number): string {
 /** L'objectif et les grammes par kilo (C9, C14). */
 export function GoalSection({ choice, onChange }: { choice: EstimatorChoice; onChange: (choice: EstimatorChoice) => void }) {
   const goal = goalOf(choice.goal);
+  const group = useId();
   const perKg = (key: 'protein' | 'fat', label: string, advised: number) => {
     const { step, ...limits } = PER_KG[key];
     return (
@@ -38,7 +40,21 @@ export function GoalSection({ choice, onChange }: { choice: EstimatorChoice; onC
     <>
       <Section title="Objectif">
         <div className={styles.stack}>
-          <Choice<GoalId> label="Objectif" options={OPTIONS} value={choice.goal} onChange={(id) => onChange({ ...choice, goal: id })} />
+          <div className={tiles.grid} role="radiogroup" aria-label="Objectif">
+            {GOALS.map(({ id, label, delta }) => (
+              <label key={id} className={tiles.tile}>
+                <input
+                  type="radio"
+                  name={group}
+                  aria-label={label}
+                  aria-describedby={`${group}-${id}`}
+                  checked={choice.goal === id}
+                  onChange={() => onChange({ ...choice, goal: id })}
+                />
+                <GoalFace label={label} delta={delta} deltaId={`${group}-${id}`} />
+              </label>
+            ))}
+          </div>
           <p className={styles.help}>{gapText(goal.delta)}</p>
         </div>
       </Section>

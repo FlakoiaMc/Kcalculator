@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { kcalLimits, portionsFor } from '../../core/entryKcal.ts';
-import { fmtGrams, fmtKcal } from '../../core/format.ts';
-import { approve } from '../../db/analysis.ts';
+import { fmtKcal } from '../../core/format.ts';
 import { entryView, setEntry, type EntryView } from '../../db/journal.ts';
-import { minorText, sumText } from '../home/amounts.ts';
-import { Button, Card, MacroBar, MacroRow, MACROS, NumberInput, useEcho, type Macro } from '../kit/index.ts';
+import { sumText } from '../home/amounts.ts';
+import { NumberInput, useEcho, type Macro } from '../kit/index.ts';
 import { write } from '../live.ts';
+import { BigKcal, KcalCard, MacroCards, MinorCard } from './Amounts.tsx';
 import styles from './Entry.module.css';
 
 interface EntryTotalsProps {
@@ -20,46 +20,24 @@ interface EntryTotalsProps {
 export function EntryTotals({ view: { entry, lines, total }, macro, onMacro }: EntryTotalsProps) {
   const limits = kcalLimits(lines);
   return (
-    <Card>
-      <div className={styles.total} role="group" aria-label="Total de l'entrée">
-        <div className={styles.head}>
-          <div className={styles.kcal}>
-            {entry.needs_review === 1 && (
-              <span className={styles.about} role="img" aria-label="environ">
-                ≈
-              </span>
-            )}
-            {limits ? (
-              <Kcal entryId={entry.id} kcal={total.kcal} {...limits} />
-            ) : (
-              <p>{sumText(fmtKcal, total.kcal, total.kcal_unknown, total.lines)}</p>
-            )}
-          </div>
-          {entry.needs_review === 1 && (
-            <Button tone="primary" icon="check" onPress={() => void write((db) => approve(db, entry.id))}>
-              C'est bon
-            </Button>
-          )}
-        </div>
-        {total.kcal_unknown > 0 && <p className={styles.note}>Il manque des valeurs.</p>}
-        <MacroRow>
-          {MACROS.map(({ key }) => (
-            <button
-              key={key}
-              type="button"
-              className={styles.macro}
-              aria-pressed={macro === key}
-              onClick={() => onMacro(macro === key ? undefined : key)}
-            >
-              <MacroBar macro={key} ratio={null}>
-                {sumText(fmtGrams, total[key], total[`${key}_unknown`], total.lines)}
-              </MacroBar>
-            </button>
-          ))}
-        </MacroRow>
-        <p className={styles.note}>{minorText(total, total.lines)}</p>
-      </div>
-    </Card>
+    <div className={styles.total} role="group" aria-label="Total de l'entrée">
+      <KcalCard note={total.kcal_unknown > 0 && 'Il manque des valeurs.'}>
+        {entry.needs_review === 1 && (
+          <span role="img" aria-label="environ">
+            ≈
+          </span>
+        )}
+        {limits ? (
+          <Kcal entryId={entry.id} kcal={total.kcal} {...limits} />
+        ) : (
+          <p>
+            <BigKcal text={sumText(fmtKcal, total.kcal, total.kcal_unknown, total.lines)} />
+          </p>
+        )}
+      </KcalCard>
+      <MacroCards total={total} lines={total.lines} macro={macro} onMacro={onMacro} />
+      <MinorCard total={total} lines={total.lines} />
+    </div>
   );
 }
 
@@ -84,11 +62,11 @@ function Kcal({ entryId, kcal, min, max }: { entryId: number; kcal: number; min:
       {editing ? (
         <span className={styles.editing}>
           <NumberInput label="Calories" className={styles.number} value={shown} onChange={change} decimals={0} integer min={min} max={max} />
-          <span aria-hidden="true">kcal</span>
+          <small aria-hidden="true">kcal</small>
         </span>
       ) : (
         <button type="button" className={styles.touch} aria-label={`Calories, ${fmtKcal(shown)}, modifier`} onClick={edit}>
-          {fmtKcal(shown)}
+          <BigKcal text={fmtKcal(shown)} />
         </button>
       )}
     </div>

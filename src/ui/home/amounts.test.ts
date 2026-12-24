@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fmtKcal } from '../../core/format.ts';
-import { additionText, macroText, minorText, sumText, workoutText } from './amounts.ts';
+import { additionText, guideFigure, macroFigure, macroText, sumText, workoutText, type Mode } from './amounts.ts';
 
 /** Les espaces insécables se lisent mal dans un essai. */
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
@@ -32,14 +32,33 @@ test('J11, J19 une macro suit le grand chiffre, avec ses propres inconnues', () 
   assert.equal(text(0, 140, 1, 'remaining'), 'au plus 140 g');
 });
 
-test('J23 fibres, sucres et sel sur une ligne, chacun avec ses inconnues ; le sel garde une décimale', () => {
-  const none = { fiber_unknown: 0, sugars_unknown: 0, salt_unknown: 0 };
-  const text = (change: Partial<typeof none>, lines: number, pending = 0) =>
-    plain(minorText({ fiber: 12.4, sugars: 48.2, salt: 4.23, ...none, ...change }, lines, pending));
-  assert.equal(text({}, 3), 'Fibres 12 g · Sucres 48 g · Sel 4,2 g');
-  assert.equal(text({ sugars_unknown: 1 }, 3), 'Fibres 12 g · Sucres au moins 48 g · Sel 4,2 g');
-  assert.equal(text({ salt_unknown: 3 }, 3), 'Fibres 12 g · Sucres 48 g · Sel ? g'); // aucune ligne connue : jamais zéro
-  assert.equal(text({}, 3, 1), 'Fibres au moins 12 g · Sucres au moins 48 g · Sel au moins 4,2 g'); // un repas en attente
+test('J23 fibres, sucres et sel face au repère, chacun avec ses inconnues ; le sel garde une décimale', () => {
+  const text = (...p: Parameters<typeof guideFigure>) => {
+    const { prefix, value, state } = guideFigure(...p);
+    return plain([prefix, value, state].filter(Boolean).join(' '));
+  };
+  assert.equal(text('fiber', 12.4, 0, 3), '12 g viser 30 g');
+  assert.equal(text('sugars', 48.2, 1, 3), 'au moins 48 g 100 g au plus');
+  assert.equal(text('salt', 4.23, 0, 3), '4,2 g 5 g au plus');
+  assert.equal(text('salt', 0, 3, 3), '? g 5 g au plus'); // aucune ligne connue : jamais zéro
+  assert.equal(guideFigure('salt', 0, 3, 3).ratio, null);
+  assert.equal(guideFigure('fiber', 15, 0, 1).ratio, 0.5);
+});
+
+test('J11 J19 la carte d’une macro : restant, mangé, de trop, sans cible, et ce qu’elle ignore', () => {
+  const text = (eaten: number, target: number | null, unknown: number, mode: Mode, feminine = true) => {
+    const { prefix, value, goal, state } = macroFigure({ eaten, target, unknown, mode, feminine });
+    return plain([prefix, value, goal, state].filter(Boolean).join(' '));
+  };
+  assert.equal(text(18.4, 140, 0, 'remaining'), '122 g restantes');
+  assert.equal(text(54, 136, 0, 'eaten', false), '54 / 136 g mangés');
+  assert.equal(text(18.4, null, 0, 'remaining'), '18 g mangées');
+  assert.equal(text(150, 140, 0, 'remaining'), '10 g de trop');
+  assert.equal(text(18.4, 140, 1, 'remaining'), 'au plus 122 g restantes');
+  assert.equal(text(18.4, 140, 1, 'eaten'), 'au moins 18 / 140 g mangées');
+  assert.equal(text(150, 140, 1, 'remaining'), 'au moins 10 g de trop');
+  assert.equal(text(0, 140, 1, 'eaten'), '? / 140 g mangées'); // une photo en attente : jamais zéro
+  assert.equal(text(0, null, 1, 'eaten'), '? g mangées');
 });
 
 test('S7, C21 l’addition ne montre que les morceaux qui existent', () => {

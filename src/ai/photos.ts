@@ -19,7 +19,7 @@ async function store<T>(mode: IDBTransactionMode, job: (photos: IDBObjectStore) 
   }
 }
 
-/** Rend le nom à garder dans entry.photo_file. */
+/** Rend le nom à garder dans la base : entry.photo_file, ou la liste des photos de progression. */
 export async function savePhoto(photo: Blob): Promise<string> {
   const name = `${crypto.randomUUID()}.jpg`;
   const bytes = await photo.arrayBuffer(); // des octets : Safari a perdu des Blob rangés tels quels
@@ -32,7 +32,7 @@ export async function loadPhoto(name: string): Promise<Blob | undefined> {
   return bytes && new Blob([bytes], { type: 'image/jpeg' });
 }
 
-/** Efface celles qu'aucune entrée ne cite. Au lancement, avant qu'une nouvelle photo puisse être rangée. */
+/** Efface celles que rien ne cite. Au lancement, avant qu'une nouvelle photo puisse être rangée. */
 export async function sweepPhotos(kept: readonly string[]): Promise<void> {
   const names = await store('readonly', (photos) => photos.getAllKeys());
   for (const name of names) if (!kept.includes(name as string)) await store('readwrite', (photos) => photos.delete(name));

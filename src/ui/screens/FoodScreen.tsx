@@ -2,7 +2,8 @@ import { Fragment, useState } from 'react';
 import {
   blankFood, correctionProblem, doubtOf, draftOf, foodProblem, inputOf, PER, type FoodDraft,
 } from '../../core/foodForm.ts';
-import { fmt } from '../../core/format.ts';
+import { emojiOf } from '../../core/emoji.ts';
+import { fmt, fmtGrams } from '../../core/format.ts';
 import type { Basis, Nutrient } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
 import { createFood, foodById, setUserUnit, updateFood } from '../../db/foods.ts';
@@ -14,10 +15,12 @@ import { useDraft } from '../drafts.ts';
 import { Doubt } from '../entry/Doubt.tsx';
 import { writeFoods } from '../foods.ts';
 import {
-  Badge, Button, Card, Choice, IconButton, List, MacroDot, MACROS, NumberField, Screen, Section, TextField,
+  Badge, Button, Card, Choice, IconButton, List, MACROS, NumberField, Panel, Screen, Section, StatCard, StatRow, TextField,
 } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { back } from '../nav.ts';
+import { Glyph } from '../targets/Overview.tsx';
+import { kcalOf } from '../targets/shares.ts';
 import { toast } from '../toast.ts';
 import styles from './FoodScreen.module.css';
 
@@ -32,6 +35,40 @@ async function readCard(db: Db, foodId: number) {
   const found = await foodById(db, foodId);
   if (!found) return null;
   return { ...found, original: found.food.source === 'personal' ? null : await originalValues(db, foodId) };
+}
+
+/** La tête de la fiche : le dessin, les calories, et la part de chaque macro sur son anneau. */
+function Head({ name, basis, values }: Pick<FoodDraft, 'name' | 'basis' | 'values'>) {
+  const { kcal } = values;
+  if (kcal === null) return null;
+  return (
+    <div className={styles.head} role="group" aria-label={`Valeurs pour ${PER[basis]}`}>
+      <Panel className={styles.top!}>
+        <span className={styles.drawing} aria-hidden="true">
+          {emojiOf(name) ?? '🍽️'}
+        </span>
+        <div className={styles.figures}>
+          <p className={styles.kcal}>{fmt(kcal)}</p>
+          <p className={styles.quiet}>kcal pour {PER[basis]}</p>
+        </div>
+      </Panel>
+      <StatRow>
+        {MACROS.map(({ key, label }) => {
+          const part = kcalOf(key, values[key]);
+          return (
+            <StatCard
+              key={key}
+              label={label}
+              value={fmtGrams(values[key], 1)}
+              ratio={part === null || !kcal ? null : Math.min(part / kcal, 1)}
+              tone={key}
+              icon={key}
+            />
+          );
+        })}
+      </StatRow>
+    </div>
+  );
 }
 
 interface FoodScreenProps {
@@ -124,10 +161,12 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
         <div className={styles.about}>
           <p className={styles.name}>{name}</p>
           {found?.food.brand && <p>{found.food.brand}</p>}
-          <p className={styles.quiet}>Valeurs pour {PER[basis]}</p>
+          {values.kcal === null && <p className={styles.quiet}>Valeurs pour {PER[basis]}</p>}
+          <Head {...draft} />
         </div>
       ) : (
         <>
+          <Head {...draft} />
           <List>
             <TextField label="Nom" value={name} onChange={(name) => change({ name })} autoFocus={!name} />
           </List>
@@ -142,7 +181,7 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
           <Fragment key={key}>
             <NumberField
               label={label}
-              {...(key !== 'kcal' && { leading: <MacroDot macro={key} /> })}
+              leading={<Glyph of={key} />}
               unit={unit}
               {...ANY}
               // Une correction remplace une valeur, elle ne l'efface pas : vidé, le champ reprend la sienne.

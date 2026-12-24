@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { backupStatus, summary } from '../../db/backup.ts';
 import { readState } from '../../db/state.ts';
 import { exportBackup, forgetBackup, LAST_EXPORT, openBackup, shareAgain, useBackup } from '../backup.ts';
-import { Button, Card, Section } from '../kit/index.ts';
+import { Button, List, Row } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { useNav } from '../nav.ts';
 import styles from './BackupSection.module.css';
@@ -18,10 +18,9 @@ export function BackupSection() {
   const status = facts && backupStatus(facts.last, facts.from, today);
   const pick = () => picker.current!.click();
   return (
-    <Section title="Sauvegarde">
-      <Card>
+    <List>
+      <Row title="Sauvegarde" icon="share" detail={status?.text ?? '\u00a0'}>
         <div className={styles.body}>
-          <p>{status?.text ?? '\u00a0'}</p>
           {unshared ? (
             <Button tone="primary" icon="share" wide disabled={busy} onPress={() => void shareAgain()}>
               Partager le fichier
@@ -57,7 +56,7 @@ export function BackupSection() {
             }}
           />
         </div>
-      </Card>
-    </Section>
+      </Row>
+    </List>
   );
 }

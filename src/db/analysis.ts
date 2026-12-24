@@ -1,5 +1,6 @@
 import type { AiAnalysis, AiLine } from '../core/ai.ts';
 import { readAnalysis } from '../ai/answers.ts';
+import { CONTRACT_VERSION } from '../ai/contract.ts';
 import { sameFood, type Change } from '../core/diff.ts';
 import { candidates, nameKey, sure, toQuantity } from '../core/match.ts';
 import { prepare } from '../core/search.ts';
@@ -7,9 +8,8 @@ import { NUTRIENTS, type LineOrigin } from '../core/types.ts';
 import type { Db, SqlValue } from './db.ts';
 import { foodById, foodItems, recentFoodIds } from './foods.ts';
 import { absorbPortions, createEntry, nextPosition, removeEntries } from './journal.ts';
+import { readState } from './state.ts';
 
-/** Version des consignes et des schémas de doc/specs/reference/ia, gardée avec chaque réponse (I13). */
-const CONTRACT = 1;
 /** Un appel plus vieux a été coupé avec l'appli (I12). */
 export const STALE = 120_000;
 
@@ -140,7 +140,7 @@ export async function nextWake(db: Db): Promise<number | null> {
 export async function receiveAnswer(db: Db, id: number, { json, model }: { json: unknown; model: string }): Promise<boolean> {
   const { changes } = await db.run(
     "UPDATE analysis SET state = 'answered', response = ?, model = ?, contract_version = ? WHERE id = ? AND state = 'running'",
-    [JSON.stringify(json ?? null), model, CONTRACT, id],
+    [JSON.stringify(json ?? null), model, CONTRACT_VERSION, id],
   );
   return changes > 0;
 }
@@ -229,6 +229,20 @@ async function picker(tx: Db, changes: readonly Change[]): Promise<(line: AiLine
   };
 }
 
+/**
+ * Une ligne que l'IA n'a pas su nommer, scannée sans réseau (I11, P8) : elle attend ce produit, à son poids, comme celles
+ * d'addPending. Rend faux si elle a déjà des valeurs : un produit à venir ne les remplace pas.
+ */
+export const waitForProduct = (db: Db, lineId: number, code: string): Promise<boolean> =>
+  db.tx(async (tx) => {
+    const { changes } = await tx.run(
+      `UPDATE entry_line SET barcode = ?1, name = 'Produit ' || ?1, origin = 'user' WHERE id = ?2 AND food_id IS NULL AND kcal IS NULL`,
+      [code, lineId],
+    );
+    if (changes) await tx.run('UPDATE entry SET needs_review = 0 WHERE id = (SELECT entry_id FROM entry_line WHERE id = ?)', [lineId]);
+    return changes > 0;
+  });
+
 // ------------------------------------------------------- Mémoire (I10)
 
 /** La ligne de la réponse d'où vient celle-ci ; undefined si elle n'en vient pas. */
@@ -261,10 +275,20 @@ export async function knownChoice(db: Db, line: AiLine): Promise<number | null> 
 
 // ------------------------------------------------------- Photos (D12)
 
-/** Les photos encore citées : les autres s'effacent au lancement. */
+/** app_state : la liste des photos de progression. Les images, elles, sont dans IndexedDB. */
+export const BODY_PHOTOS = 'body.photos';
+export interface BodyPhoto {
+  day: string;
+  file: string;
+}
+
+/** La plus ancienne d'abord. */
+export const readBodyPhotos = async (db: Db): Promise<BodyPhoto[]> => (await readState<BodyPhoto[]>(db, BODY_PHOTOS)) ?? [];
+
+/** Les photos encore citées, repas, recettes et progression : les autres s'effacent au lancement. */
 export async function keptPhotos(db: Db): Promise<string[]> {
   const rows = await db.all<{ photo_file: string }>(
     'SELECT photo_file FROM entry WHERE photo_file IS NOT NULL UNION SELECT photo_file FROM recipe WHERE photo_file IS NOT NULL',
   );
-  return rows.map((row) => row.photo_file);
+  return [...rows.map((row) => row.photo_file), ...(await readBodyPhotos(db)).map(({ file }) => file)];
 }

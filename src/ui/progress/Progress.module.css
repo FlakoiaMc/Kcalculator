@@ -1,11 +1,225 @@
-.stack {
+/* ------------------------------------------------------------- Cartes */
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* Deux de front, même sur le plus petit iPhone ; l'une sous l'autre quand le texte grandit. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 10px;
+}
+
+.half {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 14px;
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px;
+}
+
+.block > button {
+  justify-self: start;
+}
+
+.title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.pill {
+  padding: 4px 11px;
+  border-radius: 1rem;
+  background: var(--fill);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.big,
+.huge {
+  font-size: 2.375rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.huge {
+  font-size: 3rem;
+}
+
+.big > small {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+}
+
+.tiny {
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+
+.day::first-letter {
+  text-transform: uppercase;
+}
+
+.under {
+  display: block;
+}
+
+.quiet {
+  color: var(--text-2);
+}
+
+.delta {
+  margin-top: 2px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.delta > strong {
+  color: var(--text);
+}
+
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--fill);
+}
+
+.track > div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--text);
+  transition: width 0.5s var(--ease);
+}
+
+.link {
+  min-height: 44px;
+  margin-block: -8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.link:active,
+.changes:active {
+  opacity: 0.55;
+}
+
+/* Noir, blanc en sombre : l'orange reste à « Enregistrer ». */
+.ink {
+  display: grid;
+  margin-top: auto;
+}
+
+.ink > button {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* -------------------------------------------------------------- Série */
+
+.streak {
+  align-items: center;
+  text-align: center;
+}
+
+.streak > .title {
+  align-self: flex-start;
+}
+
+.fire {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.fire svg {
+  display: block;
+  color: var(--accent);
+}
+
+.fire > span:last-child {
+  display: grid;
+}
+
+.week {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.week > li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: min(0.6875rem, 15px);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: min(1rem, 26px);
+  height: min(1rem, 26px);
+  border: 1.5px solid var(--text-2);
+  border-radius: 50%;
+}
+
+.done > .tick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.later > .tick {
+  border-color: var(--line);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ------------------------------------------------------------ Pesées */
+
+.form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
-.quiet {
-  color: var(--text-2);
+/* Sous une rangée, les champs se fondent dans sa carte. */
+li .form {
+  --list-shadow: none;
+  --list-radius: 0;
+  --list-bleed: -16px;
 }
 
 .note {
@@ -21,19 +235,34 @@
   gap: 8px;
 }
 
-.reading {
-  margin-bottom: 14px;
-  color: var(--text-2);
+.changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 12px 16px;
+  width: 100%;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
-.reading::first-letter {
-  text-transform: uppercase;
+.changesHead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
 }
 
-.reading > strong {
-  font-weight: 600;
-  color: var(--text);
+.change {
+  display: grid;
 }
+
+.figure {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* ------------------------------------------------------------- Dessins */
 
 .chart {
   position: relative;
@@ -65,17 +294,43 @@
 
 /* Le doigt lit les jours de côté ; vers le haut ou le bas, la page défile. */
 .plot {
-  height: 160px;
+  position: relative;
+  height: 180px;
   touch-action: pan-y;
 }
 
-/* Coupe les barres au ras de l'axe, pas les points du bord. */
 .drawing {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  clip-path: inset(-8px -8px 0);
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 4px);
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: min(0.75rem, 20px);
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.bubble > strong {
+  font-size: min(1.0625rem, 24px);
+}
+
+.bubble > span::first-letter {
+  text-transform: uppercase;
 }
 
 .ends {
@@ -90,31 +345,71 @@
   stroke: var(--line);
 }
 
-.eaten {
-  fill: var(--accent);
+/* Une barre et ses parts, séparées par la carte : seul le haut est arrondi. */
+.bar {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+}
+
+.bar > span {
+  flex: 1 1 0;
+  width: 62%;
+  max-width: 24px;
+  min-height: 0;
+}
+
+.bar > span:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.dimmed {
+  opacity: 0.4;
 }
 
 .partial {
-  fill: var(--accent);
-  fill-opacity: 0.25;
-  stroke: var(--accent);
-  stroke-dasharray: 3 2;
+  opacity: 0.45;
+}
+
+.fat {
+  background: var(--fat);
+}
+
+.carbs {
+  background: var(--carbs);
+}
+
+.protein {
+  background: var(--protein);
+}
+
+.rest,
+.restKey,
+.partialKey {
+  background: var(--text-2);
 }
 
 .budget {
   stroke: var(--text);
-  stroke-linecap: square;
-  stroke-width: 2;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
 }
 
-.picked {
-  fill: var(--fill);
+.area {
+  fill: var(--text);
+  fill-opacity: 0.09;
 }
 
 .curve {
+  fill: none;
   stroke: var(--text);
-  stroke-width: 2;
+  stroke-width: 2.5;
   stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .dot {
@@ -125,8 +420,8 @@
 
 .goal {
   stroke: var(--text-2);
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
 }
 
 .cursor {
@@ -136,41 +431,61 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 4px 14px;
   margin-top: 12px;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--text-2);
 }
 
-.legend > li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.block > .legend {
+  margin-top: -4px;
 }
 
-.eatenKey,
+.legend > * {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.proteinKey,
+.carbsKey,
+.fatKey {
+  display: flex;
+}
+
+.proteinKey {
+  color: var(--protein);
+}
+
+.carbsKey {
+  color: var(--carbs);
+}
+
+.fatKey {
+  color: var(--fat);
+}
+
+.restKey,
 .partialKey {
   flex: none;
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 3px;
-  background: var(--accent);
 }
 
 .partialKey {
-  border: 1px dashed var(--accent);
-  background: rgb(255 107 0 / 0.25);
+  opacity: 0.45;
 }
 
 .budgetKey,
 .goalKey {
   flex: none;
   width: 1.1rem;
-  border-top: 2px solid var(--text);
+  border-top: 2px dashed var(--text);
 }
 
 .goalKey {
-  border-top: 2px dashed var(--text-2);
+  border-color: var(--text-2);
 }
 
 /* Pour VoiceOver seulement : minuscule et transparent, il n'agrandit pas la page. */

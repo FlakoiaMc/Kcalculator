@@ -50,3 +50,31 @@ export async function setGoalWeight(db: Db, kg: number | null): Promise<void> {
   if (kg === null) await clearState(db, 'weight.goal');
   else await writeState(db, 'weight.goal', roundTo(kg, 1));
 }
+
+/** Ce que valait un jour avant une écriture ; null : pas de pesée. De quoi tout remettre (S1). */
+export type WeighingBefore = { day: string; kg: number | null };
+
+async function before(db: Db, day: string): Promise<WeighingBefore> {
+  return { day, kg: (await db.get<{ kg: number }>('SELECT kg FROM weighing WHERE day = ?', [day]))?.kg ?? null };
+}
+
+/** Note une pesée à une date, ou y déplace celle du jour `from`. */
+export async function saveWeighing(db: Db, day: string, kg: number, from: string = day): Promise<WeighingBefore[]> {
+  const old = [await before(db, day)];
+  if (from !== day) old.push(...(await removeWeighing(db, from)));
+  await weigh(db, day, kg);
+  return old;
+}
+
+export async function removeWeighing(db: Db, day: string): Promise<WeighingBefore[]> {
+  const old = [await before(db, day)];
+  await db.run('DELETE FROM weighing WHERE day = ?', [day]);
+  return old;
+}
+
+export async function restoreWeighings(db: Db, old: readonly WeighingBefore[]): Promise<void> {
+  for (const { day, kg } of old) {
+    if (kg === null) await db.run('DELETE FROM weighing WHERE day = ?', [day]);
+    else await weigh(db, day, kg);
+  }
+}

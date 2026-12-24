@@ -57,10 +57,10 @@ test('C10 C15 un corps vide dit ce qui manque ; rempli, le résultat paraît et 
   await shows(page, 'Il manque : taille, poids.');
   await field(page, 'Taille').fill('180');
   await field(page, 'Poids').fill('80');
-  await shows(page, '1 961 kcal', 'P 192 g · 39 %', 'G 136 g · 28 %', 'L 72 g · 33 %', 'Cible actuelle : 2 100 kcal');
+  await shows(page, '1 961 kcal', 'Protéines 192 g · 39 %', 'Glucides 136 g · 28 %', 'Lipides 72 g · 33 %', 'Cible actuelle : 2 100 kcal');
   await expect(button(page, 'Utiliser')).toBeEnabled();
   await field(page, 'Poids').fill('90');
-  await shows(page, 'P 216 g');
+  await shows(page, 'Protéines 216 g');
 });
 
 test('C10 Katch-McArdle demande une masse grasse', async ({ page }) => {
@@ -124,6 +124,9 @@ test('C12 un sport se cherche, s’ajoute avec son allure, compte dans le résul
 test('C14 l’objectif règle les g/kg ; réglés à la main ils restent, « Valeurs conseillées » les remet', async ({ page }) => {
   await open(page, { seed: known });
   await expect(field(page, 'Protéines')).toHaveValue('2,4');
+  await expect(radio(page, 'Sèche')).toHaveAccessibleDescription(/^−20\s%$/);
+  await radio(page, 'Sèche').evaluate((goal) => goal.scrollIntoView({ block: 'center' }));
+  await checkScreen(page, 'estimation-objectifs');
   await radio(page, 'Maintien').check();
   await expect(field(page, 'Protéines')).toHaveValue('1,8');
   await plus(page, 'Protéines').click();
@@ -140,7 +143,7 @@ test('C14 l’objectif règle les g/kg ; réglés à la main ils restent, « Val
 
 test('C17 sous le métabolisme de base, la phrase s’affiche et deux boutons remplacent « Utiliser »', async ({ page }) => {
   await open(page, { goal: 'cut-aggressive', seed: caseSeven });
-  await shows(page, "1 657 kcal, c'est moins que ce que ton corps dépense au repos : 1 718 kcal.", 'P 204 g', 'G 52 g', 'L 77 g');
+  await shows(page, "1 657 kcal, c'est moins que ce que ton corps dépense au repos : 1 718 kcal.", 'Protéines 204 g', 'Glucides 52 g', 'Lipides 77 g');
   await expect(button(page, 'Utiliser')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Utiliser 1\s718$/ })).toBeEnabled();
   await checkScreen(page, 'estimation-plancher');

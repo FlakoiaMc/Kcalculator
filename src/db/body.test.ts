@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Body } from '../core/estimate.ts';
-import { goalWeight, lastWeighing, readBody, readWeek, setGoalWeight, weigh, writeBody, writeWeek } from './body.ts';
+import {
+  goalWeight,
+  lastWeighing,
+  readBody,
+  readWeek,
+  removeWeighing,
+  restoreWeighings,
+  saveWeighing,
+  setGoalWeight,
+  weigh,
+  writeBody,
+  writeWeek,
+} from './body.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
 
@@ -59,4 +71,23 @@ test('S2 le poids visé se garde au dixième, et s’efface', async () => {
   assert.equal(await goalWeight(db), 75);
   await setGoalWeight(db, null);
   assert.equal(await goalWeight(db), null);
+});
+
+test('S1 corriger, déplacer ou supprimer une pesée rend de quoi tout remettre', async () => {
+  const db = await fresh();
+  const all = () => db.all('SELECT day, kg FROM weighing ORDER BY day');
+  await weigh(db, '2026-12-01', 82);
+  await weigh(db, '2026-12-10', 81);
+  const start = await all();
+  const moved = await saveWeighing(db, '2026-12-10', 80.94, '2026-12-01');
+  assert.deepEqual(await all(), [{ day: '2026-12-10', kg: 80.9 }]);
+  await restoreWeighings(db, moved);
+  assert.deepEqual(await all(), start);
+  const added = await saveWeighing(db, '2026-12-05', 81.5);
+  await restoreWeighings(db, added);
+  assert.deepEqual(await all(), start);
+  const removed = await removeWeighing(db, '2026-12-10');
+  assert.deepEqual(await all(), [{ day: '2026-12-01', kg: 82 }]);
+  await restoreWeighings(db, removed);
+  assert.deepEqual(await all(), start);
 });

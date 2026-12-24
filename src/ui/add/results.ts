@@ -39,3 +39,28 @@ export function sortItems(
   const others = asked ? items.filter((item) => !used.includes(item)).slice(0, MOST - used.length) : [];
   return { used, others };
 }
+
+/** Les listes du champ vide. « Récents » est `sortItems` sans recherche. */
+export type Tab = 'recent' | 'favorites' | 'recipes' | 'own';
+
+const BELONGS: Record<Exclude<Tab, 'recent'>, (item: Item) => boolean> = {
+  favorites: (item) => !!item.is_favorite,
+  recipes: isRecipe,
+  own: (item) => !isRecipe(item) && item.source === 'personal',
+};
+
+/** Les favoris, les recettes ou les fiches de l'utilisateur, en entier : le dernier noté d'abord, puis par nom. */
+export function listOf(tab: Exclude<Tab, 'recent'>, index: readonly Prepared<Item>[], recent: readonly string[]): Item[] {
+  const rank = new Map(recent.map((key, i) => [key, i]));
+  const at = (item: Item) => rank.get(keyOf(item)) ?? recent.length;
+  return index
+    .map(({ item }) => item)
+    .filter(BELONGS[tab])
+    .sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name, 'fr'));
+}
+
+/** « Riz blanc », puis « cuit, sans sel ajouté ». La virgule d'un nombre, sans espace, ne coupe pas. */
+export function shortName(name: string): [name: string, rest: string] {
+  const at = name.indexOf(', ');
+  return at < 0 ? [name, ''] : [name.slice(0, at), name.slice(at + 2)];
+}

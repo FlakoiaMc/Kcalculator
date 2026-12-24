@@ -1,10 +1,10 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { AiError, aiMessage, checkKey, MODELS, modelsFrom, type AiModels, type Model } from '../../ai/client.ts';
 import { readKey, removeKey, saveKey, useHasKey } from '../../ai/key.ts';
 import { readState, writeState } from '../../db/state.ts';
 import { showError } from '../errors.ts';
-import { Button, Card, List, Section, SelectField } from '../kit/index.ts';
+import { Button, Card, Icon, List, Medallion, Section, SelectField, type IconName } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import styles from './AiSection.module.css';
 import shared from './settings.module.css';
@@ -17,6 +17,7 @@ export function AiSection() {
     <Section title="Photo et texte">
       <KeyCard />
       <Models />
+      <Leaving />
     </Section>
   );
 }
@@ -74,9 +75,22 @@ function KeyCard() {
   return (
     <Card>
       <div className={styles.body}>
+        <div className={styles.head}>
+          <Medallion icon="key" />
+          <div>
+            {typing ? (
+              <label htmlFor={id} className={styles.name}>
+                Clé Claude
+              </label>
+            ) : (
+              <p className={styles.name}>Clé Claude</p>
+            )}
+            <div role="status" className={shared.quiet}>
+              {busy ? <p>Vérification…</p> : outcome ? <p>{outcome.text}</p> : !typing && <p>Clé enregistrée sur cet iPhone.</p>}
+            </div>
+          </div>
+        </div>
         {typing && (
-          <div className={styles.field}>
-            <label htmlFor={id}>Clé Claude</label>
             <input
               ref={input}
               id={id}
@@ -90,11 +104,7 @@ function KeyCard() {
               onChange={({ target }) => setTyped(target.value)}
               onKeyDown={(event) => event.key === 'Enter' && void verify()}
             />
-          </div>
         )}
-        <div role="status" className={styles.status}>
-          {busy ? <p>Vérification…</p> : outcome ? <p>{outcome.text}</p> : !typing && <p>Clé enregistrée sur cet iPhone.</p>}
-        </div>
         <div className={styles.actions}>
           {outcome?.refused ? (
             <Button onPress={change}>Modifier la clé</Button>
@@ -110,20 +120,51 @@ function KeyCard() {
           )}
         </div>
         <p>Fixe un plafond de dépense avant de t'en servir&nbsp;: chaque analyse est facturée par Anthropic.</p>
-        <p className={shared.quiet}>
-          Une photo ou une phrase part chez Anthropic, qui la garde jusqu'à 30 jours, davantage si un contrôle de sécurité la
-          signale. Elle n'entraîne aucun modèle sans ton accord.
-        </p>
-      </div>
-      <div className={shared.links}>
-        <a className={shared.link} href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noreferrer">
-          Fixer un plafond de dépense
-        </a>
-        <a className={shared.link} href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noreferrer">
-          Créer une clé
-        </a>
+        <div className={styles.links}>
+          <Go to="https://platform.claude.com/spending/spend-limits">Fixer un plafond de dépense</Go>
+          <Go to="https://platform.claude.com/keys/api-keys">Créer une clé</Go>
+        </div>
       </div>
     </Card>
+  );
+}
+
+/** Hors de l'appli : Safari s'ouvre par-dessus. */
+function Go({ to, children }: { to: string; children: string }) {
+  return (
+    <a className={styles.go} href={to} target="_blank" rel="noreferrer">
+      {children}
+      <Icon name="next" size={18} />
+    </a>
+  );
+}
+
+/** Ce qui sort de l'iPhone (partie 16). */
+function Leaving() {
+  return (
+    <div className={styles.after}>
+      <Card>
+        <div className={styles.body}>
+          <Fact icon="camera">
+            Une photo ou une phrase part chez Anthropic, qui la garde jusqu'à 30 jours, davantage si un contrôle de sécurité la
+            signale. Elle n'entraîne aucun modèle sans ton accord.
+          </Fact>
+          <Fact icon="label">
+            Quand tu corriges un repas, ou pour reconnaître ses aliments, leurs noms et leurs quantités partent aussi. Jamais tes
+            calories, ni la date.
+          </Fact>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <div className={styles.head}>
+      <Medallion icon={icon} />
+      <p className={shared.quiet}>{children}</p>
+    </div>
   );
 }
 
@@ -133,7 +174,7 @@ function Models() {
   const choose = (usage: keyof AiModels) => (model: Model) =>
     write(async (tx) => writeState(tx, 'ai.model', { ...modelsFrom(await readState(tx, 'ai.model')), [usage]: model }));
   return (
-    <div className={styles.models}>
+    <div className={styles.after}>
       <List label="Modèles">
         <SelectField label="Photo et étiquette" value={models.photo} options={OPTIONS} onChange={choose('photo')} />
         <SelectField label="Texte" value={models.text} options={OPTIONS} onChange={choose('text')} />

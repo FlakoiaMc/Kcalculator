@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { OffError, searchOnline, type OnlineHit } from '../../off/client.ts';
 import { showError } from '../errors.ts';
-import { ActionRow, Button, Card, IconButton, List, Row, Section } from '../kit/index.ts';
+import { Button, Card, List, Section } from '../kit/index.ts';
 import { addOnline, offText } from './add.ts';
 import styles from './Add.module.css';
+import { ActionList, FoodRow } from './FoodRow.tsx';
 
 type Search = 'idle' | 'busy' | { hits: OnlineHit[] } | { failure: string };
 type Reading = { code: string; open: boolean; failure?: string };
@@ -43,20 +44,16 @@ export function Online({ query, replacing }: { query: string; replacing: boolean
   const row = (hit: OnlineHit) => {
     const mine = reading?.code === hit.code ? reading : undefined;
     return (
-      <Row
+      <FoodRow
         key={hit.code}
-        title={hit.name}
-        detail={hit.brand}
-        note={mine && !mine.failure ? 'Lecture…' : hit.quantity}
+        name={hit.name}
+        brand={hit.brand}
+        quantity={mine && !mine.failure ? 'Lecture…' : hit.quantity}
         onPress={() => void read(hit, true)}
-        trailing={
-          !replacing && (
-            <IconButton label={`Ajouter ${hit.name}`} icon="plus" tone="fill" onPress={() => void read(hit, false)} />
-          )
-        }
+        onAdd={!replacing && (() => void read(hit, false))}
       >
         {mine?.failure && <Failure text={mine.failure} onRetry={() => void read(hit, mine.open)} />}
-      </Row>
+      </FoodRow>
     );
   };
 
@@ -69,14 +66,12 @@ export function Online({ query, replacing }: { query: string; replacing: boolean
   return (
     <div role="status">
       {typeof search === 'string' ? (
-        <List>
-          <ActionRow
-            label="Produits en ligne"
-            icon="search"
-            detail={search === 'busy' && 'Recherche…'}
-            onPress={() => void ask()}
-          />
-        </List>
+        <ActionList
+          label="Produits en ligne"
+          icon="search"
+          detail={search === 'busy' && 'Recherche…'}
+          onPress={() => void ask()}
+        />
       ) : (
         <Card>
           {'failure' in search ? (

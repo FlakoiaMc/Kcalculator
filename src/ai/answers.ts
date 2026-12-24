@@ -7,15 +7,21 @@ export class AnswerError extends Error {}
 /** Haiku change parfois la casse d'une valeur d'énumération. */
 const oneOf = <const T extends readonly [string, ...string[]]>(values: T) => z.string().toLowerCase().pipe(z.enum(values));
 
+const ENERGY = String.raw`(?:k?cal|kj|kilocalories?|calories?|kilojoules?)(?!\p{L})`;
+const TOLD = new RegExp(String.raw`[\s,;:(–-]*\d[\d\s.,]*${ENERGY}\s*\)?|${ENERGY}\s*[:=]?\s*\d[\d\s.,]*`, 'giu');
+/** Règle 1 : l'IA ne dit pas de calories, même au détour d'un nom. */
+const withoutEnergy = (name: string) => name.replace(TOLD, '').trim();
+
 const analysis = z
   .strictObject({
     statut: oneOf(['ok', 'aucun_aliment', 'illisible']),
     message: z.string(),
-    nom_entree: z.string(),
+    // Vide, l'entrée prend le nom de ses lignes (J8).
+    nom_entree: z.string().transform((name) => (withoutEnergy(name) === name.trim() ? name : '')),
     lignes: z.array(
       z.strictObject({
         ligne: z.int(),
-        nom: z.string(),
+        nom: z.string().transform(withoutEnergy),
         termes: z.array(z.string()),
         alternatives: z.array(z.string()),
         marque: z.string(),

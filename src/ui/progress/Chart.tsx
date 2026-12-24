@@ -1,4 +1,4 @@
-import type { PointerEvent, ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { fmt } from '../../core/format.ts';
 import type { Scale } from './scale.ts';
 import styles from './Progress.module.css';
@@ -7,8 +7,10 @@ interface ChartProps {
   scale: Scale;
   /** Sous l'axe, à gauche et à droite. */
   ends: readonly [string, string];
-  /** Le doigt posé sur le dessin, de 0 (à gauche) à 1. */
-  onPoint: (x: number) => void;
+  /** Le doigt posé sur le dessin, de 0 (à gauche) à 1 ; null : posé ailleurs, la bulle s'en va. */
+  onPoint: (x: number | null) => void;
+  /** Au-dessus du point touché, `x` en %. */
+  bubble?: { x: number; content: ReactNode } | false | undefined;
   /** Le dessin, en pourcentages : il suit la largeur sans déformer ni traits ni points. */
   children: ReactNode;
   /** Le même contenu en mots, pour VoiceOver. */
@@ -19,7 +21,17 @@ interface ChartProps {
 export const yOf = (value: number, { min, max }: Scale): number => (100 * (max - value)) / (max - min);
 
 /** Le cadre des deux dessins : filets, échelle, dates. Muet pour VoiceOver, qui lit le tableau. */
-export function Chart({ scale, ends, onPoint, children, table }: ChartProps) {
+export function Chart({ scale, ends, onPoint, bubble, children, table }: ChartProps) {
+  const plot = useRef<HTMLDivElement>(null);
+  const [leave] = useState(() => ({ run: onPoint }));
+  leave.run = onPoint;
+  useEffect(() => {
+    const close = (event: Event) => {
+      if (!plot.current!.contains(event.target as Node)) leave.run(null);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, []);
   const point = ({ currentTarget, clientX }: PointerEvent) => {
     const { left, width } = currentTarget.getBoundingClientRect();
     onPoint(Math.min(Math.max((clientX - left) / width, 0), 1));
@@ -36,13 +48,19 @@ export function Chart({ scale, ends, onPoint, children, table }: ChartProps) {
             </span>
           ))}
         </div>
-        <div className={styles.plot} onPointerDown={point} onPointerMove={point}>
+        <div ref={plot} className={styles.plot} onPointerDown={point} onPointerMove={point}>
           <svg className={styles.drawing}>
             {scale.ticks.map((tick) => (
               <line key={tick} className={styles.grid} x1="0" x2="100%" y1={`${yOf(tick, scale)}%`} y2={`${yOf(tick, scale)}%`} />
             ))}
-            {children}
           </svg>
+          {children}
+          {bubble && (
+            // Décalée d'autant qu'elle est à droite : elle ne sort jamais du dessin.
+            <div className={styles.bubble} style={{ left: `${bubble.x}%`, translate: `-${bubble.x}% 0` }}>
+              {bubble.content}
+            </div>
+          )}
         </div>
         <div className={styles.ends}>
           <span>{ends[0]}</span>
@@ -72,19 +90,5 @@ export function Chart({ scale, ends, onPoint, children, table }: ChartProps) {
         </tbody>
       </table>
     </div>
-  );
-}
-
-/** Ce que montre le dessin, en mots, avec le trait ou la forme en face. */
-export function Legend({ items }: { items: readonly { mark: 'eaten' | 'partial' | 'budget' | 'goal'; text: string }[] }) {
-  return (
-    <ul className={styles.legend}>
-      {items.map(({ mark, text }) => (
-        <li key={mark}>
-          <span className={styles[`${mark}Key`]} aria-hidden="true" />
-          {text}
-        </li>
-      ))}
-    </ul>
   );
 }

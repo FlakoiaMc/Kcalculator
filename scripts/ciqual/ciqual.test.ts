@@ -6,6 +6,7 @@ import type { Db } from '../../src/db/db.ts';
 import { prepare, search } from '../../src/core/search.ts';
 import { CIQUAL_VERSION } from '../../src/db/ciqual-version.ts';
 import { openNode } from '../../src/db/node.ts';
+import { readUnits } from './units.ts';
 
 const reference = new URL('../../doc/specs/reference/base/', import.meta.url);
 /** Là où ce relevé s'écarte du fichier de l'Anses, relu : c'est le fichier qui vaut. */
@@ -49,6 +50,31 @@ test('A5 les cinquante mesures tiennent chacune à un aliment dont les calories 
     await db.all('SELECT count(*) AS units, count(kcal) AS known FROM food_unit LEFT JOIN food USING (code)'),
     [{ units: 50, known: 50 }],
   );
+});
+
+test('A5 chaque mesure du fichier livré est celle de unites.csv, ligne à ligne', async () => {
+  const codes = new Set((await db.all<{ code: string }>('SELECT code FROM food')).map(({ code }) => code));
+  const expected = readUnits(readFileSync(new URL('unites.csv', reference), 'utf8'), codes);
+  const order = 'ORDER BY position, code, label';
+  assert.deepEqual(await db.all(`SELECT code, label, kind, amount, position FROM food_unit ${order}`), expected);
+});
+
+test('A6 les calories de toute la table suivent 4P + 4G + 9L + 2 × fibres, alcools et édulcorants à part', async () => {
+  const foods = await db.all<{ code: string; name: string; food_group: string; kcal: number; protein: number; carbs: number; fat: number; fiber: number | null }>(
+    'SELECT * FROM food WHERE kcal + protein + carbs + fat IS NOT NULL',
+  );
+  assert.equal(foods.length, 3323);
+  const away = foods.filter(({ kcal, protein, carbs, fat, fiber }) => {
+    const computed = 4 * protein + 4 * carbs + 9 * fat + 2 * (fiber ?? 0);
+    return Math.abs(kcal - computed) > Math.max(20, 0.15 * kcal);
+  });
+  // L'alcool et les polyols portent des calories que la table livrée ne garde pas à part.
+  const others = away.filter(({ name, food_group }) => food_group !== '06' && !/alcool|rhum|sans sucres|teneur en sucres/.test(name));
+  assert.deepEqual(others.map(({ code, name }) => [code, name]), []);
+  // Une boisson sans alcool n'a pas cette excuse : moins de calories que le calcul n'arrive jamais chez elles.
+  const drinks = away.filter(({ food_group }) => food_group === '06');
+  assert.deepEqual(drinks.filter(({ kcal, protein, carbs, fat }) => kcal < 4 * protein + 4 * carbs + 9 * fat), []);
+  assert.deepEqual([away.length, drinks.length], [45, 39]);
 });
 
 /** Le premier résultat doit être l'aliment courant ; un écart se corrige dans les listes de mots de search.ts. */

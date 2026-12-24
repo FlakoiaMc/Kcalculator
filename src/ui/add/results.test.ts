@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { prepare } from '../../core/search.ts';
 import type { FoodItem } from '../../core/types.ts';
 import type { RecipeItem } from '../../db/recipes.ts';
-import { keyOf, searchable, sortItems, type Item } from './results.ts';
+import { keyOf, listOf, searchable, shortName, sortItems, type Item } from './results.ts';
 
 const food = (id: number, name: string, is_favorite: 0 | 1 = 0) =>
   prepare<Item>({ id, name, label: name, source: 'personal', brand: null, basis: 'g', kcal: 1, is_favorite, quality_note: null, group: null, subgroup: null } satisfies FoodItem);
@@ -58,4 +58,21 @@ test('R6 champ vide : les favoris, puis les derniers utilisés, vingt en tout', 
 test('R6 pendant une recherche : les favoris d’abord parmi les trois', () => {
   const index = [...foods, food(40, 'Huile de noix', 1), food(41, 'Riz', 1)];
   assert.deepEqual(keys(sortItems('huile', index, f(3, 2, 1)).used), f(40, 3, 2));
+});
+
+test('R4 R6 A10 champ vide : favoris, recettes et mes aliments, le dernier noté d’abord, puis par nom, sans limite', () => {
+  const ciqual = prepare<Item>({ ...(food(50, 'Abricot').item as FoodItem), source: 'ciqual', is_favorite: 1 });
+  const index = [...foods, ciqual, food(40, 'Zeste', 1), recipe(1, 'Chili', 1), recipe(2, 'Aligot'), recipe(3, 'Soupe')];
+  const recent = ['recipe 3', 'food 40', 'food 7'];
+  assert.deepEqual(keys(listOf('favorites', index, recent)), ['food 40', 'food 50', 'recipe 1']);
+  assert.deepEqual(keys(listOf('recipes', index, recent)), ['recipe 3', 'recipe 2', 'recipe 1']);
+  const mine = keys(listOf('own', index, recent));
+  assert.equal(mine.length, 31);
+  assert.deepEqual(mine.slice(0, 2), ['food 40', 'food 7']);
+});
+
+test('A11 le nom court s’arrête à la première virgule, pas à celle d’un nombre', () => {
+  assert.deepEqual(shortName('Riz blanc, cuit, sans sel ajouté'), ['Riz blanc', 'cuit, sans sel ajouté']);
+  assert.deepEqual(shortName('Lait 1,5 % de MG, UHT'), ['Lait 1,5 % de MG', 'UHT']);
+  assert.deepEqual(shortName('Granola'), ['Granola', '']);
 });

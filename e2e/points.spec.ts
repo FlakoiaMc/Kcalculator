@@ -56,22 +56,25 @@ test('J23 fibres, sucres et sel sous les macros, sur l’accueil et dans l’ent
       await eat(db, TODAY, { ...PLATE, ...NOTHING, name: 'Sauce', kcal: 50, sugars: 1, salt: 0 }, 10, id);
     },
   });
-  const text = /^Fibres au moins 12\sg · Sucres 48\sg · Sel 4,2\sg$/;
-  await expect(main(page).getByText(text)).toBeVisible();
+  await button(page, 'Page suivante : Fibres, sucres et sel').click();
+  const nutrients = page.getByRole('group', { name: 'Fibres, sucres et sel' });
+  await expect(nutrients).toContainText(/au moins12\sgFibresviser 30\sg48\sgSucres100\sg au plus4,2\sgSel5\sg au plus/);
+  await expect(button(page, 'Page suivante : Sport et eau')).toBeVisible();
   await checkScreen(page, 'points-fibres');
   await button(page, /^Plat témoin, sauce/).click();
-  await expect(page.getByRole('group', { name: "Total de l'entrée" }).getByText(text)).toBeVisible();
+  const whole = page.getByRole('group', { name: "Total de l'entrée" });
+  for (const text of [/au moins\s*12\sg\s*Fibres/, /48\sg\s*Sucres/, /4,2\sg\s*Sel/]) await expect(whole).toContainText(text);
   await checkScreen(page, 'points-entree');
 });
 
-test('S9 l’eau du jour, en litres, se corrige d’un toucher ; à zéro elle disparaît, et le jour reste « rien noté »', async ({ page }) => {
+test('S9 l’eau du jour, en litres, se corrige d’un toucher ; elle ne rend pas le jour « noté »', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await target(db), await setWater(db, TODAY, 750)) });
   await expect(main(page).getByText(/^0,75\sl$/)).toBeVisible();
   await expect(page.getByText('Rien noté.')).toBeVisible();
   await expect(button(page, 'jeudi 24 décembre, rien noté')).toBeVisible();
   await checkScreen(page, 'points-eau');
   await button(page, /^Eau, /).click();
-  const field = page.getByRole('textbox', { name: 'Eau' });
+  const field = page.getByRole('textbox', { name: 'Eau, en litres' });
   await expect(field).toBeFocused();
   await field.fill('0');
   await expect(field, 'le zéro de « 0,5 » n’emporte pas le champ').toBeVisible();
@@ -79,10 +82,10 @@ test('S9 l’eau du jour, en litres, se corrige d’un toucher ; à zéro elle d
   await field.blur();
   await expect(main(page).getByText(/^1,5\sl$/)).toBeVisible();
   await button(page, 'mercredi 23 décembre, rien noté').click();
-  await expect(button(page, /^Eau, /)).toHaveCount(0);
+  await expect(button(page, 'Eau, 0 l, modifier')).toBeAttached();
   await button(page, 'jeudi 24 décembre, rien noté').click();
   await button(page, /^Eau, 1,5/).click();
   await field.fill('0');
   await field.blur();
-  await expect(main(page).getByText('Eau')).toHaveCount(0);
+  await expect(button(page, 'Eau, 0 l, modifier')).toBeAttached();
 });

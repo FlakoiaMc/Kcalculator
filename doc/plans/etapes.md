@@ -235,6 +235,10 @@ Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
 Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
+## Étape 9 : au plus près de Cal AI
+
+Tout est dans `doc/plans/visuel.md` : ce qui change dans le PRD, le langage visuel, les briques du kit, les essais.
+
 ## Étape 7 : produits hors ligne
 
 À lire avant : `verifications.md`, étape 7 (colonnes absentes de l'export).

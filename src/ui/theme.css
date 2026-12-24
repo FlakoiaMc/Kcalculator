@@ -13,7 +13,24 @@
   --protein: #ff6b00;
   --carbs: #10b981;
   --fat: #fbbf24;
+  --fiber: #8b5cf6;
+  --sugars: #f472b6;
+  --salt: #94a3b8;
+  --water: #38bdf8;
+  /* La piste d'un anneau : sa couleur, très pâle. */
+  --protein-soft: #ffe9d9;
+  --carbs-soft: #dbf5ec;
+  --fat-soft: #fef5de;
+  --fiber-soft: #ece5fe;
+  --sugars-soft: #fde8f2;
+  --salt-soft: #e8ecf1;
+  --water-soft: #ddf3fe;
 
+  /* Une carte se détache par son ombre ; en sombre, par un filet. */
+  --radius: 24px;
+  --shadow: 0 1px 2px rgb(9 9 11 / 0.05), 0 8px 24px rgb(9 9 11 / 0.06);
+  /* Une lueur aux couleurs de la marque, en haut des onglets. */
+  --glow: radial-gradient(130% 22rem at 50% -7rem, rgb(255 107 0 / 0.13), transparent);
   --page: 16px;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -29,6 +46,15 @@
     --line: #2e2e33;
     --text: #fafafa;
     --text-2: #a1a1aa;
+    --shadow: 0 0 0 1px var(--line);
+    --protein-soft: #4b2a15;
+    --carbs-soft: #163b31;
+    --fat-soft: #4a3d1d;
+    --fiber-soft: #33284f;
+    --sugars-soft: #4a2638;
+    --salt-soft: #2f363f;
+    --water-soft: #16384a;
+    --glow: radial-gradient(130% 22rem at 50% -8rem, rgb(255 107 0 / 0.13), transparent);
   }
 }
 
