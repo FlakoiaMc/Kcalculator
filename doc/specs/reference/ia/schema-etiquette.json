@@ -1,0 +1,100 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "statut",
+    "nom",
+    "marque",
+    "base",
+    "kcal",
+    "kj",
+    "proteines",
+    "glucides",
+    "lipides",
+    "sucres",
+    "fibres",
+    "sel"
+  ],
+  "properties": {
+    "statut": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "illisible"
+      ],
+      "description": "illisible si le tableau nutritionnel n'est pas visible ou pas lisible."
+    },
+    "nom": {
+      "type": "string",
+      "description": "Nom du produit s'il est lisible, sinon chaîne vide."
+    },
+    "marque": {
+      "type": "string",
+      "description": "Marque si elle est lisible, sinon chaîne vide."
+    },
+    "base": {
+      "type": "string",
+      "enum": [
+        "100g",
+        "100ml"
+      ],
+      "description": "Colonne recopiée : pour 100 g ou pour 100 ml."
+    },
+    "kcal": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Énergie en kcal, telle qu'imprimée."
+    },
+    "kj": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Énergie en kJ, telle qu'imprimée."
+    },
+    "proteines": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Protéines en grammes."
+    },
+    "glucides": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Glucides en grammes."
+    },
+    "lipides": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Matières grasses en grammes."
+    },
+    "sucres": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Dont sucres, en grammes."
+    },
+    "fibres": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Fibres alimentaires en grammes."
+    },
+    "sel": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Sel en grammes. Jamais le sodium."
+    }
+  }
+}

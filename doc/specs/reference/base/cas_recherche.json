@@ -1,0 +1,1611 @@
+{
+ "note": "R = libellé réel Ciqual 2025 ; M = libellé écrit de mémoire, non vérifié. Sert à vérifier un portage de recherche.py.",
+ "aliments": [
+  {
+   "libelle": "Carotte, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Brocoli, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Concombre, chair et peau, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Laitue, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Oignon, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Tomate sans précision, crue (aliment moyen)",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Poivron rouge, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Pomme, chair et peau, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Banane, chair sans peau, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Orange, chair sans peau, sans pépins, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Fraise, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Poire, chair et peau, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Pain blanc (par ex. : baguette, boule…)",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Pain de seigle et froment",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Riz blanc, cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Pâtes sèches, standard, cuites, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Flocons d'avoine",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Pomme de terre, bouillie/cuite à l'eau",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Poulet, filet sans peau grillé/poêlé",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Cabillaud, cuit à la vapeur",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Oeuf cru",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Haricot rouge, bouilli/cuit à l'eau",
+   "groupe": "02",
+   "sous_groupe": "legumineuses",
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Lentille, bouillie/cuite à l'eau (aliment moyen)",
+   "groupe": "02",
+   "sous_groupe": "legumineuses",
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Lait demi-écrémé (aliment moyen)",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Cheddar",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Yaourt ou lait fermenté, nature",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Beurre à 80% MG minimum, doux",
+   "groupe": "09",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Huile de colza",
+   "groupe": "09",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Bonbon gélifié",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Gâteau (aliment moyen)",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Cola, sucré",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Saumon, cuit, sans précision (aliment moyen)",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Boeuf, steak haché, cuit (aliment moyen)",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Amande, avec peau, sans sel ajouté",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Petits pois, cuits",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Épinard, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Kiwi, chair sans peau, avec pépins, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Myrtille, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Avocat, chair sans peau, sans noyau, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Chocolat noir 50 % de cacao environ, tablette",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Chocolat au lait, tablette",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Chips de pommes de terre nature ou aromatisées",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Jus d'orange, pur jus",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Miel",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Pâté de foie de porc",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Beurre de cacahuète ou pâte d'arachide",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "reel_2025"
+  },
+  {
+   "libelle": "Tomate, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate cerise, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate verte, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, bouillie/cuite à l'eau",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, rôtie/cuite au four",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, pelée, appertisée, égouttée",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, pulpe, appertisée",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, séchée",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, séchée, à l'huile",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, coulis, appertisé",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, concentré, appertisé",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate, purée, appertisée",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate farcie",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomate à la provençale",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Soupe à la tomate, préemballée à réchauffer",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Salade de tomates et mozzarella",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tarte à la tomate",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Sauce tomate, préemballée",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Sauce tomate aux oignons, préemballée",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Sauce tomate à la viande ou Sauce bolognaise, préemballée",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Ketchup, préemballé",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Jus de tomate, pur jus",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Purée de tomate et riz pour bébé, dès 6 mois",
+   "groupe": "11",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz blanc, cru",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz blanc étuvé, cru",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz blanc étuvé, cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz complet, cru",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz complet, cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz basmati, cru",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz basmati, cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz thaï, cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz rouge, cru",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz sauvage, cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cru",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cuit, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Galette de riz soufflé complet",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Vermicelle de riz, cuite, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Farine de riz",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz au lait, rayon frais",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Gâteau de riz, rayon frais",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Riz cantonais",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Salade de riz",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Boisson au riz, nature",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Paella",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, filet, sans peau, cru",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, cuisse, viande et peau, rôti/cuit au four",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, cuisse, viande, rôti/cuit au four",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, aile, viande et peau, rôti/cuit au four",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, viande et peau, rôti/cuit au four",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, viande et peau, cru",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet fermier, viande et peau, cru",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet, manchons marinés, rôtis/cuits au four",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Foie, poulet, cuit",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Nugget de poulet",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet basquaise",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Poulet au curry et au lait de coco",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Sandwich baguette, poulet, crudités (tomate, salade), mayonnaise",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Salade César au poulet",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Bouillon de volaille, déshydraté",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, dur",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, à la coque",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, poché",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, au plat, sans matière grasse",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, brouillé, avec matière grasse",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, blanc (blanc d'oeuf), cru",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, blanc (blanc d'oeuf), cuit",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, jaune (jaune d'oeuf), cru",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, jaune (jaune d'oeuf), cuit",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf, en poudre",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeuf de caille, cru",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeufs de lompe, semi-conserve",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Oeufs de saumon, semi-conserve",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Omelette, nature",
+   "groupe": "04",
+   "sous_groupe": "oeufs",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Sandwich baguette, oeuf, crudités (tomate, salade), mayonnaise",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Crème aux oeufs (petit pot de crème vanille), rayon frais",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes sèches, standard, crues",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes sèches, aux oeufs, crues",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes sèches, au blé complet, crues",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes sèches, au blé complet, cuites, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes fraîches, aux oeufs, crues",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes fraîches, aux oeufs, cuites, sans sel ajouté",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes à la bolognaise",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes à la carbonara",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâtes fraîches, farcies au fromage, cuites",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâte brisée, crue",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâte feuilletée, crue",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâte à pizza, crue",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâte d'amande",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâte de fruits",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâte à tartiner chocolat et noisette",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâté de campagne",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâté en croûte",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pâté de lapin",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain, baguette de tradition française",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain complet ou intégral (à la farine T150)",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain de campagne ou bis",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain de mie, courant",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain de mie, complet",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain au lait, préemballé",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain grillé, domestique",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain pour hamburger ou hot dog (bun), préemballé",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain pita",
+   "groupe": "03",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain au chocolat, artisanal",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain d'épices",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pain perdu",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait entier, pasteurisé",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait entier, UHT",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait demi-écrémé, UHT",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait demi-écrémé, pasteurisé",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait écrémé, UHT",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait écrémé, pasteurisé",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait en poudre, entier",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait concentré sucré, entier",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait de chèvre, entier, cru",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait de brebis, entier",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait de coco ou Crème de coco",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Confiture de lait",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lait 1er âge, prêt à consommer",
+   "groupe": "11",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Café au lait, sans sucre ajouté",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Yaourt à la grecque, nature",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Yaourt à la grecque, au lait de brebis",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Yaourt ou lait fermenté, aux fruits, sucré",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Yaourt ou lait fermenté, aromatisé, sucré",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Yaourt ou lait fermenté à boire, aux fruits, sucré",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Gâteau au yaourt",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Sauce au yaourt",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Comté",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Emmental ou emmenthal",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Gruyère",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Beaufort",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tomme ou tome de vache",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Camembert au lait cru",
+   "groupe": "05",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Saumon, cru, élevage",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Saumon, cru, sauvage",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Saumon, cuit à la vapeur",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Saumon fumé",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Saumon, appertisé, égoutté",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Saumon à l'oseille",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Lasagnes au saumon",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Mousse de saumon",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Huile de saumon",
+   "groupe": "09",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme, sèche",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme Golden, chair et peau, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme, chair sans peau, crue",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Compote de pomme",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Jus de pomme, pur jus",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Cidre",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Tarte aux pommes",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Chausson aux pommes",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Crumble aux pommes",
+   "groupe": "07",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme de terre, sans peau, crue",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme de terre, cuite au four",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme de terre dauphine, surgelée, crue",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Pomme de terre, frite, surgelée, cuite en friteuse",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Purée de pommes de terre, avec lait et beurre, sans sel ajouté",
+   "groupe": "02",
+   "sous_groupe": "tubercules",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Blanquette de veau",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Veau, escalope, crue",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Veau, escalope, cuite",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Veau, noix, grillée/poêlée",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Veau, rôti, cuit",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Foie, veau, cuit",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Paupiette de veau",
+   "groupe": "01",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Fond de veau, déshydraté",
+   "groupe": "10",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Café, moulu",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Café, poudre soluble",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Café noir, prêt à boire, sans sucre ajouté",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Café expresso, prêt à boire, sans sucre ajouté",
+   "groupe": "06",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Jambon cuit, supérieur",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Jambon cru",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Boeuf, steak haché 5% MG, cru",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Boeuf, steak haché 15% MG, cru",
+   "groupe": "04",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Haricot vert, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Haricot vert, cuit",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Haricot blanc, bouilli/cuit à l'eau",
+   "groupe": "02",
+   "sous_groupe": "legumineuses",
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Abricot, dénoyauté, cru",
+   "groupe": "02",
+   "sous_groupe": null,
+   "origine": "memoire"
+  },
+  {
+   "libelle": "Beurre à 82% MG, demi-sel",
+   "groupe": "09",
+   "sous_groupe": null,
+   "origine": "memoire"
+  }
+ ],
+ "cas": [
+  {
+   "requete": "tomate",
+   "attendu": [
+    "Tomate sans précision, crue (aliment moyen)",
+    "Tomate, crue",
+    "Tomate, rôtie/cuite au four"
+   ]
+  },
+  {
+   "requete": "riz",
+   "attendu": [
+    "Riz blanc, cuit, sans sel ajouté",
+    "Riz blanc, cru",
+    "Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cuit, sans sel ajouté"
+   ]
+  },
+  {
+   "requete": "poulet",
+   "attendu": [
+    "Poulet, viande et peau, rôti/cuit au four",
+    "Poulet, viande et peau, cru",
+    "Poulet, filet sans peau grillé/poêlé"
+   ]
+  },
+  {
+   "requete": "œuf",
+   "attendu": [
+    "Oeuf cru",
+    "Oeuf, blanc (blanc d'oeuf), cru",
+    "Oeuf, jaune (jaune d'oeuf), cru"
+   ]
+  },
+  {
+   "requete": "pâtes",
+   "attendu": [
+    "Pâtes sèches, standard, cuites, sans sel ajouté",
+    "Pâtes sèches, standard, crues",
+    "Pâtes fraîches, aux oeufs, cuites, sans sel ajouté"
+   ]
+  },
+  {
+   "requete": "pain",
+   "attendu": [
+    "Pain blanc (par ex. : baguette, boule…)",
+    "Pain grillé, domestique",
+    "Pain, baguette de tradition française"
+   ]
+  },
+  {
+   "requete": "lait",
+   "attendu": [
+    "Lait demi-écrémé (aliment moyen)",
+    "Lait écrémé, pasteurisé",
+    "Lait écrémé, UHT"
+   ]
+  },
+  {
+   "requete": "yaourt",
+   "attendu": [
+    "Yaourt ou lait fermenté, nature",
+    "Yaourt ou lait fermenté, aromatisé, sucré",
+    "Yaourt ou lait fermenté, aux fruits, sucré"
+   ]
+  },
+  {
+   "requete": "comté",
+   "attendu": [
+    "Comté"
+   ]
+  },
+  {
+   "requete": "saumon",
+   "attendu": [
+    "Saumon, cuit, sans précision (aliment moyen)",
+    "Saumon, cuit à la vapeur",
+    "Saumon, appertisé, égoutté"
+   ]
+  },
+  {
+   "requete": "pomme",
+   "attendu": [
+    "Pomme, chair et peau, crue",
+    "Pomme, chair sans peau, crue",
+    "Pomme, sèche"
+   ]
+  },
+  {
+   "requete": "blanquette de veau",
+   "attendu": [
+    "Blanquette de veau",
+    "Veau, rôti, cuit",
+    "Veau, escalope, cuite"
+   ]
+  },
+  {
+   "requete": "tomates",
+   "attendu": [
+    "Tomate sans précision, crue (aliment moyen)",
+    "Tomate, crue",
+    "Tomate, rôtie/cuite au four"
+   ]
+  },
+  {
+   "requete": "oeufs",
+   "attendu": [
+    "Oeuf cru",
+    "Oeuf, blanc (blanc d'oeuf), cru",
+    "Oeuf, jaune (jaune d'oeuf), cru"
+   ]
+  },
+  {
+   "requete": "pates",
+   "attendu": [
+    "Pâtes sèches, standard, cuites, sans sel ajouté",
+    "Pâtes sèches, standard, crues",
+    "Pâtes fraîches, aux oeufs, cuites, sans sel ajouté"
+   ]
+  },
+  {
+   "requete": "pâté",
+   "attendu": [
+    "Pâté de campagne",
+    "Pâté de lapin",
+    "Pâté en croûte"
+   ]
+  },
+  {
+   "requete": "tom",
+   "attendu": [
+    "Tomate sans précision, crue (aliment moyen)",
+    "Tomate, crue",
+    "Tomme ou tome de vache"
+   ]
+  },
+  {
+   "requete": "yahourt",
+   "attendu": [
+    "Yaourt ou lait fermenté, nature",
+    "Yaourt ou lait fermenté, aromatisé, sucré",
+    "Yaourt ou lait fermenté, aux fruits, sucré"
+   ]
+  },
+  {
+   "requete": "poullet",
+   "attendu": [
+    "Poulet, viande et peau, rôti/cuit au four",
+    "Poulet, viande et peau, cru",
+    "Poulet, filet sans peau grillé/poêlé"
+   ]
+  },
+  {
+   "requete": "riz cuit",
+   "attendu": [
+    "Riz blanc, cuit, sans sel ajouté",
+    "Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cuit, sans sel ajouté",
+    "Riz basmati, cuit, sans sel ajouté"
+   ]
+  },
+  {
+   "requete": "riz cru",
+   "attendu": [
+    "Riz blanc, cru",
+    "Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cru",
+    "Riz basmati, cru"
+   ]
+  },
+  {
+   "requete": "poulet cru",
+   "attendu": [
+    "Poulet, viande et peau, cru",
+    "Poulet, filet, sans peau, cru",
+    "Poulet fermier, viande et peau, cru"
+   ]
+  },
+  {
+   "requete": "jus de pomme",
+   "attendu": [
+    "Jus de pomme, pur jus",
+    "Pomme, chair et peau, crue",
+    "Pomme, chair sans peau, crue"
+   ]
+  },
+  {
+   "requete": "pomme de terre",
+   "attendu": [
+    "Pomme de terre, cuite au four",
+    "Pomme de terre, bouillie/cuite à l'eau",
+    "Pomme de terre, sans peau, crue"
+   ]
+  },
+  {
+   "requete": "patate",
+   "attendu": [
+    "Pomme de terre, cuite au four",
+    "Pomme de terre, bouillie/cuite à l'eau",
+    "Pomme de terre, sans peau, crue"
+   ]
+  },
+  {
+   "requete": "chocolat",
+   "attendu": [
+    "Chocolat au lait, tablette",
+    "Chocolat noir 50 % de cacao environ, tablette",
+    "Pain au chocolat, artisanal"
+   ]
+  },
+  {
+   "requete": "blanquette",
+   "attendu": [
+    "Blanquette de veau"
+   ]
+  },
+  {
+   "requete": "gruyere",
+   "attendu": [
+    "Gruyère"
+   ]
+  },
+  {
+   "requete": "epinard",
+   "attendu": [
+    "Épinard, cru"
+   ]
+  },
+  {
+   "requete": "beurre",
+   "attendu": [
+    "Beurre à 82% MG, demi-sel",
+    "Beurre à 80% MG minimum, doux",
+    "Beurre de cacahuète ou pâte d'arachide"
+   ]
+  },
+  {
+   "requete": "café",
+   "attendu": [
+    "Café au lait, sans sucre ajouté",
+    "Café expresso, prêt à boire, sans sucre ajouté",
+    "Café noir, prêt à boire, sans sucre ajouté"
+   ]
+  },
+  {
+   "requete": "steak haché",
+   "attendu": [
+    "Boeuf, steak haché, cuit (aliment moyen)",
+    "Boeuf, steak haché 15% MG, cru",
+    "Boeuf, steak haché 5% MG, cru"
+   ]
+  },
+  {
+   "requete": "haricots verts",
+   "attendu": [
+    "Haricot vert, cru",
+    "Haricot vert, cuit",
+    "Haricot blanc, bouilli/cuit à l'eau"
+   ]
+  },
+  {
+   "requete": "aricot",
+   "attendu": [
+    "Haricot blanc, bouilli/cuit à l'eau",
+    "Abricot, dénoyauté, cru",
+    "Haricot vert, cru"
+   ]
+  },
+  {
+   "requete": "lait en poudre",
+   "attendu": [
+    "Lait en poudre, entier",
+    "Lait demi-écrémé (aliment moyen)",
+    "Lait écrémé, pasteurisé"
+   ]
+  }
+ ]
+}

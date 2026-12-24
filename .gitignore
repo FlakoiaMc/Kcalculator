@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-*
+test-results*
+playwright-report
+.cache
+.claude
+*.local
+*.log
+.DS_Store
+.env*

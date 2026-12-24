@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KCalculator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<style>
+  html, body { background: #09090b; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+/* @jsxRuntime classic */
+const { useState, useMemo } = React;
+
+// --- Lucide icons (inline SVG components) ---------------------------------
+const Icon = ({ size = 24, className = '', children, ...rest }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+       className={className} {...rest}>{children}</svg>
+);
+const Plus        = (p) => <Icon {...p}><path d="M5 12h14"/><path d="M12 5v14"/></Icon>;
+const Trash2      = (p) => <Icon {...p}><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></Icon>;
+const Search      = (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></Icon>;
+const X           = (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
+const AlertCircle = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></Icon>;
+const Flame       = (p) => <Icon {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></Icon>;
+const Activity    = (p) => <Icon {...p}><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.5.5 0 0 1-.96 0L9.68 3.18a.5.5 0 0 0-.96 0l-2.35 8.36A2 2 0 0 1 4.45 13H2"/></Icon>;
+const TrendingUp  = (p) => <Icon {...p}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></Icon>;
+const Zap         = (p) => <Icon {...p}><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></Icon>;
+const Info        = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></Icon>;
+const Target      = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></Icon>;
+const Save        = (p) => <Icon {...p}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></Icon>;
+
+// --- App ------------------------------------------------------------------
+
+// Activity database — MET values from 2024 Adult Compendium of Physical Activities
+const ACTIVITIES = [
+  { id: 'run', name: 'Course à pied', category: 'Cardio', requiresPace: true, defaultPace: 6 },
+  { id: 'walk-slow', name: 'Marche normale (5 km/h)', category: 'Cardio', met: 3.3 },
+  { id: 'walk-brisk', name: 'Marche rapide (6 km/h)', category: 'Cardio', met: 4.3 },
+  { id: 'walk-fast', name: 'Marche très rapide (7 km/h)', category: 'Cardio', met: 5.0 },
+  { id: 'bike-leisure', name: 'Vélo loisir (<16 km/h)', category: 'Cardio', met: 5.5 },
+  { id: 'bike-moderate', name: 'Vélo modéré (16-19 km/h)', category: 'Cardio', met: 6.8 },
+  { id: 'bike-vigorous', name: 'Vélo soutenu (19-22 km/h)', category: 'Cardio', met: 8.0 },
+  { id: 'bike-fast', name: 'Vélo rapide (22-26 km/h)', category: 'Cardio', met: 10.0 },
+  { id: 'bike-racing', name: 'Vélo course (>26 km/h)', category: 'Cardio', met: 12.0 },
+  { id: 'spinning', name: 'Spinning / vélo intérieur', category: 'Cardio', met: 8.5 },
+  { id: 'elliptical', name: 'Vélo elliptique', category: 'Cardio', met: 5.0 },
+  { id: 'rowing-moderate', name: 'Rameur modéré', category: 'Cardio', met: 7.0 },
+  { id: 'rowing-vigorous', name: 'Rameur vigoureux', category: 'Cardio', met: 8.5 },
+  { id: 'stairmaster', name: 'Stairmaster / escaliers', category: 'Cardio', met: 9.0 },
+  { id: 'jump-rope', name: 'Corde à sauter', category: 'Cardio', met: 12.3 },
+  { id: 'swim-light', name: 'Natation tranquille (>2:30/100m)', category: 'Natation', met: 5.8 },
+  { id: 'swim-moderate', name: 'Natation modérée (2:00-2:30/100m)', category: 'Natation', met: 7.0 },
+  { id: 'swim-vigorous', name: 'Natation soutenue (<2:00/100m)', category: 'Natation', met: 9.8 },
+  { id: 'aquagym', name: 'Aquagym', category: 'Natation', met: 5.3 },
+  { id: 'weights-light', name: 'Musculation légère', category: 'Force', met: 3.5 },
+  { id: 'weights-moderate', name: 'Musculation modérée', category: 'Force', met: 5.0 },
+  { id: 'weights-vigorous', name: 'Musculation vigoureuse', category: 'Force', met: 6.0 },
+  { id: 'crossfit', name: 'CrossFit', category: 'Force', met: 8.0 },
+  { id: 'powerlifting', name: 'Powerlifting / haltérophilie', category: 'Force', met: 6.0 },
+  { id: 'circuit', name: 'Circuit training', category: 'Force', met: 8.0 },
+  { id: 'hiit', name: 'HIIT', category: 'HIIT', met: 9.0 },
+  { id: 'tabata', name: 'Tabata', category: 'HIIT', met: 9.5 },
+  { id: 'functional', name: 'Training fonctionnel / burpees', category: 'HIIT', met: 8.0 },
+  { id: 'boxing', name: 'Boxe (sparring)', category: 'Combat', met: 7.8 },
+  { id: 'boxing-bag', name: 'Sac de frappe', category: 'Combat', met: 5.5 },
+  { id: 'mma', name: 'MMA', category: 'Combat', met: 10.3 },
+  { id: 'judo', name: 'Judo / Karaté / Taekwondo', category: 'Combat', met: 10.3 },
+  { id: 'bjj', name: 'Jiu-jitsu brésilien', category: 'Combat', met: 7.3 },
+  { id: 'tennis', name: 'Tennis', category: 'Raquette', met: 7.3 },
+  { id: 'squash', name: 'Squash', category: 'Raquette', met: 12.0 },
+  { id: 'padel', name: 'Padel', category: 'Raquette', met: 7.3 },
+  { id: 'badminton', name: 'Badminton', category: 'Raquette', met: 5.5 },
+  { id: 'pingpong', name: 'Tennis de table', category: 'Raquette', met: 4.0 },
+  { id: 'football', name: 'Football', category: 'Collectif', met: 7.0 },
+  { id: 'basketball', name: 'Basketball', category: 'Collectif', met: 6.5 },
+  { id: 'volleyball', name: 'Volleyball', category: 'Collectif', met: 4.0 },
+  { id: 'rugby', name: 'Rugby', category: 'Collectif', met: 8.3 },
+  { id: 'handball', name: 'Handball', category: 'Collectif', met: 8.0 },
+  { id: 'yoga', name: 'Yoga doux (hatha)', category: 'Doux', met: 2.5 },
+  { id: 'yoga-power', name: 'Power yoga / vinyasa', category: 'Doux', met: 4.0 },
+  { id: 'pilates', name: 'Pilates', category: 'Doux', met: 3.0 },
+  { id: 'stretching', name: 'Stretching', category: 'Doux', met: 2.3 },
+  { id: 'taichi', name: 'Tai Chi', category: 'Doux', met: 3.0 },
+  { id: 'hiking', name: 'Randonnée plate', category: 'Outdoor', met: 6.0 },
+  { id: 'hiking-hills', name: 'Randonnée vallonnée', category: 'Outdoor', met: 7.3 },
+  { id: 'climbing', name: 'Escalade', category: 'Outdoor', met: 8.0 },
+  { id: 'mtb', name: 'VTT', category: 'Outdoor', met: 8.5 },
+  { id: 'trail', name: 'Trail running', category: 'Outdoor', met: 10.0 },
+  { id: 'ski-alpine', name: 'Ski alpin', category: 'Outdoor', met: 5.3 },
+  { id: 'ski-nordic', name: 'Ski de fond', category: 'Outdoor', met: 9.0 },
+  { id: 'snowboard', name: 'Snowboard', category: 'Outdoor', met: 5.3 },
+  { id: 'surfing', name: 'Surf', category: 'Outdoor', met: 5.0 },
+  { id: 'aerobic', name: 'Aérobic', category: 'Danse', met: 7.3 },
+  { id: 'step', name: 'Step', category: 'Danse', met: 7.5 },
+  { id: 'zumba', name: 'Zumba', category: 'Danse', met: 6.5 },
+  { id: 'dance-modern', name: 'Danse moderne', category: 'Danse', met: 5.0 },
+];
+
+const CATEGORIES = ['Tous', 'Cardio', 'Natation', 'Force', 'HIIT', 'Combat', 'Raquette', 'Collectif', 'Doux', 'Outdoor', 'Danse'];
+
+const DEFAULT_DAILY = [
+  { id: 'sleep', name: 'Sommeil', hours: 8, met: 1.0 },
+  { id: 'personal', name: 'Toilette / habillage', hours: 1, met: 2.3 },
+  { id: 'meals', name: 'Repas', hours: 1.5, met: 1.5 },
+  { id: 'work', name: 'Travail bureau (assis)', hours: 8, met: 1.3 },
+  { id: 'commute', name: 'Trajets voiture', hours: 1, met: 1.5 },
+  { id: 'walk-day', name: 'Marche utile / déplacements', hours: 0.5, met: 3.8 },
+  { id: 'domestic', name: 'Tâches domestiques', hours: 1, met: 2.5 },
+  { id: 'leisure', name: 'Loisirs sédentaires (TV, lecture)', hours: 2.5, met: 1.4 },
+];
+
+const GOALS = [
+  { id: 'cut-aggressive', label: 'Sèche agressive', delta: -0.25, color: 'red' },
+  { id: 'cut', label: 'Sèche', delta: -0.20, color: 'red' },
+  { id: 'recomp-deficit', label: 'Recomp. -10%', delta: -0.10, color: 'orange' },
+  { id: 'recomp', label: 'Recomposition', delta: -0.05, color: 'orange' },
+  { id: 'maintenance', label: 'Maintien', delta: 0, color: 'zinc' },
+  { id: 'lean-bulk', label: 'Prise de muscle', delta: 0.10, color: 'emerald' },
+];
+
+const defaultProtein = (goalId) => {
+  if (goalId.startsWith('cut')) return 2.4;
+  if (goalId.startsWith('recomp')) return 2.0;
+  if (goalId === 'lean-bulk') return 1.8;
+  return 1.8;
+};
+
+const defaultFat = (goalId) => goalId.startsWith('cut') ? 0.9 : 1.1;
+
+const computeRunMET = (paceMinPerKm) => {
+  const p = parseFloat(paceMinPerKm);
+  if (!p || p <= 0) return 0;
+  const speedKmh = 60 / p;
+  return Math.max(3, 0.85 * speedKmh + 1.5);
+};
+
+// --- Profile persistence (localStorage) -----------------------------------
+const STORAGE_KEY = 'kcalcultor_v1';
+
+const blankData = () => ({
+  sex: 'homme',
+  formula: 'mifflin',
+  age: '',
+  height: '',
+  weight: '',
+  bodyFat: '',
+  daily: DEFAULT_DAILY,
+  sports: [],
+  goal: 'maintenance',
+  proteinPerKg: 1.8,
+  fatPerKg: 1.0,
+});
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function saveStore(store) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function genId() {
+  return 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function CalculateurMetabolisme() {
+  // --- Profile store ---
+  const [store, setStore] = useState(() => {
+    const loaded = loadStore();
+    if (loaded && Array.isArray(loaded.profiles) && loaded.profiles.length > 0) {
+      const validActive = loaded.profiles.find(p => p.id === loaded.activeId);
+      return { profiles: loaded.profiles, activeId: validActive ? loaded.activeId : loaded.profiles[0].id };
+    }
+    const p = { id: genId(), name: 'Profil 1', data: blankData() };
+    return { profiles: [p], activeId: p.id };
+  });
+  const activeProfile = store.profiles.find(p => p.id === store.activeId) ?? store.profiles[0];
+  const initData = activeProfile.data;
+  const [justSaved, setJustSaved] = useState(false);
+
+  const [sex, setSex] = useState(initData.sex);
+  const [formula, setFormula] = useState(initData.formula);
+  const [age, setAge] = useState(initData.age);
+  const [height, setHeight] = useState(initData.height);
+  const [weight, setWeight] = useState(initData.weight);
+  const [bodyFat, setBodyFat] = useState(initData.bodyFat);
+
+  const [daily, setDaily] = useState(initData.daily);
+  const [sports, setSports] = useState(initData.sports);
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeCategory, setActiveCategory] = useState('Tous');
+
+  const [goal, setGoal] = useState(initData.goal);
+  const [proteinPerKg, setProteinPerKg] = useState(initData.proteinPerKg);
+  const [fatPerKg, setFatPerKg] = useState(() => {
+    const v = initData.fatPerKg;
+    // valeur valide en g/kg : <= 5. Sinon ancien format ou corrompu → default
+    return (typeof v === 'number' && v > 0 && v <= 5) ? v : 1.0;
+  });
+
+  const handleGoalChange = (newGoal) => {
+    setGoal(newGoal);
+    setProteinPerKg(defaultProtein(newGoal));
+    setFatPerKg(defaultFat(newGoal));
+  };
+
+  // --- Profile management ---
+  const hydrateForm = (data) => {
+    setSex(data.sex);
+    setFormula(data.formula);
+    setAge(data.age);
+    setHeight(data.height);
+    setWeight(data.weight);
+    setBodyFat(data.bodyFat);
+    setDaily(data.daily);
+    setSports(data.sports);
+    setGoal(data.goal);
+    setProteinPerKg(data.proteinPerKg);
+    setFatPerKg((typeof data.fatPerKg === 'number' && data.fatPerKg > 0 && data.fatPerKg <= 5) ? data.fatPerKg : 1.0);
+  };
+
+  const switchProfile = (id) => {
+    const p = store.profiles.find(x => x.id === id);
+    if (!p) return;
+    const newStore = { ...store, activeId: id };
+    setStore(newStore);
+    hydrateForm(p.data);
+    saveStore(newStore);
+  };
+
+  const saveCurrent = () => {
+    const data = { sex, formula, age, height, weight, bodyFat, daily, sports, goal, proteinPerKg, fatPerKg };
+    const newProfiles = store.profiles.map(p => p.id === store.activeId ? { ...p, data } : p);
+    const newStore = { profiles: newProfiles, activeId: store.activeId };
+    setStore(newStore);
+    saveStore(newStore);
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 2000);
+  };
+
+  const createProfile = () => {
+    const name = (prompt('Nom du nouveau profil :', `Profil ${store.profiles.length + 1}`) || '').trim();
+    if (!name) return;
+    const p = { id: genId(), name, data: blankData() };
+    const newStore = { profiles: [...store.profiles, p], activeId: p.id };
+    setStore(newStore);
+    hydrateForm(p.data);
+    saveStore(newStore);
+  };
+
+  const renameProfile = () => {
+    const newName = (prompt('Renommer le profil :', activeProfile.name) || '').trim();
+    if (!newName) return;
+    const newProfiles = store.profiles.map(p => p.id === store.activeId ? { ...p, name: newName } : p);
+    const newStore = { profiles: newProfiles, activeId: store.activeId };
+    setStore(newStore);
+    saveStore(newStore);
+  };
+
+  const deleteProfile = () => {
+    if (store.profiles.length === 1) {
+      if (!confirm(`Supprimer "${activeProfile.name}" ? Un profil vide sera créé à la place.`)) return;
+      const p = { id: genId(), name: 'Profil 1', data: blankData() };
+      const newStore = { profiles: [p], activeId: p.id };
+      setStore(newStore);
+      hydrateForm(p.data);
+      saveStore(newStore);
+      return;
+    }
+    if (!confirm(`Supprimer le profil "${activeProfile.name}" ?`)) return;
+    const newProfiles = store.profiles.filter(p => p.id !== store.activeId);
+    const newActive = newProfiles[0];
+    const newStore = { profiles: newProfiles, activeId: newActive.id };
+    setStore(newStore);
+    hydrateForm(newActive.data);
+    saveStore(newStore);
+  };
+
+  const bmr = useMemo(() => {
+    if (formula === 'mifflin') {
+      const a = parseFloat(age), h = parseFloat(height), w = parseFloat(weight);
+      if (!a || !h || !w) return null;
+      const base = 10 * w + 6.25 * h - 5 * a;
+      return sex === 'homme' ? base + 5 : base - 161;
+    } else {
+      const w = parseFloat(weight), bf = parseFloat(bodyFat);
+      if (!w || !bf) return null;
+      const lbm = w * (1 - bf / 100);
+      return 370 + 21.6 * lbm;
+    }
+  }, [sex, formula, age, height, weight, bodyFat]);
+
+  const leanMass = useMemo(() => {
+    const w = parseFloat(weight), bf = parseFloat(bodyFat);
+    if (!w || !bf) return null;
+    return w * (1 - bf / 100);
+  }, [weight, bodyFat]);
+
+  const sportMetHoursPerDay = useMemo(() => sports.reduce((sum, s) => {
+    const met = s.requiresPace ? computeRunMET(s.pace) : s.met;
+    return sum + (s.hoursPerWeek * met) / 7;
+  }, 0), [sports]);
+
+  const sportHoursPerDay = useMemo(() => sports.reduce((sum, s) => sum + s.hoursPerWeek / 7, 0), [sports]);
+
+  const dailyHours = useMemo(() => daily.reduce((sum, d) => sum + (parseFloat(d.hours) || 0), 0), [daily]);
+  const dailyMetHours = useMemo(() => daily.reduce((sum, d) => sum + (parseFloat(d.hours) || 0) * (parseFloat(d.met) || 0), 0), [daily]);
+
+  const totalHours = dailyHours + sportHoursPerDay;
+  const totalMetHours = dailyMetHours + sportMetHoursPerDay;
+  const nap = totalHours > 0 ? totalMetHours / 24 : 0;
+  const tdee = bmr ? bmr * nap : null;
+  const hoursDelta = 24 - totalHours;
+
+  const currentGoal = GOALS.find(g => g.id === goal);
+  const targetCalories = tdee ? Math.round(tdee * (1 + currentGoal.delta)) : null;
+
+  const weightNum = parseFloat(weight) || 0;
+  const proteinG = weightNum > 0 ? Math.round(weightNum * proteinPerKg) : 0;
+  const proteinKcal = proteinG * 4;
+  const fatG = weightNum > 0 ? Math.round(weightNum * fatPerKg) : 0;
+  const fatKcal = fatG * 9;
+  const carbsKcal = targetCalories ? Math.max(0, targetCalories - proteinKcal - fatKcal) : 0;
+  const carbsG = Math.round(carbsKcal / 4);
+  const carbsPercent = targetCalories ? Math.round(carbsKcal / targetCalories * 100) : 0;
+  const fatPercent = targetCalories ? Math.round(fatKcal / targetCalories * 100) : 0;
+  const proteinPercent = targetCalories ? Math.round(proteinKcal / targetCalories * 100) : 0;
+  const proteinPerLBM = leanMass ? (proteinG / leanMass).toFixed(2) : null;
+  const carbsPerKg = weightNum > 0 ? (carbsG / weightNum) : 0;
+
+  const filteredActivities = useMemo(() => ACTIVITIES.filter(a => {
+    if (activeCategory !== 'Tous' && a.category !== activeCategory) return false;
+    if (searchTerm && !a.name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+    return true;
+  }), [searchTerm, activeCategory]);
+
+  const addSport = (activity) => {
+    setSports([...sports, { uid: Date.now() + Math.random(), ...activity, hoursPerWeek: 1, pace: activity.defaultPace || null }]);
+    setPickerOpen(false);
+    setSearchTerm('');
+  };
+  const updateSport = (uid, field, value) => setSports(sports.map(s => s.uid === uid ? { ...s, [field]: value } : s));
+  const removeSport = (uid) => setSports(sports.filter(s => s.uid !== uid));
+  const updateDaily = (id, field, value) => setDaily(daily.map(d => d.id === id ? { ...d, [field]: value } : d));
+
+  const autoBalance = () => {
+    const nonLeisureHours = daily.filter(d => d.id !== 'leisure').reduce((s, d) => s + (parseFloat(d.hours) || 0), 0);
+    const newLeisure = Math.max(0, 24 - nonLeisureHours - sportHoursPerDay);
+    setDaily(daily.map(d => d.id === 'leisure' ? { ...d, hours: newLeisure.toFixed(2) } : d));
+  };
+
+  const formulaInfo = formula === 'mifflin'
+    ? { title: 'Mifflin-St Jeor (1990)', desc: 'Référence clinique recommandée par l\'Academy of Nutrition and Dietetics. Précise à ±10 % chez 82 % des adultes non obèses. Idéale si tu n\'as pas de mesure fiable de ta masse maigre, ou si tu n\'es pas un sportif lean/musclé.', good: 'Adulte sain, sportif amateur, perte ou prise de poids modérée.' }
+    : { title: 'Katch-McArdle (1996) — masse maigre', desc: 'Basée uniquement sur la masse maigre (370 + 21,6 × LBM). Plus précise que Mifflin chez les sportifs très lean ou très musclés, à condition d\'avoir une mesure fiable du % de masse grasse (DEXA, BIA multifréquence pro).', good: 'Sportif régulier, % graisse <15 % (homme) / <22 % (femme), masse maigre mesurée précisément.' };
+
+  const proteinReco = goal.startsWith('cut')
+    ? 'En sèche : 2,3–3,1 g/kg de poids corporel pour préserver la masse maigre (ISSN Position Stand 2017, Jäger et al. ; Helms et al. 2014).'
+    : goal === 'lean-bulk'
+      ? 'En prise de muscle : 1,6–2,2 g/kg de poids corporel (ISSN 2017). Au-delà de 2,2, pas de bénéfice supplémentaire documenté.'
+      : 'Entretien / recomp : 1,6–2,4 g/kg de poids corporel (ISSN 2017, Morton et al. méta-analyse 2018). La RDA 0,8 g/kg = seuil de carence, pas un objectif sportif.';
+
+  const fatReco = goal.startsWith('cut')
+    ? 'En sèche : 0,8–1,0 g/kg de poids corporel. Plancher 0,8 g/kg à respecter pour la santé hormonale (testostérone, cycle menstruel) — ISSN.'
+    : 'Entretien / prise : 0,8–1,5 g/kg de poids corporel (ISSN). Sources : huile d\'olive, poissons gras, œufs, oléagineux, avocat.';
+
+  const carbsReco = goal.startsWith('cut')
+    ? 'En sèche : reste calorique. Repère 3–5 g/kg pour pratique force, 4–6 g/kg si endurance — ajuster selon énergie aux séances (ISSN).'
+    : goal === 'lean-bulk'
+      ? 'En prise : reste calorique. 4–7 g/kg/j typique pour soutenir performance et récupération (ISSN).'
+      : 'Entretien : reste calorique. 3–5 g/kg/j force, 5–7 g/kg/j endurance amateur, 6–10 g/kg/j endurance intensive (ISSN).';
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100" style={{ fontFamily: "'Manrope', system-ui, sans-serif" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+        .display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .grid-bg { background-image: linear-gradient(rgba(255,107,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,0,0.04) 1px, transparent 1px); background-size: 32px 32px; }
+        .glow-orange { box-shadow: 0 0 40px rgba(255,107,0,0.15); }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; background: #27272a; outline: none; border-radius: 0; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; background: #ff6b00; cursor: pointer; border: 2px solid #ff6b00; box-shadow: 0 0 10px rgba(255,107,0,0.5); }
+        input[type=range]::-moz-range-thumb { width: 18px; height: 18px; background: #ff6b00; cursor: pointer; border: 2px solid #ff6b00; box-shadow: 0 0 10px rgba(255,107,0,0.5); }
+      `}</style>
+
+      <div className="grid-bg border-b border-zinc-800">
+        <div className="max-w-6xl mx-auto px-6 py-12">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-1 h-8 bg-orange-500"></div>
+            <span className="mono text-xs uppercase tracking-widest text-orange-500">Métabolisme · Calcul rigoureux</span>
+          </div>
+          <h1 className="display text-6xl md:text-8xl text-zinc-50 leading-none mb-4"><span className="text-orange-500">KCal</span>cultor</h1>
+          <p className="text-zinc-400 text-lg max-w-2xl">Calcule ton métabolisme de base, ta dépense énergétique journalière, ton objectif calorique et tes macros — selon les recommandations FAO/OMS et ISSN.</p>
+        </div>
+      </div>
+
+      {/* === PROFILE BAR === */}
+      <div className="border-b border-zinc-800 bg-zinc-900/40">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center gap-2 flex-wrap">
+          <span className="mono text-xs uppercase tracking-widest text-zinc-500 mr-2">Profil</span>
+          <select
+            value={store.activeId}
+            onChange={(e) => switchProfile(e.target.value)}
+            className="bg-zinc-950 border border-zinc-800 px-3 py-1.5 mono text-sm text-zinc-100 focus:border-orange-500 focus:outline-none"
+          >
+            {store.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <button onClick={renameProfile} className="mono text-xs uppercase tracking-wider px-3 py-1.5 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
+            Renommer
+          </button>
+          <button onClick={deleteProfile} className="mono text-xs uppercase tracking-wider px-3 py-1.5 bg-zinc-800 text-zinc-300 hover:bg-red-500 hover:text-zinc-950 transition">
+            Supprimer
+          </button>
+          <button onClick={createProfile} className="mono text-xs uppercase tracking-wider px-3 py-1.5 bg-orange-500 text-zinc-950 hover:bg-orange-400 transition flex items-center gap-1">
+            <Plus size={12} /> Nouveau profil
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-6 py-12 space-y-12">
+
+        {/* === SECTION 1: BMR === */}
+        <section>
+          <div className="flex items-center gap-3 mb-6">
+            <Flame className="text-orange-500" size={20} />
+            <h2 className="display text-3xl">01 · Métabolisme de base</h2>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-sm p-6 md:p-8 space-y-6">
+            <div>
+              <label className="mono text-xs uppercase tracking-wider text-zinc-500 mb-2 block">Sexe biologique</label>
+              <div className="flex gap-2">
+                {['homme', 'femme'].map(s => (
+                  <button key={s} onClick={() => setSex(s)} className={`px-4 py-2 mono text-xs uppercase tracking-wider transition ${sex === s ? 'bg-orange-500 text-zinc-950' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}>{s}</button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="mono text-xs uppercase tracking-wider text-zinc-500 mb-2 block">Formule</label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <button onClick={() => setFormula('mifflin')} className={`p-4 text-left border transition ${formula === 'mifflin' ? 'border-orange-500 bg-orange-500/5' : 'border-zinc-800 bg-zinc-900 hover:border-zinc-600'}`}>
+                  <div className="display text-xl text-zinc-50">Mifflin-St Jeor</div>
+                  <div className="mono text-xs text-zinc-500 mt-1">Standard / population générale</div>
+                </button>
+                <button onClick={() => setFormula('katch')} className={`p-4 text-left border transition ${formula === 'katch' ? 'border-orange-500 bg-orange-500/5' : 'border-zinc-800 bg-zinc-900 hover:border-zinc-600'}`}>
+                  <div className="display text-xl text-zinc-50">Katch-McArdle · masse maigre</div>
+                  <div className="mono text-xs text-zinc-500 mt-1">Sportifs lean / muscle mesuré</div>
+                </button>
+              </div>
+            </div>
+            <div className="bg-zinc-950 border-l-2 border-orange-500 p-4 flex gap-3">
+              <Info size={18} className="text-orange-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <div className="display text-lg text-zinc-50">{formulaInfo.title}</div>
+                <p className="text-zinc-400 text-sm mt-1">{formulaInfo.desc}</p>
+                <p className="text-zinc-500 text-xs mt-2"><span className="mono uppercase tracking-wider text-emerald-400">Bon choix si</span> · {formulaInfo.good}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <NumberInput label="Poids (kg)" value={weight} onChange={setWeight} placeholder="75" />
+              {formula === 'mifflin' && (<><NumberInput label="Taille (cm)" value={height} onChange={setHeight} placeholder="178" /><NumberInput label="Âge (ans)" value={age} onChange={setAge} placeholder="30" /></>)}
+              {formula === 'katch' && <NumberInput label="% masse grasse" value={bodyFat} onChange={setBodyFat} placeholder="15" step="0.1" />}
+            </div>
+            {leanMass && formula === 'katch' && <div className="mono text-xs text-zinc-500">Masse maigre · <span className="text-orange-500">{leanMass.toFixed(1)} kg</span></div>}
+            {bmr && (
+              <div className="border-t border-zinc-800 pt-6">
+                <div className="mono text-xs uppercase tracking-widest text-zinc-500 mb-2">Métabolisme de base</div>
+                <div className="flex items-baseline gap-3"><div className="display text-7xl text-orange-500">{Math.round(bmr)}</div><div className="mono text-zinc-500">kcal / jour</div></div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* === SECTION 2: SPORT === */}
+        <section>
+          <div className="flex items-center gap-3 mb-6">
+            <Activity className="text-orange-500" size={20} />
+            <h2 className="display text-3xl">02 · Activités sportives <span className="text-zinc-500 text-xl">/ semaine</span></h2>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-sm p-6 md:p-8 space-y-6">
+            {!pickerOpen && (
+              <button onClick={() => setPickerOpen(true)} className="w-full p-4 border border-dashed border-zinc-700 hover:border-orange-500 hover:bg-orange-500/5 transition flex items-center justify-center gap-2 text-zinc-400 hover:text-orange-500">
+                <Plus size={18} /><span className="mono uppercase tracking-wider text-sm">Ajouter une activité</span>
+              </button>
+            )}
+            {pickerOpen && (
+              <div className="border border-zinc-700 bg-zinc-950 p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="display text-xl">Choisir une activité</div>
+                  <button onClick={() => { setPickerOpen(false); setSearchTerm(''); }} className="text-zinc-500 hover:text-zinc-100"><X size={18} /></button>
+                </div>
+                <div className="relative">
+                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Rechercher..." className="w-full bg-zinc-900 border border-zinc-800 pl-10 pr-3 py-2 text-sm text-zinc-100 focus:border-orange-500 focus:outline-none" />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {CATEGORIES.map(c => <button key={c} onClick={() => setActiveCategory(c)} className={`px-3 py-1 mono text-xs uppercase tracking-wider transition ${activeCategory === c ? 'bg-orange-500 text-zinc-950' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}>{c}</button>)}
+                </div>
+                <div className="max-h-72 overflow-y-auto border-t border-zinc-800">
+                  {filteredActivities.length === 0 && <div className="p-4 text-center text-zinc-500 text-sm">Aucune activité trouvée</div>}
+                  {filteredActivities.map(a => (
+                    <button key={a.id} onClick={() => addSport(a)} className="w-full text-left p-3 border-b border-zinc-800 hover:bg-orange-500/5 transition flex items-center justify-between">
+                      <div><div className="text-zinc-100 text-sm">{a.name}</div><div className="mono text-xs text-zinc-500 mt-0.5">{a.category}</div></div>
+                      <div className="mono text-xs text-orange-500">{a.requiresPace ? 'allure variable' : `${a.met} MET`}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {sports.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-zinc-800">
+                      <th className="text-left py-2 mono text-xs uppercase tracking-wider text-zinc-500">Activité</th>
+                      <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-28">h / sem</th>
+                      <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-28">Allure</th>
+                      <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-20">MET</th>
+                      <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-24">MET·h/j</th>
+                      <th className="w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sports.map(s => {
+                      const met = s.requiresPace ? computeRunMET(s.pace) : s.met;
+                      const metHpd = (s.hoursPerWeek * met) / 7;
+                      return (
+                        <tr key={s.uid} className="border-b border-zinc-800/50">
+                          <td className="py-2 text-sm"><div className="text-zinc-100">{s.name}</div><div className="mono text-xs text-zinc-500">{s.category}</div></td>
+                          <td className="py-2"><input type="number" step="0.25" value={s.hoursPerWeek} onChange={(e) => updateSport(s.uid, 'hoursPerWeek', parseFloat(e.target.value) || 0)} className="w-20 bg-zinc-950 border border-zinc-800 px-2 py-1 mono text-sm text-right text-zinc-100 focus:border-orange-500 focus:outline-none" /></td>
+                          <td className="py-2 text-right">
+                            {s.requiresPace ? (
+                              <div className="flex items-center justify-end gap-1">
+                                <input type="number" step="0.1" value={s.pace} onChange={(e) => updateSport(s.uid, 'pace', parseFloat(e.target.value) || 0)} className="w-16 bg-zinc-950 border border-zinc-800 px-2 py-1 mono text-sm text-right text-zinc-100 focus:border-orange-500 focus:outline-none" />
+                                <span className="mono text-xs text-zinc-500">/km</span>
+                              </div>
+                            ) : <span className="text-zinc-700">—</span>}
+                          </td>
+                          <td className="py-2 mono text-sm text-right text-orange-500">{met.toFixed(1)}</td>
+                          <td className="py-2 mono text-sm text-right text-zinc-300">{metHpd.toFixed(2)}</td>
+                          <td className="py-2 text-right"><button onClick={() => removeSport(s.uid)} className="text-zinc-600 hover:text-red-500 transition"><Trash2 size={14} /></button></td>
+                        </tr>
+                      );
+                    })}
+                    <tr>
+                      <td className="pt-3 mono text-xs uppercase tracking-wider text-zinc-500">Total moyenné</td>
+                      <td className="pt-3 mono text-sm text-right text-zinc-300">{(sportHoursPerDay * 7).toFixed(2)}</td>
+                      <td colSpan="2"></td>
+                      <td className="pt-3 mono text-sm text-right text-orange-500 font-bold">{sportMetHoursPerDay.toFixed(2)}</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* === SECTION 3: REST OF DAY === */}
+        <section>
+          <div className="flex items-center gap-3 mb-6">
+            <TrendingUp className="text-orange-500" size={20} />
+            <h2 className="display text-3xl">03 · Reste de la journée</h2>
+          </div>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-sm p-6 md:p-8 space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-zinc-400 text-sm">Décomposition d'une journée moyenne hors sport. Ajuste les heures et MET selon ta réalité.</p>
+              <button onClick={autoBalance} className="mono text-xs uppercase tracking-wider px-3 py-1.5 bg-zinc-800 hover:bg-orange-500 hover:text-zinc-950 transition">Équilibrer à 24h</button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-zinc-800">
+                    <th className="text-left py-2 mono text-xs uppercase tracking-wider text-zinc-500">Activité</th>
+                    <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-28">Heures</th>
+                    <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-24">MET</th>
+                    <th className="text-right py-2 mono text-xs uppercase tracking-wider text-zinc-500 w-24">MET·h</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {daily.map(d => (
+                    <tr key={d.id} className="border-b border-zinc-800/50">
+                      <td className="py-2 text-sm text-zinc-100">{d.name}</td>
+                      <td className="py-2"><input type="number" step="0.25" value={d.hours} onChange={(e) => updateDaily(d.id, 'hours', parseFloat(e.target.value) || 0)} className="w-20 bg-zinc-950 border border-zinc-800 px-2 py-1 mono text-sm text-right text-zinc-100 focus:border-orange-500 focus:outline-none" /></td>
+                      <td className="py-2"><input type="number" step="0.1" value={d.met} onChange={(e) => updateDaily(d.id, 'met', parseFloat(e.target.value) || 0)} className="w-20 bg-zinc-950 border border-zinc-800 px-2 py-1 mono text-sm text-right text-zinc-100 focus:border-orange-500 focus:outline-none" /></td>
+                      <td className="py-2 mono text-sm text-right text-zinc-300">{((d.hours || 0) * (d.met || 0)).toFixed(2)}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td className="pt-3 mono text-xs uppercase tracking-wider text-zinc-500">Sous-total reste de journée</td>
+                    <td className="pt-3 mono text-sm text-right text-zinc-300">{dailyHours.toFixed(2)}</td>
+                    <td></td>
+                    <td className="pt-3 mono text-sm text-right text-zinc-300">{dailyMetHours.toFixed(2)}</td>
+                  </tr>
+                  <tr>
+                    <td className="pt-1 mono text-xs uppercase tracking-wider text-zinc-500">+ Sport (lissé)</td>
+                    <td className="pt-1 mono text-sm text-right text-zinc-300">{sportHoursPerDay.toFixed(2)}</td>
+                    <td></td>
+                    <td className="pt-1 mono text-sm text-right text-zinc-300">{sportMetHoursPerDay.toFixed(2)}</td>
+                  </tr>
+                  <tr className="border-t border-zinc-800">
+                    <td className="pt-3 mono text-xs uppercase tracking-wider text-orange-500">Total journée</td>
+                    <td className={`pt-3 mono text-sm text-right font-bold ${Math.abs(hoursDelta) < 0.05 ? 'text-emerald-400' : 'text-red-400'}`}>{totalHours.toFixed(2)} h</td>
+                    <td></td>
+                    <td className="pt-3 mono text-sm text-right text-orange-500 font-bold">{totalMetHours.toFixed(2)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {Math.abs(hoursDelta) >= 0.05 && (
+              <div className="flex items-start gap-2 text-sm bg-red-500/5 border-l-2 border-red-500 p-3">
+                <AlertCircle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div className="text-red-300">Total ≠ 24h ({hoursDelta > 0 ? `manque ${hoursDelta.toFixed(2)}h` : `excède de ${Math.abs(hoursDelta).toFixed(2)}h`}). Ajuste les heures ou clique sur "Équilibrer à 24h".</div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* === SECTION 4: MAINTENANCE === */}
+        <section>
+          <div className="flex items-center gap-3 mb-6">
+            <Zap className="text-orange-500" size={20} />
+            <h2 className="display text-3xl">04 · Maintenance</h2>
+          </div>
+          <div className="bg-gradient-to-br from-orange-500/10 via-zinc-900 to-zinc-900 border border-orange-500/40 rounded-sm p-6 md:p-10 glow-orange">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div>
+                <div className="mono text-xs uppercase tracking-widest text-zinc-500 mb-2">Coefficient NAP</div>
+                <div className="display text-7xl text-zinc-100">{nap.toFixed(2)}</div>
+                <div className="mono text-xs text-zinc-500 mt-2">multiplicateur d'activité</div>
+                {nap > 0 && <div className="mt-3 mono text-xs"><span className="text-zinc-500">≈ </span><span className="text-orange-500">{nap < 1.45 ? 'sédentaire' : nap < 1.6 ? 'peu actif' : nap < 1.75 ? 'modérément actif' : nap < 1.95 ? 'actif' : 'très actif'}</span></div>}
+              </div>
+              <div>
+                <div className="mono text-xs uppercase tracking-widest text-zinc-500 mb-2">Métabolisme de base</div>
+                <div className="display text-7xl text-zinc-100">{bmr ? Math.round(bmr) : '—'}</div>
+                <div className="mono text-xs text-zinc-500 mt-2">kcal · au repos</div>
+              </div>
+              <div className="md:border-l md:border-orange-500/30 md:pl-8">
+                <div className="mono text-xs uppercase tracking-widest text-orange-500 mb-2">Maintenance (DEJ)</div>
+                <div className="display text-7xl text-orange-500">{tdee ? Math.round(tdee) : '—'}</div>
+                <div className="mono text-xs text-zinc-500 mt-2">kcal · dépense totale</div>
+              </div>
+            </div>
+            {tdee && (
+              <div className="mt-8 pt-6 border-t border-zinc-800 flex items-start gap-2 text-xs">
+                <Info size={14} className="text-zinc-500 flex-shrink-0 mt-0.5" />
+                <p className="text-zinc-500">Erreur typique vs eau doublement marquée : ±10–15 % (soit ±{Math.round(tdee * 0.12)} kcal). Valide empiriquement : 2–3 semaines à apport pesé, suis ton poids, ajuste de ±100 kcal selon la tendance.</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* === SECTION 5: GOAL & MACROS === */}
+        <section>
+          <div className="flex items-center gap-3 mb-6">
+            <Target className="text-orange-500" size={20} />
+            <h2 className="display text-3xl">05 · Objectif <span className="text-zinc-500 text-xl">& macros</span></h2>
+          </div>
+
+          <div className="bg-zinc-900 border border-zinc-800 rounded-sm p-6 md:p-8 space-y-8">
+            <div>
+              <label className="mono text-xs uppercase tracking-wider text-zinc-500 mb-3 block">Objectif</label>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {GOALS.map(g => {
+                  const active = goal === g.id;
+                  const colorMap = {
+                    red: active ? 'border-red-500 bg-red-500/10 text-red-400' : 'border-zinc-800 hover:border-zinc-600 text-zinc-300',
+                    orange: active ? 'border-orange-500 bg-orange-500/10 text-orange-400' : 'border-zinc-800 hover:border-zinc-600 text-zinc-300',
+                    zinc: active ? 'border-zinc-400 bg-zinc-400/10 text-zinc-200' : 'border-zinc-800 hover:border-zinc-600 text-zinc-300',
+                    emerald: active ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400' : 'border-zinc-800 hover:border-zinc-600 text-zinc-300',
+                  };
+                  return (
+                    <button key={g.id} onClick={() => handleGoalChange(g.id)} className={`p-3 border text-left transition ${colorMap[g.color]}`}>
+                      <div className="display text-lg leading-tight">{g.label}</div>
+                      <div className="mono text-xs mt-0.5 opacity-70">{g.delta > 0 ? '+' : ''}{(g.delta * 100).toFixed(0)}%</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {targetCalories && (
+              <div className="border-t border-zinc-800 pt-6">
+                <div className="mono text-xs uppercase tracking-widest text-zinc-500 mb-2">Calories cibles · par jour</div>
+                <div className="flex items-baseline gap-3">
+                  <div className="display text-7xl" style={{ color: currentGoal.color === 'red' ? '#ef4444' : currentGoal.color === 'emerald' ? '#10b981' : currentGoal.color === 'orange' ? '#ff6b00' : '#fafafa' }}>{targetCalories}</div>
+                  <div className="mono text-zinc-500">kcal</div>
+                </div>
+                {currentGoal.delta !== 0 && (
+                  <div className="mono text-xs text-zinc-500 mt-2">{currentGoal.delta < 0 ? 'déficit' : 'surplus'} de {Math.abs(Math.round(tdee - targetCalories))} kcal/jour vs maintenance</div>
+                )}
+              </div>
+            )}
+
+            {targetCalories && weightNum > 0 && (
+              <div className="border-t border-zinc-800 pt-6 space-y-6">
+                <div className="display text-2xl text-zinc-50">Composition macronutriments</div>
+
+                <MacroBlock color="#ff6b00" label="Protéines" sliderMin={1.4} sliderMax={3.2} sliderStep={0.1} sliderValue={proteinPerKg} onChange={setProteinPerKg} sliderLabel={`${proteinPerKg.toFixed(1)} g / kg de PC`} grams={proteinG} kcal={proteinKcal} percent={proteinPercent} reco={proteinReco} extra={proteinPerLBM ? `≈ ${proteinPerLBM} g/kg de masse maigre` : null} />
+
+                <MacroBlock color="#fbbf24" label="Lipides" sliderMin={0.6} sliderMax={1.8} sliderStep={0.05} sliderValue={fatPerKg} onChange={setFatPerKg} sliderLabel={`${fatPerKg.toFixed(2)} g / kg de PC`} grams={fatG} kcal={fatKcal} percent={fatPercent} reco={fatReco} />
+
+                <MacroBlock color="#10b981" label="Glucides" sliderLabel={`${carbsPerKg.toFixed(2)} g / kg de PC · calculé sur le reste`} grams={carbsG} kcal={carbsKcal} percent={carbsPercent} reco={carbsReco} readOnly />
+
+                <div className="space-y-2">
+                  <div className="mono text-xs uppercase tracking-wider text-zinc-500">Répartition</div>
+                  <div className="flex h-3 overflow-hidden">
+                    <div style={{ width: `${proteinPercent}%`, background: '#ff6b00' }} />
+                    <div style={{ width: `${fatPercent}%`, background: '#fbbf24' }} />
+                    <div style={{ width: `${carbsPercent}%`, background: '#10b981' }} />
+                  </div>
+                  <div className="flex justify-between mono text-xs">
+                    <span className="text-orange-500">Prot {proteinPercent}%</span>
+                    <span className="text-yellow-400">Lip {fatPercent}%</span>
+                    <span className="text-emerald-400">Glu {carbsPercent}%</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {!bmr && (
+              <div className="border-t border-zinc-800 pt-6 text-zinc-500 text-sm flex items-start gap-2">
+                <Info size={14} className="flex-shrink-0 mt-0.5" />Renseigne ton métabolisme de base (section 01) pour débloquer le calcul des macros.
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* === SAVE BAR === */}
+        <div className="pt-8 border-t border-zinc-800 flex flex-col items-center gap-3">
+          <button onClick={saveCurrent} className="mono text-sm uppercase tracking-wider px-8 py-4 bg-orange-500 text-zinc-950 hover:bg-orange-400 transition flex items-center gap-2">
+            <Save size={16} />
+            Sauvegarder · {activeProfile.name}
+          </button>
+          <div className={`mono text-xs transition ${justSaved ? 'text-emerald-400 opacity-100' : 'text-zinc-700 opacity-60'}`}>
+            {justSaved ? '✓ Profil enregistré dans le navigateur' : 'Les profils sont stockés localement dans ton navigateur'}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+function NumberInput({ label, value, onChange, placeholder, step = '1' }) {
+  return (
+    <div>
+      <label className="mono text-xs uppercase tracking-wider text-zinc-500 mb-2 block">{label}</label>
+      <input type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full bg-zinc-950 border border-zinc-800 px-3 py-2.5 mono text-zinc-100 focus:border-orange-500 focus:outline-none transition placeholder-zinc-700" />
+    </div>
+  );
+}
+
+function MacroBlock({ color, label, sliderMin, sliderMax, sliderStep, sliderValue, onChange, sliderLabel, grams, kcal, percent, reco, extra, readOnly }) {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-baseline justify-between gap-4 flex-wrap">
+        <div>
+          <div className="mono text-xs uppercase tracking-wider" style={{ color }}>{label}</div>
+          <div className="mono text-xs text-zinc-600 mt-0.5">{sliderLabel}</div>
+        </div>
+        <div className="flex items-baseline gap-4">
+          <div><div className="display text-3xl" style={{ color }}>{grams}</div><div className="mono text-[10px] text-zinc-500">grammes</div></div>
+          <div><div className="display text-3xl text-zinc-400">{kcal}</div><div className="mono text-[10px] text-zinc-500">kcal</div></div>
+          <div><div className="display text-3xl text-zinc-400">{percent}%</div><div className="mono text-[10px] text-zinc-500">total</div></div>
+        </div>
+      </div>
+      {!readOnly && (
+        <>
+          <input type="range" min={sliderMin} max={sliderMax} step={sliderStep} value={sliderValue} onChange={(e) => onChange(parseFloat(e.target.value))} className="w-full" />
+          <div className="flex justify-between mono text-[10px] text-zinc-600"><span>{sliderMin}</span><span>{sliderMax}</span></div>
+        </>
+      )}
+      <div className="bg-zinc-950 border-l-2 p-3 text-xs text-zinc-400" style={{ borderColor: color }}>
+        {reco}
+        {extra && <div className="text-zinc-500 mt-1">{extra}</div>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<CalculateurMetabolisme />);
+</script>
+</body>
+</html>

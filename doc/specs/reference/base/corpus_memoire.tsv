@@ -1,0 +1,179 @@
+# ATTENTION : libellés ÉCRITS DE MÉMOIRE dans le style de la table Ciqual. NON VÉRIFIÉS, sans code ni valeurs.
+# Usage unique : pièges pour éprouver le classement. Ne jamais embarquer dans l'appli.
+# groupe<TAB>sous_groupe<TAB>libellé
+02		Tomate, crue
+02		Tomate cerise, crue
+02		Tomate verte, crue
+02		Tomate, bouillie/cuite à l'eau
+02		Tomate, rôtie/cuite au four
+02		Tomate, pelée, appertisée, égouttée
+02		Tomate, pulpe, appertisée
+02		Tomate, séchée
+02		Tomate, séchée, à l'huile
+02		Tomate, coulis, appertisé
+02		Tomate, concentré, appertisé
+02		Tomate, purée, appertisée
+01		Tomate farcie
+01		Tomate à la provençale
+01		Soupe à la tomate, préemballée à réchauffer
+01		Salade de tomates et mozzarella
+01		Tarte à la tomate
+10		Sauce tomate, préemballée
+10		Sauce tomate aux oignons, préemballée
+10		Sauce tomate à la viande ou Sauce bolognaise, préemballée
+10		Ketchup, préemballé
+06		Jus de tomate, pur jus
+11		Purée de tomate et riz pour bébé, dès 6 mois
+03		Riz blanc, cru
+03		Riz blanc étuvé, cru
+03		Riz blanc étuvé, cuit, sans sel ajouté
+03		Riz complet, cru
+03		Riz complet, cuit, sans sel ajouté
+03		Riz basmati, cru
+03		Riz basmati, cuit, sans sel ajouté
+03		Riz thaï, cuit, sans sel ajouté
+03		Riz rouge, cru
+03		Riz sauvage, cuit, sans sel ajouté
+03		Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cru
+03		Riz, mélange d'espèces (blanc, complet, rouge, sauvage, etc.), cuit, sans sel ajouté
+03		Galette de riz soufflé complet
+03		Vermicelle de riz, cuite, sans sel ajouté
+03		Farine de riz
+05		Riz au lait, rayon frais
+05		Gâteau de riz, rayon frais
+01		Riz cantonais
+01		Salade de riz
+06		Boisson au riz, nature
+01		Paella
+04		Poulet, filet, sans peau, cru
+04		Poulet, cuisse, viande et peau, rôti/cuit au four
+04		Poulet, cuisse, viande, rôti/cuit au four
+04		Poulet, aile, viande et peau, rôti/cuit au four
+04		Poulet, viande et peau, rôti/cuit au four
+04		Poulet, viande et peau, cru
+04		Poulet fermier, viande et peau, cru
+04		Poulet, manchons marinés, rôtis/cuits au four
+04		Foie, poulet, cuit
+04		Nugget de poulet
+01		Poulet basquaise
+01		Poulet au curry et au lait de coco
+01		Sandwich baguette, poulet, crudités (tomate, salade), mayonnaise
+01		Salade César au poulet
+10		Bouillon de volaille, déshydraté
+04	oeufs	Oeuf, dur
+04	oeufs	Oeuf, à la coque
+04	oeufs	Oeuf, poché
+04	oeufs	Oeuf, au plat, sans matière grasse
+04	oeufs	Oeuf, brouillé, avec matière grasse
+04	oeufs	Oeuf, blanc (blanc d'oeuf), cru
+04	oeufs	Oeuf, blanc (blanc d'oeuf), cuit
+04	oeufs	Oeuf, jaune (jaune d'oeuf), cru
+04	oeufs	Oeuf, jaune (jaune d'oeuf), cuit
+04	oeufs	Oeuf, en poudre
+04	oeufs	Oeuf de caille, cru
+04		Oeufs de lompe, semi-conserve
+04		Oeufs de saumon, semi-conserve
+04	oeufs	Omelette, nature
+01		Sandwich baguette, oeuf, crudités (tomate, salade), mayonnaise
+07		Crème aux oeufs (petit pot de crème vanille), rayon frais
+03		Pâtes sèches, standard, crues
+03		Pâtes sèches, aux oeufs, crues
+03		Pâtes sèches, au blé complet, crues
+03		Pâtes sèches, au blé complet, cuites, sans sel ajouté
+03		Pâtes fraîches, aux oeufs, crues
+03		Pâtes fraîches, aux oeufs, cuites, sans sel ajouté
+01		Pâtes à la bolognaise
+01		Pâtes à la carbonara
+01		Pâtes fraîches, farcies au fromage, cuites
+03		Pâte brisée, crue
+03		Pâte feuilletée, crue
+03		Pâte à pizza, crue
+07		Pâte d'amande
+07		Pâte de fruits
+07		Pâte à tartiner chocolat et noisette
+04		Pâté de campagne
+04		Pâté en croûte
+04		Pâté de lapin
+03		Pain, baguette de tradition française
+03		Pain complet ou intégral (à la farine T150)
+03		Pain de campagne ou bis
+03		Pain de mie, courant
+03		Pain de mie, complet
+03		Pain au lait, préemballé
+03		Pain grillé, domestique
+03		Pain pour hamburger ou hot dog (bun), préemballé
+03		Pain pita
+07		Pain au chocolat, artisanal
+07		Pain d'épices
+07		Pain perdu
+05		Lait entier, pasteurisé
+05		Lait entier, UHT
+05		Lait demi-écrémé, UHT
+05		Lait demi-écrémé, pasteurisé
+05		Lait écrémé, UHT
+05		Lait écrémé, pasteurisé
+05		Lait en poudre, entier
+05		Lait concentré sucré, entier
+05		Lait de chèvre, entier, cru
+05		Lait de brebis, entier
+02		Lait de coco ou Crème de coco
+07		Confiture de lait
+11		Lait 1er âge, prêt à consommer
+06		Café au lait, sans sucre ajouté
+05		Yaourt à la grecque, nature
+05		Yaourt à la grecque, au lait de brebis
+05		Yaourt ou lait fermenté, aux fruits, sucré
+05		Yaourt ou lait fermenté, aromatisé, sucré
+05		Yaourt ou lait fermenté à boire, aux fruits, sucré
+07		Gâteau au yaourt
+10		Sauce au yaourt
+05		Comté
+05		Emmental ou emmenthal
+05		Gruyère
+05		Beaufort
+05		Tomme ou tome de vache
+05		Camembert au lait cru
+04		Saumon, cru, élevage
+04		Saumon, cru, sauvage
+04		Saumon, cuit à la vapeur
+04		Saumon fumé
+04		Saumon, appertisé, égoutté
+01		Saumon à l'oseille
+01		Lasagnes au saumon
+04		Mousse de saumon
+09		Huile de saumon
+02		Pomme, sèche
+02		Pomme Golden, chair et peau, crue
+02		Pomme, chair sans peau, crue
+02		Compote de pomme
+06		Jus de pomme, pur jus
+06		Cidre
+07		Tarte aux pommes
+07		Chausson aux pommes
+07		Crumble aux pommes
+02	tubercules	Pomme de terre, sans peau, crue
+02	tubercules	Pomme de terre, cuite au four
+02	tubercules	Pomme de terre dauphine, surgelée, crue
+02	tubercules	Pomme de terre, frite, surgelée, cuite en friteuse
+02	tubercules	Purée de pommes de terre, avec lait et beurre, sans sel ajouté
+01		Blanquette de veau
+04		Veau, escalope, crue
+04		Veau, escalope, cuite
+04		Veau, noix, grillée/poêlée
+04		Veau, rôti, cuit
+04		Foie, veau, cuit
+01		Paupiette de veau
+10		Fond de veau, déshydraté
+06		Café, moulu
+06		Café, poudre soluble
+06		Café noir, prêt à boire, sans sucre ajouté
+06		Café expresso, prêt à boire, sans sucre ajouté
+04		Jambon cuit, supérieur
+04		Jambon cru
+04		Boeuf, steak haché 5% MG, cru
+04		Boeuf, steak haché 15% MG, cru
+02		Haricot vert, cru
+02		Haricot vert, cuit
+02	legumineuses	Haricot blanc, bouilli/cuit à l'eau
+02		Abricot, dénoyauté, cru
+09		Beurre à 82% MG, demi-sel

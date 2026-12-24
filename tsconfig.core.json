@@ -1,0 +1,7 @@
+{
+  // src/core ne connaît ni le navigateur ni Node : sans leurs types, un appel à `window` ou `fetch` ne compile pas.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["src/core"],
+  "exclude": ["src/core/**/*.test.ts"]
+}

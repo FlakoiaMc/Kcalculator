@@ -1,0 +1,118 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "statut",
+    "message",
+    "nom_entree",
+    "lignes"
+  ],
+  "properties": {
+    "statut": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "aucun_aliment",
+        "illisible"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "description": "Si statut n'est pas ok : une phrase courte pour l'utilisateur. Sinon, chaîne vide."
+    },
+    "nom_entree": {
+      "type": "string",
+      "description": "Nom court du repas en français. Chaîne vide si statut n'est pas ok."
+    },
+    "lignes": {
+      "type": "array",
+      "description": "Une ligne par aliment ou ingrédient, de la plus lourde à la plus légère. Tableau vide si statut n'est pas ok.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ligne",
+          "nom",
+          "termes",
+          "alternatives",
+          "marque",
+          "etat",
+          "quantite",
+          "unite",
+          "grammes",
+          "origine"
+        ],
+        "properties": {
+          "ligne": {
+            "type": "integer",
+            "description": "En correction : numéro de la ligne actuelle gardée ou remplacée. 0 si la ligne est nouvelle, ou hors correction."
+          },
+          "nom": {
+            "type": "string",
+            "description": "Nom générique, comme dans une table de composition : « riz blanc », « blanc de poulet ». Sans marque ni quantité."
+          },
+          "termes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "1 à 3 synonymes ou noms plus larges du même aliment, pour la recherche."
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "0 à 2 autres aliments possibles en cas de doute : « semoule » pour « porridge »."
+          },
+          "marque": {
+            "type": "string",
+            "description": "Marque lisible ou citée, sinon chaîne vide."
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "cru",
+              "cuit",
+              "frit",
+              "sec",
+              "liquide",
+              "inconnu"
+            ]
+          },
+          "quantite": {
+            "type": "number",
+            "description": "Nombre d'unités. Égal à grammes si l'unité est g."
+          },
+          "unite": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml",
+              "piece",
+              "tranche",
+              "cuillere_a_soupe",
+              "cuillere_a_cafe",
+              "verre",
+              "bol",
+              "poignee"
+            ]
+          },
+          "grammes": {
+            "type": "number",
+            "description": "Poids total de la ligne, partie comestible, dans l'état servi."
+          },
+          "origine": {
+            "type": "string",
+            "enum": [
+              "donnee",
+              "vue",
+              "supposee"
+            ],
+            "description": "donnee : quantité écrite par l'utilisateur. vue : estimée sur la photo. supposee : portion courante ou ingrédient non visible."
+          }
+        }
+      }
+    }
+  }
+}

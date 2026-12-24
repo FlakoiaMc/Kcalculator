@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "choix"
+  ],
+  "properties": {
+    "choix": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ligne",
+          "candidat"
+        ],
+        "properties": {
+          "ligne": {
+            "type": "integer",
+            "description": "Numéro de la ligne reçue."
+          },
+          "candidat": {
+            "type": "integer",
+            "description": "Numéro d'un candidat proposé pour cette ligne, ou 0 si aucun ne convient."
+          }
+        }
+      }
+    }
+  }
+}

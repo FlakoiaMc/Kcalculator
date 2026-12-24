@@ -1,0 +1,2183 @@
+{
+ "meta": {
+  "source": "KCalculator V1 (page HTML React), composant d'origine exécuté dans jsdom",
+  "date": "2026-12-24",
+  "versions": {
+   "react": "18.3.1",
+   "react-dom": "18.3.1",
+   "@babel/standalone": "7.26.4",
+   "jsdom": "31.3.0"
+  },
+  "lecture": {
+   "entrees": "état avant le bouton « Équilibrer » ; le moteur corrigé ignore les heures de la ligne leisure et les recalcule",
+   "v1.affiche": "texte lu à l'écran, code strictement inchangé",
+   "v1.brut": "variables du composant, non arrondies, lues par une sonde en lecture seule (écran identique vérifié)",
+   "corrige": "moteur-corrige.mjs : loisirs toujours égaux au reste jusqu'à 24 h, pourcentages à 100, alertes"
+  },
+  "comparaisonPort": {
+   "cas": 10,
+   "profilsAleatoires": 300,
+   "ecartMax": 9.094947017729282e-13
+  },
+  "comparaisonCorrige": {
+   "profilsEquilibres": 122,
+   "ecartMaxCible": 1,
+   "ciblesDecalees": 21,
+   "cause": "loisirs arrondis au centième dans la V1"
+  },
+  "pourcentagesDifferentsDe100": {
+   "profilsAvecGlucides": 284,
+   "concernes": 71
+  }
+ },
+ "tables": {
+  "objectifs": [
+   {
+    "id": "cut-aggressive",
+    "label": "Sèche agressive",
+    "delta": -0.25,
+    "proteinesParKg": 2.4,
+    "lipidesParKg": 0.9
+   },
+   {
+    "id": "cut",
+    "label": "Sèche",
+    "delta": -0.2,
+    "proteinesParKg": 2.4,
+    "lipidesParKg": 0.9
+   },
+   {
+    "id": "recomp-deficit",
+    "label": "Recomp. -10%",
+    "delta": -0.1,
+    "proteinesParKg": 2,
+    "lipidesParKg": 1.1
+   },
+   {
+    "id": "recomp",
+    "label": "Recomposition",
+    "delta": -0.05,
+    "proteinesParKg": 2,
+    "lipidesParKg": 1.1
+   },
+   {
+    "id": "maintenance",
+    "label": "Maintien",
+    "delta": 0,
+    "proteinesParKg": 1.8,
+    "lipidesParKg": 1.1
+   },
+   {
+    "id": "lean-bulk",
+    "label": "Prise de muscle",
+    "delta": 0.1,
+    "proteinesParKg": 1.8,
+    "lipidesParKg": 1.1
+   }
+  ],
+  "journeeParDefaut": [
+   {
+    "id": "sleep",
+    "nom": "Sommeil",
+    "heures": 8,
+    "met": 1
+   },
+   {
+    "id": "personal",
+    "nom": "Toilette / habillage",
+    "heures": 1,
+    "met": 2.3
+   },
+   {
+    "id": "meals",
+    "nom": "Repas",
+    "heures": 1.5,
+    "met": 1.5
+   },
+   {
+    "id": "work",
+    "nom": "Travail bureau (assis)",
+    "heures": 8,
+    "met": 1.3
+   },
+   {
+    "id": "commute",
+    "nom": "Trajets voiture",
+    "heures": 1,
+    "met": 1.5
+   },
+   {
+    "id": "walk-day",
+    "nom": "Marche utile / déplacements",
+    "heures": 0.5,
+    "met": 3.8
+   },
+   {
+    "id": "domestic",
+    "nom": "Tâches domestiques",
+    "heures": 1,
+    "met": 2.5
+   },
+   {
+    "id": "leisure",
+    "nom": "Loisirs sédentaires (TV, lecture)",
+    "heures": 2.5,
+    "met": 1.4
+   }
+  ],
+  "activites": [
+   {
+    "id": "run",
+    "nom": "Course à pied",
+    "categorie": "Cardio",
+    "met": null,
+    "allureParDefaut": 6,
+    "formule": "max(3, 0.85 * (60 / allure) + 1.5), allure en minutes par km"
+   },
+   {
+    "id": "walk-slow",
+    "nom": "Marche normale (5 km/h)",
+    "categorie": "Cardio",
+    "met": 3.3
+   },
+   {
+    "id": "walk-brisk",
+    "nom": "Marche rapide (6 km/h)",
+    "categorie": "Cardio",
+    "met": 4.3
+   },
+   {
+    "id": "walk-fast",
+    "nom": "Marche très rapide (7 km/h)",
+    "categorie": "Cardio",
+    "met": 5
+   },
+   {
+    "id": "bike-leisure",
+    "nom": "Vélo loisir (<16 km/h)",
+    "categorie": "Cardio",
+    "met": 5.5
+   },
+   {
+    "id": "bike-moderate",
+    "nom": "Vélo modéré (16-19 km/h)",
+    "categorie": "Cardio",
+    "met": 6.8
+   },
+   {
+    "id": "bike-vigorous",
+    "nom": "Vélo soutenu (19-22 km/h)",
+    "categorie": "Cardio",
+    "met": 8
+   },
+   {
+    "id": "bike-fast",
+    "nom": "Vélo rapide (22-26 km/h)",
+    "categorie": "Cardio",
+    "met": 10
+   },
+   {
+    "id": "bike-racing",
+    "nom": "Vélo course (>26 km/h)",
+    "categorie": "Cardio",
+    "met": 12
+   },
+   {
+    "id": "spinning",
+    "nom": "Spinning / vélo intérieur",
+    "categorie": "Cardio",
+    "met": 8.5
+   },
+   {
+    "id": "elliptical",
+    "nom": "Vélo elliptique",
+    "categorie": "Cardio",
+    "met": 5
+   },
+   {
+    "id": "rowing-moderate",
+    "nom": "Rameur modéré",
+    "categorie": "Cardio",
+    "met": 7
+   },
+   {
+    "id": "rowing-vigorous",
+    "nom": "Rameur vigoureux",
+    "categorie": "Cardio",
+    "met": 8.5
+   },
+   {
+    "id": "stairmaster",
+    "nom": "Stairmaster / escaliers",
+    "categorie": "Cardio",
+    "met": 9
+   },
+   {
+    "id": "jump-rope",
+    "nom": "Corde à sauter",
+    "categorie": "Cardio",
+    "met": 12.3
+   },
+   {
+    "id": "swim-light",
+    "nom": "Natation tranquille (>2:30/100m)",
+    "categorie": "Natation",
+    "met": 5.8
+   },
+   {
+    "id": "swim-moderate",
+    "nom": "Natation modérée (2:00-2:30/100m)",
+    "categorie": "Natation",
+    "met": 7
+   },
+   {
+    "id": "swim-vigorous",
+    "nom": "Natation soutenue (<2:00/100m)",
+    "categorie": "Natation",
+    "met": 9.8
+   },
+   {
+    "id": "aquagym",
+    "nom": "Aquagym",
+    "categorie": "Natation",
+    "met": 5.3
+   },
+   {
+    "id": "weights-light",
+    "nom": "Musculation légère",
+    "categorie": "Force",
+    "met": 3.5
+   },
+   {
+    "id": "weights-moderate",
+    "nom": "Musculation modérée",
+    "categorie": "Force",
+    "met": 5
+   },
+   {
+    "id": "weights-vigorous",
+    "nom": "Musculation vigoureuse",
+    "categorie": "Force",
+    "met": 6
+   },
+   {
+    "id": "crossfit",
+    "nom": "CrossFit",
+    "categorie": "Force",
+    "met": 8
+   },
+   {
+    "id": "powerlifting",
+    "nom": "Powerlifting / haltérophilie",
+    "categorie": "Force",
+    "met": 6
+   },
+   {
+    "id": "circuit",
+    "nom": "Circuit training",
+    "categorie": "Force",
+    "met": 8
+   },
+   {
+    "id": "hiit",
+    "nom": "HIIT",
+    "categorie": "HIIT",
+    "met": 9
+   },
+   {
+    "id": "tabata",
+    "nom": "Tabata",
+    "categorie": "HIIT",
+    "met": 9.5
+   },
+   {
+    "id": "functional",
+    "nom": "Training fonctionnel / burpees",
+    "categorie": "HIIT",
+    "met": 8
+   },
+   {
+    "id": "boxing",
+    "nom": "Boxe (sparring)",
+    "categorie": "Combat",
+    "met": 7.8
+   },
+   {
+    "id": "boxing-bag",
+    "nom": "Sac de frappe",
+    "categorie": "Combat",
+    "met": 5.5
+   },
+   {
+    "id": "mma",
+    "nom": "MMA",
+    "categorie": "Combat",
+    "met": 10.3
+   },
+   {
+    "id": "judo",
+    "nom": "Judo / Karaté / Taekwondo",
+    "categorie": "Combat",
+    "met": 10.3
+   },
+   {
+    "id": "bjj",
+    "nom": "Jiu-jitsu brésilien",
+    "categorie": "Combat",
+    "met": 7.3
+   },
+   {
+    "id": "tennis",
+    "nom": "Tennis",
+    "categorie": "Raquette",
+    "met": 7.3
+   },
+   {
+    "id": "squash",
+    "nom": "Squash",
+    "categorie": "Raquette",
+    "met": 12
+   },
+   {
+    "id": "padel",
+    "nom": "Padel",
+    "categorie": "Raquette",
+    "met": 7.3
+   },
+   {
+    "id": "badminton",
+    "nom": "Badminton",
+    "categorie": "Raquette",
+    "met": 5.5
+   },
+   {
+    "id": "pingpong",
+    "nom": "Tennis de table",
+    "categorie": "Raquette",
+    "met": 4
+   },
+   {
+    "id": "football",
+    "nom": "Football",
+    "categorie": "Collectif",
+    "met": 7
+   },
+   {
+    "id": "basketball",
+    "nom": "Basketball",
+    "categorie": "Collectif",
+    "met": 6.5
+   },
+   {
+    "id": "volleyball",
+    "nom": "Volleyball",
+    "categorie": "Collectif",
+    "met": 4
+   },
+   {
+    "id": "rugby",
+    "nom": "Rugby",
+    "categorie": "Collectif",
+    "met": 8.3
+   },
+   {
+    "id": "handball",
+    "nom": "Handball",
+    "categorie": "Collectif",
+    "met": 8
+   },
+   {
+    "id": "yoga",
+    "nom": "Yoga doux (hatha)",
+    "categorie": "Doux",
+    "met": 2.5
+   },
+   {
+    "id": "yoga-power",
+    "nom": "Power yoga / vinyasa",
+    "categorie": "Doux",
+    "met": 4
+   },
+   {
+    "id": "pilates",
+    "nom": "Pilates",
+    "categorie": "Doux",
+    "met": 3
+   },
+   {
+    "id": "stretching",
+    "nom": "Stretching",
+    "categorie": "Doux",
+    "met": 2.3
+   },
+   {
+    "id": "taichi",
+    "nom": "Tai Chi",
+    "categorie": "Doux",
+    "met": 3
+   },
+   {
+    "id": "hiking",
+    "nom": "Randonnée plate",
+    "categorie": "Outdoor",
+    "met": 6
+   },
+   {
+    "id": "hiking-hills",
+    "nom": "Randonnée vallonnée",
+    "categorie": "Outdoor",
+    "met": 7.3
+   },
+   {
+    "id": "climbing",
+    "nom": "Escalade",
+    "categorie": "Outdoor",
+    "met": 8
+   },
+   {
+    "id": "mtb",
+    "nom": "VTT",
+    "categorie": "Outdoor",
+    "met": 8.5
+   },
+   {
+    "id": "trail",
+    "nom": "Trail running",
+    "categorie": "Outdoor",
+    "met": 10
+   },
+   {
+    "id": "ski-alpine",
+    "nom": "Ski alpin",
+    "categorie": "Outdoor",
+    "met": 5.3
+   },
+   {
+    "id": "ski-nordic",
+    "nom": "Ski de fond",
+    "categorie": "Outdoor",
+    "met": 9
+   },
+   {
+    "id": "snowboard",
+    "nom": "Snowboard",
+    "categorie": "Outdoor",
+    "met": 5.3
+   },
+   {
+    "id": "surfing",
+    "nom": "Surf",
+    "categorie": "Outdoor",
+    "met": 5
+   },
+   {
+    "id": "aerobic",
+    "nom": "Aérobic",
+    "categorie": "Danse",
+    "met": 7.3
+   },
+   {
+    "id": "step",
+    "nom": "Step",
+    "categorie": "Danse",
+    "met": 7.5
+   },
+   {
+    "id": "zumba",
+    "nom": "Zumba",
+    "categorie": "Danse",
+    "met": 6.5
+   },
+   {
+    "id": "dance-modern",
+    "nom": "Danse moderne",
+    "categorie": "Danse",
+    "met": 5
+   }
+  ]
+ },
+ "cas": [
+  {
+   "id": 1,
+   "nom": "Profil vierge, journée laissée à 23,5 h",
+   "entrees": {
+    "sexe": "homme",
+    "formule": "mifflin",
+    "poids": 80,
+    "taille": 180,
+    "age": 30,
+    "objectif": "maintenance",
+    "proteinesParKg": 1.8,
+    "lipidesParKg": 1,
+    "equilibrer": false,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": []
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1780,
+     "sports": [],
+     "loisirs": "2.5",
+     "heuresTotal": "23.50 h",
+     "metHTotal": 32.35,
+     "alerteHeures": "Total ≠ 24h (manque 0.50h). Ajuste les heures ou clique sur \"Équilibrer à 24h\".",
+     "nap": 1.35,
+     "libelleNap": "sédentaire",
+     "maintenance": 2399,
+     "marge": 288,
+     "cible": 2399,
+     "ecart": null,
+     "proteines": {
+      "parKg": "1.8 g / kg de PC",
+      "g": 144,
+      "kcal": 576,
+      "pct": 24,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "1.00 g / kg de PC",
+      "g": 80,
+      "kcal": 720,
+      "pct": 30,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "3.45 g / kg de PC · calculé sur le reste",
+      "g": 276,
+      "kcal": 1103,
+      "pct": 46,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1780,
+     "leanMass": null,
+     "sportHoursPerDay": 0,
+     "sportMetHoursPerDay": 0,
+     "dailyHours": 23.5,
+     "dailyMetHours": 32.35,
+     "totalHours": 23.5,
+     "totalMetHours": 32.35,
+     "hoursDelta": 0.5,
+     "nap": 1.3479166666666667,
+     "tdee": 2399.2916666666665,
+     "targetCalories": 2399,
+     "proteinPerKg": 1.8,
+     "fatPerKg": 1,
+     "proteinG": 144,
+     "proteinKcal": 576,
+     "fatG": 80,
+     "fatKcal": 720,
+     "carbsKcal": 1103,
+     "carbsG": 276,
+     "proteinPercent": 24,
+     "fatPercent": 30,
+     "carbsPercent": 46,
+     "proteinPerLBM": null,
+     "carbsPerKg": 3.45
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1780,
+    "loisirs": 3,
+    "nap": 1.3770833333333332,
+    "dej": 2451.208333333333,
+    "heuresEnTrop": 0,
+    "cible": 2451,
+    "P": 144,
+    "L": 80,
+    "G": 289,
+    "kcalMacros": 2452,
+    "pourcents": {
+     "P": 24,
+     "L": 29,
+     "G": 47
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 2,
+   "nom": "Même personne après « Maintien » et « Équilibrer à 24h »",
+   "entrees": {
+    "sexe": "homme",
+    "formule": "mifflin",
+    "poids": 80,
+    "taille": 180,
+    "age": 30,
+    "objectif": "maintenance",
+    "proteinesParKg": 1.8,
+    "lipidesParKg": 1.1,
+    "equilibrer": true,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": []
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1780,
+     "sports": [],
+     "loisirs": "3.00",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 33.05,
+     "alerteHeures": null,
+     "nap": 1.38,
+     "libelleNap": "sédentaire",
+     "maintenance": 2451,
+     "marge": 294,
+     "cible": 2451,
+     "ecart": null,
+     "proteines": {
+      "parKg": "1.8 g / kg de PC",
+      "g": 144,
+      "kcal": 576,
+      "pct": 24,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "1.10 g / kg de PC",
+      "g": 88,
+      "kcal": 792,
+      "pct": 32,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "3.39 g / kg de PC · calculé sur le reste",
+      "g": 271,
+      "kcal": 1083,
+      "pct": 44,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1780,
+     "leanMass": null,
+     "sportHoursPerDay": 0,
+     "sportMetHoursPerDay": 0,
+     "dailyHours": 24,
+     "dailyMetHours": 33.05,
+     "totalHours": 24,
+     "totalMetHours": 33.05,
+     "hoursDelta": 0,
+     "nap": 1.3770833333333332,
+     "tdee": 2451.208333333333,
+     "targetCalories": 2451,
+     "proteinPerKg": 1.8,
+     "fatPerKg": 1.1,
+     "proteinG": 144,
+     "proteinKcal": 576,
+     "fatG": 88,
+     "fatKcal": 792,
+     "carbsKcal": 1083,
+     "carbsG": 271,
+     "proteinPercent": 24,
+     "fatPercent": 32,
+     "carbsPercent": 44,
+     "proteinPerLBM": null,
+     "carbsPerKg": 3.3875
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1780,
+    "loisirs": 3,
+    "nap": 1.3770833333333332,
+    "dej": 2451.208333333333,
+    "heuresEnTrop": 0,
+    "cible": 2451,
+    "P": 144,
+    "L": 88,
+    "G": 271,
+    "kcalMacros": 2452,
+    "pourcents": {
+     "P": 24,
+     "L": 32,
+     "G": 44
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 3,
+   "nom": "Course 3 h à 6:00/km",
+   "entrees": {
+    "sexe": "femme",
+    "formule": "mifflin",
+    "poids": 65,
+    "taille": 168,
+    "age": 34,
+    "objectif": "cut",
+    "proteinesParKg": 2.4,
+    "lipidesParKg": 0.9,
+    "equilibrer": true,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": [
+     {
+      "id": "run",
+      "heuresParSemaine": 3,
+      "allureMinParKm": 6
+     }
+    ]
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1369,
+     "sports": [
+      {
+       "nom": "Course à pied",
+       "heures": 3,
+       "allure": 6,
+       "met": 10,
+       "metHParJour": 4.29
+      }
+     ],
+     "loisirs": "2.57",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 36.73,
+     "alerteHeures": null,
+     "nap": 1.53,
+     "libelleNap": "peu actif",
+     "maintenance": 2095,
+     "marge": 251,
+     "cible": 1676,
+     "ecart": {
+      "sens": "déficit",
+      "kcal": 419
+     },
+     "proteines": {
+      "parKg": "2.4 g / kg de PC",
+      "g": 156,
+      "kcal": 624,
+      "pct": 37,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "0.90 g / kg de PC",
+      "g": 59,
+      "kcal": 531,
+      "pct": 32,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "2.00 g / kg de PC · calculé sur le reste",
+      "g": 130,
+      "kcal": 521,
+      "pct": 31,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1369,
+     "leanMass": null,
+     "sportHoursPerDay": 0.42857142857142855,
+     "sportMetHoursPerDay": 4.285714285714286,
+     "dailyHours": 23.57,
+     "dailyMetHours": 32.448,
+     "totalHours": 23.998571428571427,
+     "totalMetHours": 36.733714285714285,
+     "hoursDelta": 0.001428571428572667,
+     "nap": 1.5305714285714285,
+     "tdee": 2095.3522857142857,
+     "targetCalories": 1676,
+     "proteinPerKg": 2.4,
+     "fatPerKg": 0.9,
+     "proteinG": 156,
+     "proteinKcal": 624,
+     "fatG": 59,
+     "fatKcal": 531,
+     "carbsKcal": 521,
+     "carbsG": 130,
+     "proteinPercent": 37,
+     "fatPercent": 32,
+     "carbsPercent": 31,
+     "proteinPerLBM": null,
+     "carbsPerKg": 2
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1369,
+    "loisirs": 2.5714285714285716,
+    "nap": 1.530654761904762,
+    "dej": 2095.466369047619,
+    "heuresEnTrop": 0,
+    "cible": 1676,
+    "P": 156,
+    "L": 59,
+    "G": 130,
+    "kcalMacros": 1675,
+    "pourcents": {
+     "P": 37,
+     "L": 32,
+     "G": 31
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 4,
+   "nom": "Trois sports dont course à 5:30/km",
+   "entrees": {
+    "sexe": "homme",
+    "formule": "katch",
+    "poids": 78,
+    "masseGrasse": 14,
+    "objectif": "lean-bulk",
+    "proteinesParKg": 1.8,
+    "lipidesParKg": 1.1,
+    "equilibrer": true,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": [
+     {
+      "id": "run",
+      "heuresParSemaine": 2,
+      "allureMinParKm": 5.5
+     },
+     {
+      "id": "weights-moderate",
+      "heuresParSemaine": 3,
+      "met": 5
+     },
+     {
+      "id": "swim-moderate",
+      "heuresParSemaine": 1,
+      "met": 7
+     }
+    ]
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1819,
+     "sports": [
+      {
+       "nom": "Course à pied",
+       "heures": 2,
+       "allure": 5.5,
+       "met": 10.8,
+       "metHParJour": 3.08
+      },
+      {
+       "nom": "Musculation modérée",
+       "heures": 3,
+       "allure": null,
+       "met": 5,
+       "metHParJour": 2.14
+      },
+      {
+       "nom": "Natation modérée (2:00-2:30/100m)",
+       "heures": 1,
+       "allure": null,
+       "met": 7,
+       "metHParJour": 1
+      }
+     ],
+     "loisirs": "2.14",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 38.07,
+     "alerteHeures": null,
+     "nap": 1.59,
+     "libelleNap": "peu actif",
+     "maintenance": 2885,
+     "marge": 346,
+     "cible": 3174,
+     "ecart": {
+      "sens": "surplus",
+      "kcal": 289
+     },
+     "proteines": {
+      "parKg": "1.8 g / kg de PC",
+      "g": 140,
+      "kcal": 560,
+      "pct": 18,
+      "extra": "≈ 2.09 g/kg de masse maigre"
+     },
+     "lipides": {
+      "parKg": "1.10 g / kg de PC",
+      "g": 86,
+      "kcal": 774,
+      "pct": 24,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "5.90 g / kg de PC · calculé sur le reste",
+      "g": 460,
+      "kcal": 1840,
+      "pct": 58,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1818.928,
+     "leanMass": 67.08,
+     "sportHoursPerDay": 0.857142857142857,
+     "sportMetHoursPerDay": 6.220779220779221,
+     "dailyHours": 23.14,
+     "dailyMetHours": 31.846,
+     "totalHours": 23.997142857142858,
+     "totalMetHours": 38.066779220779225,
+     "hoursDelta": 0.002857142857141781,
+     "nap": 1.586115800865801,
+     "tdee": 2885.03044143723,
+     "targetCalories": 3174,
+     "proteinPerKg": 1.8,
+     "fatPerKg": 1.1,
+     "proteinG": 140,
+     "proteinKcal": 560,
+     "fatG": 86,
+     "fatKcal": 774,
+     "carbsKcal": 1840,
+     "carbsG": 460,
+     "proteinPercent": 18,
+     "fatPercent": 24,
+     "carbsPercent": 58,
+     "proteinPerLBM": "2.09",
+     "carbsPerKg": 5.897435897435898
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1818.928,
+    "loisirs": 2.142857142857143,
+    "nap": 1.5862824675324676,
+    "dej": 2885.3335961038965,
+    "heuresEnTrop": 0,
+    "cible": 3174,
+    "P": 140,
+    "L": 86,
+    "G": 460,
+    "kcalMacros": 3174,
+    "pourcents": {
+     "P": 18,
+     "L": 24,
+     "G": 58
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 5,
+   "nom": "Musculation et yoga",
+   "entrees": {
+    "sexe": "femme",
+    "formule": "katch",
+    "poids": 58.5,
+    "masseGrasse": 22,
+    "objectif": "recomp",
+    "proteinesParKg": 2,
+    "lipidesParKg": 1.1,
+    "equilibrer": true,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": [
+     {
+      "id": "weights-vigorous",
+      "heuresParSemaine": 4,
+      "met": 6
+     },
+     {
+      "id": "yoga",
+      "heuresParSemaine": 1,
+      "met": 2.5
+     }
+    ]
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1356,
+     "sports": [
+      {
+       "nom": "Musculation vigoureuse",
+       "heures": 4,
+       "allure": null,
+       "met": 6,
+       "metHParJour": 3.43
+      },
+      {
+       "nom": "Yoga doux (hatha)",
+       "heures": 1,
+       "allure": null,
+       "met": 2.5,
+       "metHParJour": 0.36
+      }
+     ],
+     "loisirs": "2.29",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 35.84,
+     "alerteHeures": null,
+     "nap": 1.49,
+     "libelleNap": "peu actif",
+     "maintenance": 2024,
+     "marge": 243,
+     "cible": 1923,
+     "ecart": {
+      "sens": "déficit",
+      "kcal": 101
+     },
+     "proteines": {
+      "parKg": "2.0 g / kg de PC",
+      "g": 117,
+      "kcal": 468,
+      "pct": 24,
+      "extra": "≈ 2.56 g/kg de masse maigre"
+     },
+     "lipides": {
+      "parKg": "1.10 g / kg de PC",
+      "g": 64,
+      "kcal": 576,
+      "pct": 30,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "3.76 g / kg de PC · calculé sur le reste",
+      "g": 220,
+      "kcal": 879,
+      "pct": 46,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1355.6080000000002,
+     "leanMass": 45.63,
+     "sportHoursPerDay": 0.7142857142857142,
+     "sportMetHoursPerDay": 3.7857142857142856,
+     "dailyHours": 23.29,
+     "dailyMetHours": 32.056000000000004,
+     "totalHours": 24.004285714285714,
+     "totalMetHours": 35.84171428571429,
+     "hoursDelta": -0.004285714285714448,
+     "nap": 1.4934047619047621,
+     "tdee": 2024.471442476191,
+     "targetCalories": 1923,
+     "proteinPerKg": 2,
+     "fatPerKg": 1.1,
+     "proteinG": 117,
+     "proteinKcal": 468,
+     "fatG": 64,
+     "fatKcal": 576,
+     "carbsKcal": 879,
+     "carbsG": 220,
+     "proteinPercent": 24,
+     "fatPercent": 30,
+     "carbsPercent": 46,
+     "proteinPerLBM": "2.56",
+     "carbsPerKg": 3.7606837606837606
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1355.6080000000002,
+    "loisirs": 2.2857142857142856,
+    "nap": 1.493154761904762,
+    "dej": 2024.132540476191,
+    "heuresEnTrop": 0,
+    "cible": 1923,
+    "P": 117,
+    "L": 64,
+    "G": 220,
+    "kcalMacros": 1924,
+    "pourcents": {
+     "P": 24,
+     "L": 30,
+     "G": 46
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 6,
+   "nom": "Vélo et randonnée, journée non équilibrée (24,21 h)",
+   "entrees": {
+    "sexe": "homme",
+    "formule": "mifflin",
+    "poids": 92,
+    "taille": 183,
+    "age": 45,
+    "objectif": "recomp-deficit",
+    "proteinesParKg": 2,
+    "lipidesParKg": 1.1,
+    "equilibrer": false,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": [
+     {
+      "id": "bike-moderate",
+      "heuresParSemaine": 3,
+      "met": 6.8
+     },
+     {
+      "id": "hiking",
+      "heuresParSemaine": 2,
+      "met": 6
+     }
+    ]
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1844,
+     "sports": [
+      {
+       "nom": "Vélo modéré (16-19 km/h)",
+       "heures": 3,
+       "allure": null,
+       "met": 6.8,
+       "metHParJour": 2.91
+      },
+      {
+       "nom": "Randonnée plate",
+       "heures": 2,
+       "allure": null,
+       "met": 6,
+       "metHParJour": 1.71
+      }
+     ],
+     "loisirs": "2.5",
+     "heuresTotal": "24.21 h",
+     "metHTotal": 36.98,
+     "alerteHeures": "Total ≠ 24h (excède de 0.21h). Ajuste les heures ou clique sur \"Équilibrer à 24h\".",
+     "nap": 1.54,
+     "libelleNap": "peu actif",
+     "maintenance": 2841,
+     "marge": 341,
+     "cible": 2557,
+     "ecart": {
+      "sens": "déficit",
+      "kcal": 284
+     },
+     "proteines": {
+      "parKg": "2.0 g / kg de PC",
+      "g": 184,
+      "kcal": 736,
+      "pct": 29,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "1.10 g / kg de PC",
+      "g": 101,
+      "kcal": 909,
+      "pct": 36,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "2.48 g / kg de PC · calculé sur le reste",
+      "g": 228,
+      "kcal": 912,
+      "pct": 36,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1843.75,
+     "leanMass": null,
+     "sportHoursPerDay": 0.7142857142857142,
+     "sportMetHoursPerDay": 4.628571428571428,
+     "dailyHours": 23.5,
+     "dailyMetHours": 32.35,
+     "totalHours": 24.214285714285715,
+     "totalMetHours": 36.97857142857143,
+     "hoursDelta": -0.2142857142857153,
+     "nap": 1.5407738095238095,
+     "tdee": 2840.801711309524,
+     "targetCalories": 2557,
+     "proteinPerKg": 2,
+     "fatPerKg": 1.1,
+     "proteinG": 184,
+     "proteinKcal": 736,
+     "fatG": 101,
+     "fatKcal": 909,
+     "carbsKcal": 912,
+     "carbsG": 228,
+     "proteinPercent": 29,
+     "fatPercent": 36,
+     "carbsPercent": 36,
+     "proteinPerLBM": null,
+     "carbsPerKg": 2.4782608695652173
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1843.75,
+    "loisirs": 2.2857142857142856,
+    "nap": 1.5282738095238095,
+    "dej": 2817.754836309524,
+    "heuresEnTrop": 0,
+    "cible": 2536,
+    "P": 184,
+    "L": 101,
+    "G": 223,
+    "kcalMacros": 2537,
+    "pourcents": {
+     "P": 29,
+     "L": 36,
+     "G": 35
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 7,
+   "nom": "Sédentaire, journée de 24 h saisie à la main",
+   "entrees": {
+    "sexe": "homme",
+    "formule": "mifflin",
+    "poids": 85,
+    "taille": 178,
+    "age": 50,
+    "objectif": "cut-aggressive",
+    "proteinesParKg": 2.4,
+    "lipidesParKg": 0.9,
+    "equilibrer": false,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8.5,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 0.5,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 9,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.25,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 0.25,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 3,
+      "met": 1.4
+     }
+    ],
+    "sports": []
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1718,
+     "sports": [],
+     "loisirs": "3",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 30.88,
+     "alerteHeures": null,
+     "nap": 1.29,
+     "libelleNap": "sédentaire",
+     "maintenance": 2209,
+     "marge": 265,
+     "cible": 1657,
+     "ecart": {
+      "sens": "déficit",
+      "kcal": 552
+     },
+     "proteines": {
+      "parKg": "2.4 g / kg de PC",
+      "g": 204,
+      "kcal": 816,
+      "pct": 49,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "0.90 g / kg de PC",
+      "g": 77,
+      "kcal": 693,
+      "pct": 42,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "0.44 g / kg de PC · calculé sur le reste",
+      "g": 37,
+      "kcal": 148,
+      "pct": 9,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1717.5,
+     "leanMass": null,
+     "sportHoursPerDay": 0,
+     "sportMetHoursPerDay": 0,
+     "dailyHours": 24,
+     "dailyMetHours": 30.875,
+     "totalHours": 24,
+     "totalMetHours": 30.875,
+     "hoursDelta": 0,
+     "nap": 1.2864583333333333,
+     "tdee": 2209.4921875,
+     "targetCalories": 1657,
+     "proteinPerKg": 2.4,
+     "fatPerKg": 0.9,
+     "proteinG": 204,
+     "proteinKcal": 816,
+     "fatG": 77,
+     "fatKcal": 693,
+     "carbsKcal": 148,
+     "carbsG": 37,
+     "proteinPercent": 49,
+     "fatPercent": 42,
+     "carbsPercent": 9,
+     "proteinPerLBM": null,
+     "carbsPerKg": 0.43529411764705883
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1717.5,
+    "loisirs": 3,
+    "nap": 1.2864583333333333,
+    "dej": 2209.4921875,
+    "heuresEnTrop": 0,
+    "cible": 1657,
+    "P": 204,
+    "L": 77,
+    "G": 37,
+    "kcalMacros": 1657,
+    "pourcents": {
+     "P": 49,
+     "L": 42,
+     "G": 9
+    },
+    "alertes": [
+     {
+      "code": "cible_sous_metabolisme",
+      "kcal": 61,
+      "bloquant": false
+     }
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "nom": "Protéines + lipides au-dessus de la cible",
+   "entrees": {
+    "sexe": "femme",
+    "formule": "mifflin",
+    "poids": 100,
+    "taille": 165,
+    "age": 52,
+    "objectif": "cut-aggressive",
+    "proteinesParKg": 2.4,
+    "lipidesParKg": 0.9,
+    "equilibrer": true,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": []
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1610,
+     "sports": [],
+     "loisirs": "3.00",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 33.05,
+     "alerteHeures": null,
+     "nap": 1.38,
+     "libelleNap": "sédentaire",
+     "maintenance": 2217,
+     "marge": 266,
+     "cible": 1663,
+     "ecart": {
+      "sens": "déficit",
+      "kcal": 554
+     },
+     "proteines": {
+      "parKg": "2.4 g / kg de PC",
+      "g": 240,
+      "kcal": 960,
+      "pct": 58,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "0.90 g / kg de PC",
+      "g": 90,
+      "kcal": 810,
+      "pct": 49,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "0.00 g / kg de PC · calculé sur le reste",
+      "g": 0,
+      "kcal": 0,
+      "pct": 0,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1610.25,
+     "leanMass": null,
+     "sportHoursPerDay": 0,
+     "sportMetHoursPerDay": 0,
+     "dailyHours": 24,
+     "dailyMetHours": 33.05,
+     "totalHours": 24,
+     "totalMetHours": 33.05,
+     "hoursDelta": 0,
+     "nap": 1.3770833333333332,
+     "tdee": 2217.4484374999997,
+     "targetCalories": 1663,
+     "proteinPerKg": 2.4,
+     "fatPerKg": 0.9,
+     "proteinG": 240,
+     "proteinKcal": 960,
+     "fatG": 90,
+     "fatKcal": 810,
+     "carbsKcal": 0,
+     "carbsG": 0,
+     "proteinPercent": 58,
+     "fatPercent": 49,
+     "carbsPercent": 0,
+     "proteinPerLBM": null,
+     "carbsPerKg": 0
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1610.25,
+    "loisirs": 3,
+    "nap": 1.3770833333333332,
+    "dej": 2217.4484374999997,
+    "heuresEnTrop": 0,
+    "cible": 1663,
+    "P": 240,
+    "L": 90,
+    "G": 0,
+    "kcalMacros": 1770,
+    "pourcents": {
+     "P": 54,
+     "L": 46,
+     "G": 0
+    },
+    "alertes": [
+     {
+      "code": "macros_depassent_cible",
+      "kcal": 107,
+      "bloquant": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "nom": "Trois sports sans allure, curseurs déplacés",
+   "entrees": {
+    "sexe": "femme",
+    "formule": "mifflin",
+    "poids": 70,
+    "taille": 172,
+    "age": 28,
+    "objectif": "maintenance",
+    "proteinesParKg": 1.6,
+    "lipidesParKg": 1.3,
+    "equilibrer": true,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 8,
+      "met": 1.3
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": [
+     {
+      "id": "tennis",
+      "heuresParSemaine": 2,
+      "met": 7.3
+     },
+     {
+      "id": "ski-alpine",
+      "heuresParSemaine": 3,
+      "met": 5.3
+     },
+     {
+      "id": "walk-brisk",
+      "heuresParSemaine": 3.5,
+      "met": 4.3
+     }
+    ]
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1474,
+     "sports": [
+      {
+       "nom": "Tennis",
+       "heures": 2,
+       "allure": null,
+       "met": 7.3,
+       "metHParJour": 2.09
+      },
+      {
+       "nom": "Ski alpin",
+       "heures": 3,
+       "allure": null,
+       "met": 5.3,
+       "metHParJour": 2.27
+      },
+      {
+       "nom": "Marche rapide (6 km/h)",
+       "heures": 3.5,
+       "allure": null,
+       "met": 4.3,
+       "metHParJour": 2.15
+      }
+     ],
+     "loisirs": "1.79",
+     "heuresTotal": "24.00 h",
+     "metHTotal": 37.86,
+     "alerteHeures": null,
+     "nap": 1.58,
+     "libelleNap": "peu actif",
+     "maintenance": 2325,
+     "marge": 279,
+     "cible": 2325,
+     "ecart": null,
+     "proteines": {
+      "parKg": "1.6 g / kg de PC",
+      "g": 112,
+      "kcal": 448,
+      "pct": 19,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "1.30 g / kg de PC",
+      "g": 91,
+      "kcal": 819,
+      "pct": 35,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "3.79 g / kg de PC · calculé sur le reste",
+      "g": 265,
+      "kcal": 1058,
+      "pct": 46,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1474,
+     "leanMass": null,
+     "sportHoursPerDay": 1.2142857142857142,
+     "sportMetHoursPerDay": 6.507142857142858,
+     "dailyHours": 22.79,
+     "dailyMetHours": 31.356,
+     "totalHours": 24.004285714285714,
+     "totalMetHours": 37.86314285714286,
+     "hoursDelta": -0.004285714285714448,
+     "nap": 1.5776309523809526,
+     "tdee": 2325.4280238095243,
+     "targetCalories": 2325,
+     "proteinPerKg": 1.6,
+     "fatPerKg": 1.3,
+     "proteinG": 112,
+     "proteinKcal": 448,
+     "fatG": 91,
+     "fatKcal": 819,
+     "carbsKcal": 1058,
+     "carbsG": 265,
+     "proteinPercent": 19,
+     "fatPercent": 35,
+     "carbsPercent": 46,
+     "proteinPerLBM": null,
+     "carbsPerKg": 3.7857142857142856
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1474,
+    "loisirs": 1.7857142857142858,
+    "nap": 1.5773809523809526,
+    "dej": 2325.059523809524,
+    "heuresEnTrop": 0,
+    "cible": 2325,
+    "P": 112,
+    "L": 91,
+    "G": 265,
+    "kcalMacros": 2327,
+    "pourcents": {
+     "P": 19,
+     "L": 35,
+     "G": 46
+    },
+    "alertes": []
+   }
+  },
+  {
+   "id": 10,
+   "nom": "Décimales, travail debout, journée à 23,14 h",
+   "entrees": {
+    "sexe": "homme",
+    "formule": "mifflin",
+    "poids": 74.3,
+    "taille": 176.5,
+    "age": 41,
+    "objectif": "cut",
+    "proteinesParKg": 2.7,
+    "lipidesParKg": 0.8,
+    "equilibrer": false,
+    "journee": [
+     {
+      "id": "sleep",
+      "heures": 8,
+      "met": 1
+     },
+     {
+      "id": "personal",
+      "heures": 1,
+      "met": 2.3
+     },
+     {
+      "id": "meals",
+      "heures": 1.5,
+      "met": 1.5
+     },
+     {
+      "id": "work",
+      "heures": 7,
+      "met": 1.8
+     },
+     {
+      "id": "commute",
+      "heures": 1,
+      "met": 1.5
+     },
+     {
+      "id": "walk-day",
+      "heures": 0.5,
+      "met": 3.8
+     },
+     {
+      "id": "domestic",
+      "heures": 1,
+      "met": 2.5
+     },
+     {
+      "id": "leisure",
+      "heures": 2.5,
+      "met": 1.4
+     }
+    ],
+    "sports": [
+     {
+      "id": "run",
+      "heuresParSemaine": 4.5,
+      "allureMinParKm": 5.25
+     }
+    ]
+   },
+   "v1": {
+    "affiche": {
+     "bmr": 1646,
+     "sports": [
+      {
+       "nom": "Course à pied",
+       "heures": 4.5,
+       "allure": 5.25,
+       "met": 11.2,
+       "metHParJour": 7.21
+      }
+     ],
+     "loisirs": "2.5",
+     "heuresTotal": "23.14 h",
+     "metHTotal": 41.76,
+     "alerteHeures": "Total ≠ 24h (manque 0.86h). Ajuste les heures ou clique sur \"Équilibrer à 24h\".",
+     "nap": 1.74,
+     "libelleNap": "modérément actif",
+     "maintenance": 2864,
+     "marge": 344,
+     "cible": 2291,
+     "ecart": {
+      "sens": "déficit",
+      "kcal": 573
+     },
+     "proteines": {
+      "parKg": "2.7 g / kg de PC",
+      "g": 201,
+      "kcal": 804,
+      "pct": 35,
+      "extra": null
+     },
+     "lipides": {
+      "parKg": "0.80 g / kg de PC",
+      "g": 59,
+      "kcal": 531,
+      "pct": 23,
+      "extra": null
+     },
+     "glucides": {
+      "parKg": "3.22 g / kg de PC · calculé sur le reste",
+      "g": 239,
+      "kcal": 956,
+      "pct": 42,
+      "extra": null
+     }
+    },
+    "brut": {
+     "bmr": 1646.125,
+     "leanMass": null,
+     "sportHoursPerDay": 0.6428571428571429,
+     "sportMetHoursPerDay": 7.209183673469387,
+     "dailyHours": 22.5,
+     "dailyMetHours": 34.55,
+     "totalHours": 23.142857142857142,
+     "totalMetHours": 41.75918367346939,
+     "hoursDelta": 0.8571428571428577,
+     "nap": 1.7399659863945578,
+     "tdee": 2864.2015093537416,
+     "targetCalories": 2291,
+     "proteinPerKg": 2.7,
+     "fatPerKg": 0.8,
+     "proteinG": 201,
+     "proteinKcal": 804,
+     "fatG": 59,
+     "fatKcal": 531,
+     "carbsKcal": 956,
+     "carbsG": 239,
+     "proteinPercent": 35,
+     "fatPercent": 23,
+     "carbsPercent": 42,
+     "proteinPerLBM": null,
+     "carbsPerKg": 3.2166890982503364
+    }
+   },
+   "ecartMaxAvecPort": 0,
+   "corrige": {
+    "bmr": 1646.125,
+    "loisirs": 3.357142857142857,
+    "nap": 1.7899659863945578,
+    "dej": 2946.5077593537417,
+    "heuresEnTrop": 0,
+    "cible": 2357,
+    "P": 201,
+    "L": 59,
+    "G": 256,
+    "kcalMacros": 2359,
+    "pourcents": {
+     "P": 34,
+     "L": 23,
+     "G": 43
+    },
+    "alertes": []
+   }
+  }
+ ],
+ "modesSport": {
+  "entrees": {
+   "corps": {
+    "sexe": "homme",
+    "formule": "mifflin",
+    "poids": 80,
+    "taille": 180,
+    "age": 30
+   },
+   "delta": -0.2,
+   "protParKg": 2.4,
+   "lipParKg": 0.9,
+   "metLoisirs": 1.4,
+   "journee": [
+    {
+     "id": "sleep",
+     "heures": 8,
+     "met": 1
+    },
+    {
+     "id": "personal",
+     "heures": 1,
+     "met": 2.3
+    },
+    {
+     "id": "meals",
+     "heures": 1.5,
+     "met": 1.5
+    },
+    {
+     "id": "work",
+     "heures": 8,
+     "met": 1.3
+    },
+    {
+     "id": "commute",
+     "heures": 1,
+     "met": 1.5
+    },
+    {
+     "id": "walk-day",
+     "heures": 0.5,
+     "met": 3.8
+    },
+    {
+     "id": "domestic",
+     "heures": 1,
+     "met": 2.5
+    }
+   ],
+   "sports": [
+    {
+     "heures": 3,
+     "met": 10
+    }
+   ]
+  },
+  "seances": "trois courses d'une heure à 6:00/km, trois jours différents",
+  "lisse": {
+   "cible": 2180,
+   "P": 192,
+   "L": 72,
+   "G": 191
+  },
+  "jour": {
+   "sansSport": {
+    "cible": 1961,
+    "P": 192,
+    "L": 72,
+    "G": 136
+   },
+   "kcalNettesParSeance": 637.8333333333334,
+   "ajoutParSeance": 510,
+   "avecCourse": {
+    "cible": 2471,
+    "P": 192,
+    "L": 72,
+    "G": 264
+   }
+  },
+  "sommeSemaineAvantArrondi": {
+   "lisse": 15257.566666666668,
+   "jour": 15257.566666666666
+  }
+ }
+}
