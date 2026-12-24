@@ -1,5 +1,8 @@
 # Avancement
 
+**Reprendre ici** : la recette finale est en cours, sur la branche `recette-finale`. Ses défauts, triés en sept lots, et la suite : `doc/plans/recette.md`.
+`main` est le dernier état entièrement vérifié (étapes 1 à 9). Rien n'est en ligne ; la mise en ligne attend le oui de l'utilisateur.
+
 Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.md`. La base d'aliments : `doc/ciqual.md`.
 
 | Étape | État |
@@ -14,7 +17,7 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 7. Produits hors ligne | Finie le 24 décembre 2026 |
 | 8. Poids, sport, eau, progrès | Finie le 24 décembre 2026 |
 | 9. Au plus près de Cal AI : visuels et fonctions | Finie le 24 décembre 2026 |
-| Recette finale | À faire |
+| Recette finale | En cours, arrêtée le 24 décembre 2026 au soir : défauts trouvés, corrections à faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
@@ -67,7 +70,7 @@ et S3 du PRD, par l'écran seul (`e2e/etape-8.spec.ts`) ; moyennes, série et po
 4. **S3** Un jour dont une macro est inconnue est laissé de côté aussi : la moyenne baisserait à tort.
 5. **S6** Une séance aux calories tapées ne revient pas dans « Dernières activités » : le schéma ne garde pas son activité.
 6. **S7** Une séance affiche ses calories après l'écart de l'objectif, comme l'addition : 510 pour 638 nettes.
-7. **D4** Une séance ou une pesée en cours de saisie ne se retrouve pas après une interruption.
+7. **D4** Une pesée en cours de saisie ne se retrouve pas après une interruption.
 8. **S8** Les 19 MET du Compendium 2024 sont adoptés ; les dix cas de `golden.json` se rejouent avec les valeurs d'origine.
 
 ## Étape 7

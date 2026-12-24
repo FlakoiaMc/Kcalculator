@@ -295,6 +295,7 @@ passe de recette, à la fin.
 - [x] **5** Setups, estimation
 - [x] **6** Recettes, favoris, copier vers
 - [x] **7** Pack de 50 000 produits, recherche dans le pack
+- [ ] **Recette finale** En cours, voir `recette.md`
 - [x] **9** Au plus près de Cal AI : visuels et fonctions (`visuel.md`)
 - [x] **8** Poids, sport, eau, progrès, report
 - [ ] **Recette finale** de la partie 17, rejouée de bout en bout
