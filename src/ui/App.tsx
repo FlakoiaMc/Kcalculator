@@ -20,6 +20,8 @@ import { SourcesScreen } from './screens/SourcesScreen.tsx';
 import { TargetsScreen } from './screens/TargetsScreen.tsx';
 import { CorrectionSheet } from './screens/CorrectionSheet.tsx';
 import { LabelScreen } from './screens/LabelScreen.tsx';
+import { EstimateScreen } from './screens/EstimateScreen.tsx';
+import { SetupsScreen } from './screens/SetupsScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
@@ -41,7 +43,11 @@ function renderLayer(layer: Layer): ReactNode {
       case 'food':
         return <FoodScreen {...screen} />;
       case 'targets':
-        return <TargetsScreen />;
+        return <TargetsScreen {...screen} />;
+      case 'setups':
+        return <SetupsScreen />;
+      case 'estimate':
+        return <EstimateScreen {...screen} />;
       case 'sources':
         return <SourcesScreen />;
       case 'scanner':

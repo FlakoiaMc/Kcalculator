@@ -1,6 +1,8 @@
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import { dayOf } from '../core/day.ts';
+import type { GoalId } from '../core/activities.ts';
+import type { Proposal } from '../db/setups.ts';
 import type { IconName } from './kit/Icon.tsx';
 
 /**
@@ -17,7 +19,11 @@ export type Screen =
   | { name: 'scanner'; entryId?: number; replaceLineId?: number }
   /** Étiquette à lire (I15). `barcode` : le produit scanné, à créer ou à corriger. */
   | { name: 'label'; entryId?: number; replaceLineId?: number; barcode?: string }
-  | { name: 'targets' }
+  /** `proposed` : les nombres de l'estimation, à ajuster (C18). */
+  | { name: 'targets'; proposed?: Proposal }
+  | { name: 'setups' }
+  /** `goal` : l'objectif choisi dans Setups. `forNew` : « Utiliser » crée un setup (C9). */
+  | { name: 'estimate'; goal?: GoalId; forNew?: boolean }
   | { name: 'sources' };
 
 export interface MenuAction {

@@ -30,7 +30,7 @@ export { Calendar } from './Calendar.tsx';
 export { Choice } from './Choice.tsx';
 export { cx } from './cx.ts';
 export { EmptyState } from './EmptyState.tsx';
-export { DayField, NumberField, NumberInput, SearchField, SelectField, TextField, TimeField, TitleField, useEcho } from './Field.tsx';
+export { DayField, FieldRow, NumberField, NumberInput, SearchField, SelectField, TextField, TimeField, TitleField, useEcho } from './Field.tsx';
 export { Icon, type IconName } from './Icon.tsx';
 export { ActionRow, Card, List, Row, Section } from './List.tsx';
 export { MacroBar, MacroDot, MacroDots, MacroRow, MACROS, type Macro } from './Macros.tsx';

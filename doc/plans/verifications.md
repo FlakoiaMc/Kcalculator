@@ -58,6 +58,13 @@ Relevé sur les 6 premiers Mo de l'export (16 304 lignes, dont 1 162 vendues en 
 - Certains nombres sont des calculs (« 566.666666666667 ») : arrondis avant d'écrire, sinon le fichier grossit pour rien.
 - Des lignes n'ont pas le bon nombre de colonnes : écarte-les et compte-les. Les guillemets ne protègent rien, c'est du texte.
 
+L'export entier, lu le 24 décembre 2026 : 1,5 Go compressé (0,9 dans le PRD), lu en 83 s par Node, en flux.
+
+- 4 982 695 lignes, dont 2 françaises au mauvais nombre de colonnes. 1 310 266 produits vendus en France, 909 098 avec un nom, les
+  calories et les trois macros.
+- Le 50 000e plus scanné a été vu par 8 personnes, le 100 000e par 3 : 50 000 couvrent bien les produits courants.
+- Plus de la moitié n'ont d'unité ni dans `quantity` ni dans `serving_size` : la base se déduit alors des catégories (50 899 boissons).
+
 ## Étape 2 : actions GitHub
 
 Dernières versions : `actions/checkout@v7`, `actions/setup-node@v7`, `actions/configure-pages@v6`,

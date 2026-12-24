@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 // L'heure d'un essai s'écrit à l'heure de l'appli, quel que soit le fuseau de la machine.
@@ -6,7 +8,8 @@ process.env.TZ = 'Europe/Paris';
 // DIST_DIR et E2E_PORT permettent de lancer des essais en parallèle sans se gêner.
 const port = Number(process.env.E2E_PORT ?? 4173);
 const dist = process.env.DIST_DIR ?? 'dist';
-const vite = 'node node_modules/vite/bin/vite.js';
+// Par son paquet et non par un chemin : la suite se joue aussi depuis une copie du dépôt rangée dans .cache/.
+const vite = `node "${join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js')}"`;
 
 /** L'appli construite. */
 const app = `http://localhost:${port}/kcalculator/`;

@@ -1,0 +1,42 @@
+import { DAY_LINES } from '../core/activities.ts';
+import type { Body, Week } from '../core/estimate.ts';
+import { roundTo } from '../core/numbers.ts';
+import type { Db } from './db.ts';
+import { readState, writeState } from './state.ts';
+
+/** Le corps, la semaine type (app_state 'body' et 'week') et les pesées (C10, C11). */
+export async function readBody(db: Db): Promise<Body> {
+  const empty: Body = { sex: null, birth: null, height: null, body_fat: null, formula: 'mifflin' };
+  return (await readState<Body>(db, 'body')) ?? empty;
+}
+
+export async function writeBody(db: Db, body: Body): Promise<void> {
+  await writeState(db, 'body', body);
+}
+
+/** Préremplie par DAY_LINES tant que rien n'est écrit. */
+export async function readWeek(db: Db): Promise<Week> {
+  const usual = { hours: Object.fromEntries(DAY_LINES.map(({ id, hours }) => [id, hours])), mets: {}, sports: [] };
+  return (await readState<Week>(db, 'week')) ?? usual;
+}
+
+export async function writeWeek(db: Db, week: Week): Promise<void> {
+  await writeState(db, 'week', week);
+}
+
+/** Une pesée par jour, au dixième : la nouvelle remplace celle du jour (S1). */
+export async function weigh(db: Db, day: string, kg: number): Promise<void> {
+  await db.run('INSERT INTO weighing (day, kg) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET kg = excluded.kg', [
+    day,
+    roundTo(kg, 1),
+  ]);
+}
+
+/** La dernière pesée jusqu'à ce jour, compris. */
+export async function lastWeighing(db: Db, day: string): Promise<{ day: string; kg: number } | null> {
+  const row = await db.get<{ day: string; kg: number }>(
+    'SELECT day, kg FROM weighing WHERE day <= ? ORDER BY day DESC LIMIT 1',
+    [day],
+  );
+  return row ?? null;
+}

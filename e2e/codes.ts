@@ -1,9 +1,10 @@
 /** Des codes-barres dessinés pour les essais : une photo, ou ce que filme une caméra simulée. */
 import { mkdir, open, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
 
-const wasm = await readFile('node_modules/zxing-wasm/dist/writer/zxing_writer.wasm');
+const wasm = await readFile(createRequire(import.meta.url).resolve('zxing-wasm/writer/zxing_writer.wasm'));
 prepareZXingModule({ overrides: { wasmBinary: new Uint8Array(wasm).buffer } });
 
 const FORMATS: Record<number, 'EAN8' | 'UPCA' | 'EAN13'> = { 8: 'EAN8', 12: 'UPCA', 13: 'EAN13' };

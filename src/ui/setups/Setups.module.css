@@ -1,0 +1,22 @@
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 16px 14px;
+}
+
+.taken {
+  flex: 1 0 100%;
+  font-weight: 600;
+}
+
+.taken:empty {
+  display: none;
+}
+
+.note {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}

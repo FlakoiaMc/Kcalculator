@@ -1,0 +1,153 @@
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.help {
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.bounds {
+  padding: 0 16px 10px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+/* La roue d'iOS, en pastille comme dans kit/Field.module.css. */
+.date {
+  min-width: 9rem;
+  max-width: 100%;
+  min-height: 44px;
+  margin-block: 4px;
+  padding: 0 12px;
+  border-radius: 22px;
+  background: var(--fill);
+  text-align: center;
+}
+
+.date::-webkit-date-and-time-value {
+  text-align: center;
+}
+
+.date::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.sport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.pace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: -4px;
+}
+
+.pace > input {
+  flex: 1 1 4.5rem;
+  width: 4.5rem;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.caption {
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.steps h3 {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.steps p {
+  color: var(--text-2);
+}
+
+.steps strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Le résultat, dans le bas fixe : court, pour laisser voir ce qui se règle. */
+.result {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.kcal {
+  font-size: min(1.375rem, 30px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: min(0.875rem, 20px);
+}
+
+.small > span {
+  white-space: nowrap;
+}
+
+.current {
+  font-size: min(0.8125rem, 20px);
+  color: var(--text-2);
+}
+
+.message {
+  flex: 1 0 100%;
+  font-size: min(0.875rem, 20px);
+}
+
+.message:empty {
+  display: none;
+}
+
+.actions {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: min(1rem, 22px);
+}
+
+.actions > * {
+  flex: 1 1 auto;
+}
+
+/* Texte borné, comme les barres d'iOS, et jamais plus de la moitié de l'écran : au-delà, il défile. */
+.foot {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 50dvh;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}

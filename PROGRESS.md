@@ -9,12 +9,30 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 2. Installation, sauvegarde, mises à jour | Finie le 24 décembre 2026. Rien n'est en ligne |
 | 3. Codes-barres et produits | Finie le 24 décembre 2026 |
 | 4. Photo, phrase, étiquette | Finie le 24 décembre 2026. Jamais essayée avec une vraie clé |
-| 5 à 8, puis recette finale | À faire |
+| 5. Setups et estimation | Finie le 24 décembre 2026 |
+| 6 à 8, puis recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 5
+
+Une cible s'estime depuis le corps et la semaine type, ou se tape. Plusieurs setups se gardent ; un seul est actif.
+
+**Vérifié** : les dix cas de `golden.json`, à l'identique (`src/core/estimate.test.ts`) ; exemples C de la partie 11 ; « seche » trouve
+« Sèche » ; blocages et plancher ; la cible d'hier ne bouge pas ; l'estimation rouverte retrouve la saisie. Recette par l'écran seul, avec le
+profil du PRD : 1 961 kcal, P 192, G 136, L 72 (`e2e/etape-5.spec.ts`).
+
+**Écarts et choix**
+
+1. **C10** Avec Katch-McArdle, seuls le poids et la masse grasse sont demandés : la formule ne lit rien d'autre.
+2. **C7** La copie de « Sèche 2 » s'appelle « Sèche 3 ». L'actif dit en permanence pourquoi il ne se supprime pas.
+3. **C18** « Fermer » garde la saisie dans `app_state`, clé `estimator` ; « Utiliser » et « Ajuster » l'effacent. « Utiliser » ramène à
+   l'écran d'où l'on vient.
+4. **C17** Sous le métabolisme de base, le bas affiche d'emblée les nombres remontés ; « Garder » reste à côté.
+5. **C3** Une estimation hors des bornes de 800 à 10 000 kcal bloque « Utiliser », comme dans Cibles.
 
 ## Étape 4
 

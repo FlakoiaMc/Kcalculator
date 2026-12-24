@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Target } from '../src/core/types.ts';
+import type { Db } from '../src/db/db.ts';
+import type { Proposal } from '../src/db/setups.ts';
 import { writeState } from '../src/db/state.ts';
 import { saveTargets } from '../src/db/targets.ts';
 import { databaseFile, openApp } from './app.ts';
@@ -9,10 +11,12 @@ const [YESTERDAY, TODAY] = ['2026-12-23', '2026-12-24'];
 const CUT: Target = { kcal: 1961, protein: 140, carbs: 213, fat: 61 };
 
 /** Un brouillon rouvre l'écran (D4) : l'essai ne dépend pas de l'accueil. `saved` : la cible d'hier. */
-const open = async (page: Page, saved?: Target, value: unknown = null) => {
-  const seed = async (db: Parameters<typeof writeState>[0]) => {
+const open = async (page: Page, saved?: Target, value: unknown = null, more?: (db: Db) => Promise<void>, over: object[] = []) => {
+  const seed = async (db: Db) => {
     if (saved) await saveTargets(db, saved, YESTERDAY);
-    const layers = [{ id: 1, kind: 'screen', screen: { name: 'targets' } }];
+    await more?.(db);
+    const screens = [{ name: 'targets' }, ...over];
+    const layers = screens.map((screen, i) => ({ id: i + 1, kind: 'screen', screen }));
     await writeState(db, 'draft.targets', { value, layers, day: TODAY, leftOn: TODAY });
   };
   await openApp(page, { now: `${TODAY}T12:30`, seed });
@@ -78,6 +82,60 @@ test('C4 D4 une saisie interrompue se retrouve ; enregistrée, elle vaut pour au
   await page.reload();
   await expect(page.getByRole('button', { name: "Aujourd'hui" })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cibles' })).toHaveCount(0);
+  await expect.poll(() => savedTargets(page)).toEqual([[YESTERDAY, 1961], [TODAY, 2100]]);
+});
+
+/** Un métabolisme de base de 1 725 kcal : homme, 37 ans, 180 cm, 78 kg. */
+const withBody = async (db: Db) => {
+  await writeState(db, 'body', { sex: 'male', birth: '1989-06-01', height: 180, body_fat: null, formula: 'mifflin' });
+  await db.run('INSERT INTO weighing (day, kg) VALUES (?, 78)', [YESTERDAY]);
+};
+const FLOOR = "1 700 kcal, c'est moins que ce que ton corps dépense au repos : 1 725 kcal.";
+
+test('C17 une cible tapée sous le métabolisme de base l’explique, sans bloquer', async ({ page }) => {
+  await open(page, CUT, null, withBody);
+  await field(page, 'Calories').fill('1725');
+  await expect(page.getByText('dépense au repos')).toHaveCount(0);
+  await field(page, 'Calories').fill('1700');
+  await expect(page.getByText(FLOOR)).toBeVisible();
+  await expect(save(page)).toBeEnabled();
+  await checkScreen(page, 'cibles-plancher');
+});
+
+test('C17 corps inconnu : la phrase ne se montre pas', async ({ page }) => {
+  await open(page, CUT);
+  await field(page, 'Calories').fill('900');
+  await field(page, 'Lipides').fill('30');
+  await expect(save(page)).toBeEnabled();
+  await expect(page.getByText('dépense au repos')).toHaveCount(0);
+});
+
+test('C9 Cibles mène à Setups par la rangée « Setup », et à l’estimation', async ({ page }) => {
+  await open(page, CUT);
+  await page.getByRole('button', { name: /^Setup/ }).click();
+  await expect(page.getByRole('heading', { name: 'Setups' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page.getByRole('button', { name: /^Setup\s+Mes cibles$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Estimer mes calories' }).click();
+  await expect(page.getByRole('heading', { name: 'Estimation' })).toBeVisible();
+});
+
+test('C18 « Ajuster » part des nombres proposés ; enregistrés, ils remplissent le setup et ferment l’estimation', async ({ page }) => {
+  const proposed: Proposal = {
+    target: { kcal: 2000, protein: 150, carbs: 200, fat: 67 },
+    goal: 'cut',
+    delta: -0.2,
+    sport_mode: 'included',
+    trace: { day: TODAY, kg: 78, bmr: 1725, nap: 1.45, dej: 2500, protein_per_kg: 2.4, fat_per_kg: 0.9, floor: false },
+    setupId: null,
+  };
+  await open(page, CUT, null, withBody, [{ name: 'estimate', goal: 'cut', forNew: true }, { name: 'targets', proposed }]);
+  await shows(page, '2 000', '150', '200', '67');
+  await checkScreen(page, 'cibles-ajuster');
+  await field(page, 'Calories').fill('2100');
+  await save(page).click();
+  await expect(page.getByRole('button', { name: /^Setup\s+Sèche$/ })).toBeVisible();
+  await shows(page, '2 100', '150', '224', '67');
   await expect.poll(() => savedTargets(page)).toEqual([[YESTERDAY, 1961], [TODAY, 2100]]);
 });
 
