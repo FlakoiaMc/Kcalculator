@@ -1,0 +1,263 @@
+{
+ "code": "3011360030498",
+ "errors": [],
+ "product": {
+  "brands": "Lesieur",
+  "code": "3011360030498",
+  "nutrition": {
+   "aggregated_set": {
+    "nutrients": {
+     "alcohol": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 1,
+      "source_per": "100g",
+      "unit": "% vol",
+      "value": 0.0105
+     },
+     "calcium": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 1,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0.008412343
+     },
+     "carbohydrates": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 2.8
+     },
+     "energy-kcal": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kcal",
+      "value": 650,
+      "value_computed": 645.2
+     },
+     "energy-kj": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kJ",
+      "value": 2674,
+      "value_computed": 2654.6
+     },
+     "fat": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 70
+     },
+     "fiber": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 1,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0.02941
+     },
+     "polyols": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 1,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0
+     },
+     "proteins": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 1
+     },
+     "salt": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 1.3,
+      "value_computed": 1.3
+     },
+     "saturated-fat": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 5.5
+     },
+     "sugars": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 2
+     }
+    },
+    "per": "100g",
+    "preparation": "as_sold"
+   },
+   "input_sets": [
+    {
+     "last_updated_t": 1771875794,
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 2.8,
+       "value_string": "2.8"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 650,
+       "value_computed": 645.2,
+       "value_string": "650"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 2674,
+       "value_computed": 2654.6,
+       "value_string": "2674"
+      },
+      "fat": {
+       "unit": "g",
+       "value": 70,
+       "value_string": "70"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 1,
+       "value_string": "1"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 1.3,
+       "value_computed": 1.3,
+       "value_string": "1.3"
+      },
+      "saturated-fat": {
+       "unit": "g",
+       "value": 5.5,
+       "value_string": "5.5"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 2,
+       "value_string": "2"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "packaging"
+    },
+    {
+     "nutrients": {
+      "alcohol": {
+       "modifier": "~",
+       "unit": "% vol",
+       "value": 0.0105,
+       "value_string": "0.0105"
+      },
+      "calcium": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.008412343,
+       "value_string": "0.008412343"
+      },
+      "carbohydrates": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 2.879771,
+       "value_string": "2.879771"
+      },
+      "energy-kcal": {
+       "modifier": "~",
+       "unit": "kcal",
+       "value": 646.74436,
+       "value_computed": 645.581324,
+       "value_string": "646.74436"
+      },
+      "energy-kj": {
+       "modifier": "~",
+       "unit": "kJ",
+       "value": 2661.2855,
+       "value_computed": 2656.211552,
+       "value_string": "2661.2855"
+      },
+      "fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 69.989196,
+       "value_string": "69.989196"
+      },
+      "fiber": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.02941,
+       "value_string": "0.02941"
+      },
+      "polyols": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "proteins": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 1.006789,
+       "value_string": "1.006789"
+      },
+      "salt": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 1.44423386,
+       "value_computed": 1.372353145,
+       "value_string": "1.44423386"
+      },
+      "saturated-fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 5.3724317,
+       "value_string": "5.3724317"
+      },
+      "sugars": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 2.025362,
+       "value_string": "2.025362"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "estimate",
+     "source_description": "Estimate from ingredients"
+    }
+   ]
+  },
+  "product_name": "Mayonnaise Classique à l'huile de colza",
+  "product_name_fr": "Mayonnaise Classique à l'huile de colza",
+  "product_quantity": 175,
+  "product_quantity_unit": "g",
+  "quantity": "175 g e",
+  "schema_version": 1004,
+  "serving_quantity": 100,
+  "serving_quantity_unit": "g",
+  "serving_size": "100 g"
+ },
+ "result": {
+  "id": "product_found",
+  "lc_name": "Produit trouvé",
+  "name": "Product found"
+ },
+ "status": "success",
+ "warnings": []
+}

@@ -1,0 +1,31 @@
+.name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  display: grid;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.quiet {
+  color: var(--text-2);
+}
+
+/* Pas de filet entre un champ corrigé et sa valeur d'origine. Le nom doublé passe devant la règle du kit. */
+li:has(+ .origin.origin):not(:last-child)::after {
+  display: none;
+}
+
+/* Sous le champ corrigé, contre lui : la valeur qu'il remplace. */
+.origin {
+  position: relative;
+  margin-top: -6px;
+  padding: 0 16px 12px;
+  text-align: right;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}

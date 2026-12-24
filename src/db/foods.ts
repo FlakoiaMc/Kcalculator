@@ -1,16 +1,25 @@
+import { doubtOf } from '../core/foodForm.ts';
 import { quantityToAdd } from '../core/measure.ts';
 import { NUTRIENTS, type Basis, type Food, type FoodInput, type FoodItem, type FoodUnit, type Quantity } from '../core/types.ts';
 import type { Db } from './db.ts';
+import { fillPending } from './products.ts';
 
 const UNIT = 'label, kind, amount, position, origin';
 const INPUT = ['name', 'basis', ...NUTRIENTS] as const;
 
-export const foodItems = (db: Db) =>
-  db.all<FoodItem>(
-    `SELECT id, source, name, brand, basis, kcal, is_favorite, quality_note,
-            name || COALESCE(', ' || brand, '') AS label, food_group AS "group", food_subgroup AS subgroup
-     FROM food_current`,
-  );
+/** Ce que lit la recherche. `quality_note` : ce que la fiche a de douteux aujourd'hui, en clair (P5). */
+export async function foodItems(db: Db): Promise<FoodItem[]> {
+  const [items, judged] = await Promise.all([
+    db.all<FoodItem>(
+      `SELECT id, source, name, brand, basis, kcal, is_favorite, NULL AS quality_note,
+              name || COALESCE(', ' || brand, '') AS label, food_group AS "group", food_subgroup AS subgroup
+       FROM food_current`,
+    ),
+    db.all<Food>("SELECT * FROM food_current WHERE source <> 'ciqual'"), // Ciqual a été contrôlée à l'import (A6)
+  ]);
+  const doubts = new Map(judged.map((food) => [food.id, doubtOf(food)?.text]));
+  return items.map((item) => ({ ...item, quality_note: doubts.get(item.id) ?? null }));
+}
 
 /** « Déjà utilisés » : la dernière ligne écrite d'abord, quel que soit le jour noté (A10). */
 export async function recentFoodIds(db: Db, limit = 20): Promise<number[]> {
@@ -69,13 +78,19 @@ const addUnit = async (tx: Db, foodId: number, unit: FoodInput['unit']) => {
   );
 };
 
-export const createFood = (db: Db, input: FoodInput): Promise<number> =>
+/** `barcode` : le produit était inconnu, la fiche garde son code (P7) et remplit les lignes qui l'attendaient (P8). */
+export interface NewFood extends FoodInput {
+  barcode?: string | undefined;
+}
+
+export const createFood = (db: Db, input: NewFood): Promise<number> =>
   db.tx(async (tx) => {
     const { lastId } = await tx.run(
-      `INSERT INTO food (source, ${INPUT.join(', ')}) VALUES ('personal'${', ?'.repeat(INPUT.length)})`,
-      values(input),
+      `INSERT INTO food (source, source_code, ${INPUT.join(', ')}) VALUES ('personal', ?${', ?'.repeat(INPUT.length)})`,
+      [input.barcode ?? null, ...values(input)],
     );
     await addUnit(tx, lastId, input.unit);
+    if (input.barcode) await fillPending(tx, lastId);
     return lastId;
   });
 
@@ -87,8 +102,14 @@ export const updateFood = (db: Db, id: number, input: FoodInput): Promise<void> 
       [...values(input), id],
     );
     if (!changes) throw new Error('Seul un aliment personnel se modifie.');
+    await setUserUnit(tx, id, input.unit);
+  });
+
+/** La mesure ajoutée par l'utilisateur, sur n'importe quelle fiche ; celles de la fiche restent. null : la retire. */
+export const setUserUnit = (db: Db, id: number, unit: FoodInput['unit']): Promise<void> =>
+  db.tx(async (tx) => {
     await tx.run("DELETE FROM food_unit WHERE food_id = ? AND origin = 'user'", [id]);
-    await addUnit(tx, id, input.unit);
+    await addUnit(tx, id, unit);
   });
 
 /** Les lignes notées gardent leurs valeurs, sans lien vers la fiche. */

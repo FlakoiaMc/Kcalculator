@@ -1,0 +1,40 @@
+{
+ "hits": [
+  {
+   "code": "3250393486777",
+   "brands": [
+    "xx:Netto"
+   ],
+   "quantity": "850 g",
+   "product_name": "Skyr nature 850g",
+   "_score": 14.070002
+  },
+  {
+   "code": "5713507027450",
+   "quantity": "450 g",
+   "product_name": "Skyr citron",
+   "_score": 14.070002
+  },
+  {
+   "code": "3023290069462",
+   "brands": [
+    "xx:Siggi's"
+   ],
+   "quantity": "2 x 140g",
+   "product_name": "Skyr & céréales",
+   "_score": 14.038121
+  }
+ ],
+ "aggregations": null,
+ "facets": {},
+ "charts": {},
+ "page": 1,
+ "page_size": 3,
+ "page_count": 391,
+ "debug": null,
+ "took": 14,
+ "timed_out": false,
+ "count": 1171,
+ "is_count_exact": true,
+ "warnings": null
+}

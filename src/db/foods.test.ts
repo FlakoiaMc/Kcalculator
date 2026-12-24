@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Basis, FoodInput, Quantity } from '../core/types.ts';
 import type { Db } from './db.ts';
-import { createFood, deleteFood, foodById, foodItems, quantitiesToAdd, recentFoodIds, updateFood } from './foods.ts';
+import { createFood, deleteFood, foodById, foodItems, quantitiesToAdd, recentFoodIds, setUserUnit, updateFood } from './foods.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
 
@@ -48,7 +48,7 @@ test('A9 l’index de recherche : « nom, marque », groupes de Ciqual, calories
     },
     {
       ...{ id: 2, source: 'off', name: 'Yaourt nature', brand: 'Marque test', basis: 'g', kcal: 60, is_favorite: 1 },
-      ...{ quality_note: 'sucres > glucides', label: 'Yaourt nature, Marque test', group: '04', subgroup: 'oeufs' },
+      ...{ quality_note: 'Plus de sucres que de glucides.', label: 'Yaourt nature, Marque test', group: '04', subgroup: 'oeufs' },
     },
     {
       ...{ id: bar, source: 'personal', name: 'Barre maison', brand: null, basis: 'piece', kcal: null, is_favorite: 0 },
@@ -180,4 +180,24 @@ test('A12 une fiche Ciqual ou un produit ne se modifie ni ne se supprime ainsi',
   for (const id of [egg, yogurt, bar, bar]) await deleteFood(db, id); // « Supprimer » touché deux fois : sans effet
   assert.deepEqual(await db.all('SELECT * FROM food'), before);
   assert.deepEqual(await db.all('SELECT * FROM food_unit'), []);
+});
+
+test('P7 une fiche créée d’après l’emballage garde le code du produit inconnu', async () => {
+  const db = await fresh();
+  const id = await createFood(db, { ...input('Biscuits', { kcal: 450 }), barcode: '3000000000001' });
+  assert.equal((await foodById(db, id))!.food.source_code, '3000000000001');
+  const plain = await createFood(db, input('Pain'));
+  assert.equal((await foodById(db, plain))!.food.source_code, null);
+});
+
+test('P6 une mesure ajoutée à une fiche Ciqual laisse les siennes, et se retire', async () => {
+  const db = await fresh();
+  const id = await reference(db, 'Oeuf');
+  await db.run("INSERT INTO food_unit (food_id, label, kind, amount, origin) VALUES (?, 'œuf', 'piece', 50, 'reference')", [id]);
+  const labels = async () => (await foodById(db, id))!.units.map(({ label }) => label).toSorted();
+  await setUserUnit(db, id, { label: 'gros œuf', amount: 65 });
+  await setUserUnit(db, id, { label: 'petit œuf', amount: 40 });
+  assert.deepEqual(await labels(), ['petit œuf', 'œuf']);
+  await setUserUnit(db, id, null);
+  assert.deepEqual(await labels(), ['œuf']);
 });

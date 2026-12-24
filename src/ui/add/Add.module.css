@@ -15,3 +15,31 @@
 .problem:empty {
   display: none;
 }
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ways > * {
+  flex: 1 1 auto;
+}
+
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  color: var(--text-2);
+}
+
+.failure > p {
+  flex: 1 1 10rem;
+}
+
+/* En très grand texte, le badge passe à la ligne au lieu de déborder. */
+.doubt {
+  white-space: normal;
+}

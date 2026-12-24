@@ -1,0 +1,126 @@
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.camera {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  max-height: 54dvh;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #09090b;
+}
+
+.camera[hidden],
+.camera > canvas[hidden] {
+  display: none;
+}
+
+.camera > video,
+.camera > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Le code se lit partout dans l'image : le cadre dit seulement où viser. */
+.frame {
+  position: absolute;
+  inset: 32% 9%;
+  border: 3px solid #fafafa;
+  border-radius: 16px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+}
+
+.hint {
+  text-align: center;
+  color: var(--text-2);
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+}
+
+/* La fiche se pose sur l'écran du scanner, pas sur une feuille : la fermer rend la caméra. */
+.panel {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: calc(100% - var(--safe-top) - 12px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--page) calc(16px + var(--safe-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--card);
+}
+
+.close {
+  display: block;
+  width: 100px;
+  height: 44px;
+  margin: 0 auto -28px;
+}
+
+.close::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 31px;
+  border-radius: 3px;
+  background: var(--text-2);
+  opacity: 0.45;
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--text-2);
+}
+
+.kcal {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.values {
+  display: grid;
+  gap: 14px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 12px;
+}
+
+.code {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: max(16px, min(1.25rem, 7vw));
+}

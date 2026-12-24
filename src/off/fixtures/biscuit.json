@@ -1,0 +1,324 @@
+{
+ "code": "3175680011480",
+ "errors": [],
+ "product": {
+  "brands": "Gerblé",
+  "code": "3175680011480",
+  "nutrition": {
+   "aggregated_set": {
+    "nutrients": {
+     "alcohol": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 2,
+      "source_per": "100g",
+      "unit": "% vol",
+      "value": 0
+     },
+     "calcium": {
+      "source": "packaging",
+      "source_index": 1,
+      "source_per": "serving",
+      "unit": "g",
+      "value": 0.4
+     },
+     "carbohydrates": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 64
+     },
+     "energy-kcal": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kcal",
+      "value": 467,
+      "value_computed": 467.2
+     },
+     "energy-kj": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kJ",
+      "value": 1961,
+      "value_computed": 1960.8
+     },
+     "fat": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 18
+     },
+     "fiber": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 4.6
+     },
+     "polyols": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 2,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0
+     },
+     "proteins": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 10
+     },
+     "salt": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0.38,
+      "value_computed": 0.38
+     },
+     "saturated-fat": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 2
+     },
+     "sugars": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 17
+     }
+    },
+    "per": "100g",
+    "preparation": "as_sold"
+   },
+   "input_sets": [
+    {
+     "last_updated_t": 1772815464,
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 64,
+       "value_string": "64"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 467,
+       "value_computed": 467.2,
+       "value_string": "467"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 1961,
+       "value_computed": 1960.8,
+       "value_string": "1961"
+      },
+      "fat": {
+       "unit": "g",
+       "value": 18,
+       "value_string": "18"
+      },
+      "fiber": {
+       "unit": "g",
+       "value": 4.6,
+       "value_string": "4.6"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 10,
+       "value_string": "10"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 0.38,
+       "value_computed": 0.38,
+       "value_string": "0.38"
+      },
+      "saturated-fat": {
+       "unit": "g",
+       "value": 2,
+       "value_string": "2"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 17,
+       "value_string": "17"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "packaging"
+    },
+    {
+     "nutrients": {
+      "calcium": {
+       "unit": "g",
+       "value": 0.04,
+       "value_string": "0.04"
+      },
+      "carbohydrates": {
+       "unit": "g",
+       "value": 6,
+       "value_string": "6"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 44,
+       "value_computed": 44.2,
+       "value_string": "44"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value_computed": 185.2
+      },
+      "fat": {
+       "unit": "g",
+       "value": 1.6,
+       "value_string": "1.6"
+      },
+      "fiber": {
+       "unit": "g",
+       "value": 1.3,
+       "value_string": "1.3"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 0.8,
+       "value_string": "0.8"
+      },
+      "salt": {
+       "unit": "g",
+       "value_computed": 0.05
+      },
+      "saturated-fat": {
+       "unit": "g",
+       "value": 0.2,
+       "value_string": "0.2"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 1.7,
+       "value_string": "1.7"
+      }
+     },
+     "per": "serving",
+     "per_quantity": 10,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "packaging"
+    },
+    {
+     "nutrients": {
+      "alcohol": {
+       "modifier": "~",
+       "unit": "% vol",
+       "value": 0,
+       "value_string": "0"
+      },
+      "calcium": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.120685026,
+       "value_string": "0.120685026"
+      },
+      "carbohydrates": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 61.139155,
+       "value_string": "61.139155"
+      },
+      "energy-kcal": {
+       "modifier": "~",
+       "unit": "kcal",
+       "value": 456.566,
+       "value_computed": 456.513844,
+       "value_string": "456.566"
+      },
+      "energy-kj": {
+       "modifier": "~",
+       "unit": "kJ",
+       "value": 1914.704,
+       "value_computed": 1914.390772,
+       "value_string": "1914.704"
+      },
+      "fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 17.98622,
+       "value_string": "17.98622"
+      },
+      "fiber": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 6.62058,
+       "value_string": "6.62058"
+      },
+      "polyols": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "proteins": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 9.210021,
+       "value_string": "9.210021"
+      },
+      "salt": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.178198,
+       "value_computed": 0.1384038,
+       "value_string": "0.178198"
+      },
+      "saturated-fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 1.8271536,
+       "value_string": "1.8271536"
+      },
+      "sugars": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 17.06017,
+       "value_string": "17.06017"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "estimate",
+     "source_description": "Estimate from ingredients"
+    }
+   ]
+  },
+  "product_name": "Sésame",
+  "product_name_fr": "Sésame",
+  "product_quantity": 230,
+  "product_quantity_unit": "g",
+  "quantity": "230 g",
+  "schema_version": 1004,
+  "serving_quantity": 10,
+  "serving_quantity_unit": "g",
+  "serving_size": "1 biscuit (10 g)"
+ },
+ "result": {
+  "id": "product_found",
+  "lc_name": "Produit trouvé",
+  "name": "Product found"
+ },
+ "status": "success",
+ "warnings": []
+}

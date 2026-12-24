@@ -229,7 +229,7 @@ test('A12 un aliment personnel se modifie depuis sa ligne ; sa fiche supprimée,
   await openEntry(page, [EGG, [personal('Granola maison'), g(50)]]);
   await page.getByRole('button', { name: 'Plus : Oeuf cru' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: "Changer l'aliment" })).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /la fiche/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('button', { name: /la fiche/ })).toHaveText(['Corriger la fiche']); // P6 : pas « Modifier »
   await page.keyboard.press('Escape');
   await act(page, 'Granola maison', 'Modifier la fiche');
   await page.getByRole('button', { name: 'Retour' }).click();

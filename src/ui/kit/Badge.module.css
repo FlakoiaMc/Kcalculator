@@ -13,6 +13,11 @@
   vertical-align: 0.08em;
 }
 
+/* En grand texte, un badge de deux mots passe à la ligne au lieu de sortir de la carte. */
+.badge {
+  white-space: normal;
+}
+
 .badge,
 .cuit {
   background: var(--fill);

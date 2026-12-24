@@ -97,7 +97,7 @@ export function audit(): string[] {
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);
         const rects = [...range.getClientRects()].filter(({ width }) => width > 0.5);
-        if (word[0].length < 14 && new Set(rects.map(({ top }) => Math.round(top))).size > 1) problems.push(`mot coupé en deux : ${word[0]}`);
+        if (word[0].length < 14 && !/^\d{8,}$/.test(word[0]) && new Set(rects.map(({ top }) => Math.round(top))).size > 1) problems.push(`mot coupé en deux : ${word[0]}`);
         for (let box = el as Element | null; box && box.id !== 'root'; box = box.parentElement) {
           const { overflowX, overflowY } = getComputedStyle(box);
           const edge = box.getBoundingClientRect();

@@ -1,0 +1,177 @@
+{
+ "code": "3068320115160",
+ "errors": [],
+ "product": {
+  "brands": "Salvetat",
+  "code": "3068320115160",
+  "nutrition": {
+   "aggregated_set": {
+    "nutrients": {
+     "calcium": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0.016
+     },
+     "carbohydrates": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "energy-kcal": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "kcal",
+      "value": 0,
+      "value_computed": 0
+     },
+     "energy-kj": {
+      "modifier": "~",
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "kJ",
+      "value": 0
+     },
+     "fat": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "fiber": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "proteins": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "salt": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0.00125,
+      "value_computed": 0.00125
+     },
+     "saturated-fat": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "sugars": {
+      "source": "packaging",
+      "source_index": 0,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     }
+    },
+    "per": "100ml",
+    "preparation": "as_sold"
+   },
+   "input_sets": [
+    {
+     "last_updated_t": 1773789650,
+     "nutrients": {
+      "calcium": {
+       "unit": "g",
+       "value": 0.016,
+       "value_string": "0.016"
+      },
+      "carbohydrates": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 0,
+       "value_computed": 0,
+       "value_string": "0"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value_computed": 0
+      },
+      "fat": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "fiber": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 0.00125,
+       "value_computed": 0.00125,
+       "value_string": "0.00125"
+      },
+      "saturated-fat": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      }
+     },
+     "per": "100ml",
+     "per_quantity": 100,
+     "per_unit": "ml",
+     "preparation": "as_sold",
+     "source": "packaging"
+    },
+    {
+     "nutrients": {},
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "estimate",
+     "source_description": "Estimate from ingredients"
+    }
+   ]
+  },
+  "product_name": "La salvetat",
+  "product_name_fr": "La salvetat",
+  "product_quantity": 1250,
+  "product_quantity_unit": "ml",
+  "quantity": "1.25 l",
+  "schema_version": 1004,
+  "serving_quantity": 1000,
+  "serving_quantity_unit": "ml",
+  "serving_size": "1 L"
+ },
+ "result": {
+  "id": "product_found",
+  "lc_name": "Produit trouvé",
+  "name": "Product found"
+ },
+ "status": "success",
+ "warnings": []
+}

@@ -1,0 +1,16 @@
+{
+ "code": "99999999",
+ "errors": [],
+ "product": {
+  "code": "99999999",
+  "product_name": "Fischdose - Kleinzeug ohne Etikett",
+  "schema_version": 1004
+ },
+ "result": {
+  "id": "product_found",
+  "lc_name": "Produit trouvé",
+  "name": "Product found"
+ },
+ "status": "success",
+ "warnings": []
+}

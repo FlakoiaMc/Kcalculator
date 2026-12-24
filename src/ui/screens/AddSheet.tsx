@@ -2,9 +2,10 @@ import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef } 
 import { addDays } from '../../core/day.ts';
 import { fmtKcal, plural } from '../../core/format.ts';
 import { copyable, entryView } from '../../db/journal.ts';
-import { unlock, useCleared } from '../add/add.ts';
+import { unlock, useField } from '../add/add.ts';
 import styles from '../add/Add.module.css';
 import { Results } from '../add/Results.tsx';
+import { Ways } from '../add/Ways.tsx';
 import { useDraft } from '../drafts.ts';
 import { sumText } from '../home/amounts.ts';
 import { copyYesterday } from '../journal.ts';
@@ -24,11 +25,11 @@ export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replace
   // La lettre tapée s'affiche d'abord, les résultats la rattrapent (partie 16 : moins de 100 ms par frappe).
   const asked = useDeferredValue(query);
 
-  const onCleared = useEffectEvent(() => {
-    setQuery('');
+  const onField = useEffectEvent((clear: boolean) => {
+    if (clear) setQuery('');
     head.current!.querySelector('input')!.focus(); // dans le geste, sinon iOS range le clavier
   });
-  useEffect(() => useCleared.subscribe(() => onCleared()), []);
+  useEffect(() => useField.subscribe((now, before) => onField(now.cleared !== before.cleared)), []);
   useLayoutEffect(() => {
     head.current!.closest('[role=dialog]')!.querySelector('[data-scroll]')!.scrollTop = 0;
   }, [asked]);
@@ -59,6 +60,7 @@ export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replace
         </>
       }
     >
+      {!query && <Ways {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })} />}
       {!query && !entryId && <CopyYesterday />}
       <Results query={asked} replacing={replacing} />
     </Sheet>

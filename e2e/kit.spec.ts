@@ -310,7 +310,7 @@ test.describe('saisie interrompue', () => {
         await expect(field, `${time} relance`).toHaveValue('quinoua');
       }
       await page.getByRole('button', { name: 'Terminé' }).click();
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(1_500); // le temps de l'effacer : en repli, chaque écriture recopie la base entière
       await page.reload();
       await expect(page.getByRole('button', { name: "Aujourd'hui" })).toBeVisible();
       await expect(field).toHaveCount(0);

@@ -1,0 +1,115 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { addPending } from '../../db/products.ts';
+import { OffError } from '../../off/client.ts';
+import { lookup, type Lookup } from '../../off/lookup.ts';
+import { showError } from '../errors.ts';
+import { Button } from '../kit/index.ts';
+import { chooseFood, createWithCode } from './add.ts';
+import { Found, type FoundProps } from './Found.tsx';
+import styles from './Scan.module.css';
+
+type Answer = Lookup | { found: 'busy'; retryIn: number };
+
+interface ResultProps extends Omit<FoundProps, 'foodId'> {
+  code: string;
+  layerId: number;
+}
+
+/** Le code lu, cherché dans l'ordre de P3, et ce qu'on peut en faire. `code` est normalisé. */
+export function Result({ code, layerId, ...actions }: ResultProps) {
+  const [answer, setAnswer] = useState<Answer>();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setAnswer(undefined);
+    ask(code).then((next) => current && setAnswer(next), showError);
+    return () => {
+      current = false;
+    };
+  }, [code, attempt]);
+
+  if (!answer) return <Message code={code} text="Recherche du produit…" />;
+  if (answer.found === 'food') return <Found foodId={answer.foodId} {...actions} />;
+
+  const { replacing, saving, onAdd } = actions;
+  const pending = (more: boolean) => onAdd((tx, entryId) => addPending(tx, entryId, code), `Produit ${code}`, more);
+  const create = (
+    <Button wide onPress={() => createWithCode(layerId, code)}>
+      Créer
+    </Button>
+  );
+  const choose = (
+    <Button wide onPress={() => chooseFood(layerId)}>
+      Choisir un aliment
+    </Button>
+  );
+  // Changer l'aliment d'une ligne demande des valeurs : un produit à venir ne la remplace pas.
+  const later = !replacing && (
+    <Button wide disabled={saving} onPress={() => pending(false)}>
+      Plus tard
+    </Button>
+  );
+
+  switch (answer.found) {
+    case 'store':
+      return (
+        <Message code={code} text="Ce code est propre au magasin.">
+          {create}
+          {choose}
+        </Message>
+      );
+    case 'unknown':
+      return (
+        <Message code={code} text="Produit inconnu d'Open Food Facts.">
+          {create}
+          {choose}
+          {later}
+        </Message>
+      );
+    case 'busy':
+      return (
+        <Message code={code} text={`Trop de recherches d'un coup. Réessaie dans ${answer.retryIn} s.`}>
+          <Button wide onPress={() => setAttempt(attempt + 1)}>
+            Réessayer
+          </Button>
+          {later}
+        </Message>
+      );
+    case 'offline':
+      if (replacing) return <Message code={code} text="Pas de réseau.">{choose}</Message>;
+      return (
+        <Message code={code} text="Pas de réseau. Produit noté, valeurs à venir.">
+          <Button wide disabled={saving} onPress={() => pending(true)}>
+            Et un autre
+          </Button>
+          <Button tone="primary" wide disabled={saving} onPress={() => pending(false)}>
+            Ajouter
+          </Button>
+        </Message>
+      );
+  }
+}
+
+/** Une panne d'Open Food Facts se traite comme une absence de réseau : le code se note, les valeurs suivront. */
+async function ask(code: string): Promise<Answer> {
+  try {
+    return await lookup(code);
+  } catch (error) {
+    if (!(error instanceof OffError)) throw error;
+    return error.reason === 'busy' ? { found: 'busy', retryIn: error.retryIn ?? 60 } : { found: 'offline' };
+  }
+}
+
+function Message({ code, text, children }: { code: string; text: string; children?: ReactNode }) {
+  return (
+    <>
+      <div>
+        <h2 className={styles.title} role="status">
+          {text}
+        </h2>
+        <p className={styles.quiet}>Code {code}</p>
+      </div>
+      <div className={styles.actions}>{children}</div>
+    </>
+  );
+}

@@ -30,7 +30,8 @@ export function unitChoices(basis: Basis, units: readonly FoodUnit[], current?: 
 /** Ce qu'ajoute le + d'un résultat (A11). */
 export function quantityToAdd(basis: Basis, units: readonly FoodUnit[], last?: Quantity): Quantity {
   if (last) return last;
-  const [first] = inOrder(units);
+  // Le contenu entier d'un paquet se choisit, il ne se propose pas : le + du Nutella n'ajoute pas 400 g.
+  const [first] = inOrder(units.filter(({ label, origin }) => !(origin === 'package' && label.startsWith('paquet'))));
   return first ? quantityOf(1, first) : quantityOf(basis === 'piece' ? 1 : 100, baseUnit(basis));
 }
 

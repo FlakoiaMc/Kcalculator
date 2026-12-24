@@ -7,12 +7,37 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 1a. Fondations : calculs, recherche, Ciqual, base, démarrage, composants d'écran | Finie le 24 décembre 2026 |
 | 1b. Écrans du journal : accueil, ajout, aliment, entrée, cibles | Finie le 24 décembre 2026 |
 | 2. Installation, sauvegarde, mises à jour | Finie le 24 décembre 2026. Rien n'est en ligne |
-| 3 à 8, puis recette finale | À faire |
+| 3. Codes-barres et produits | Finie le 24 décembre 2026 |
+| 4 à 8, puis recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 3
+
+Un produit se scanne, se photographie ou se tape ; sa fiche vient d'Open Food Facts et reste sur l'iPhone. Une fiche se corrige.
+
+**Vérifié** : scénario, étapes 6 et 8 (`src/db/products.test.ts`, `src/off/lookup.test.ts`) ; codes à 8, 12 et 13 chiffres ; un essai par piège
+du tableau sur des réponses enregistrées (`src/off/product.test.ts`) ; un code lu dans une caméra simulée et un autre dans une photo
+(`e2e/scanner-camera.spec.ts`, `e2e/scanner.spec.ts`) ; six vrais produits français lus depuis la page le 24 décembre 2026 : Nutella, Sésame
+de Gerblé, Prince, Coca-Cola, Cristaline, Jockey 3 %.
+
+**Écarts et choix**
+
+1. **P9** Le filtre est `countries:"en:france"` : `countries_tags` rend HTTP 400.
+2. **P3** Un produit trouvé sans calories ni macros compte comme inconnu : on propose de le créer. Seule la première marque est gardée.
+3. **P5** Un produit garde le motif trouvé à sa lecture, qui tient compte de l'alcool et des kilojoules de l'emballage. Corrigé, il se juge
+   sur ses nouvelles valeurs. Rien n'est réécrit dans `quality_note`.
+4. **P6** Corriger ne va pas vers « ? » : un champ vidé reprend sa valeur d'origine. Seules les valeurs changées sont bornées.
+5. **P6** Depuis une ligne, « Modifier la fiche » d'un aliment personnel fait aussi relire cette ligne, et elle seule.
+6. **P8** La file laisse cinq lectures par minute à l'utilisateur. Une ligne remplie perd son code et ne bouge plus.
+7. **A11** Le contenu entier d'un paquet se choisit mais ne se propose pas : le + du Nutella ajoute 100 g, pas 400.
+8. **P1** Le code se lit dans toute l'image : le cadre sert à viser. « Créer » et « Choisir un aliment » reviennent à la feuille d'ajout.
+
+**Reste à vérifier sur l'iPhone** : accès à la caméra, lecture de près, retour après l'appareil photo, photos HEIC. Fiche ouverte dans le
+scanner, le geste retour quitte le scanner au lieu de rendre la caméra.
 
 ## Étape 2
 

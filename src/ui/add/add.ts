@@ -4,9 +4,13 @@ import type { FoodInput } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
 import { createFood, quantitiesToAdd } from '../../db/foods.ts';
 import { addFood as addLine, changeFood, createEntry } from '../../db/journal.ts';
+import { OffError, type OnlineHit } from '../../off/client.ts';
+import { lookup, type Lookup } from '../../off/lookup.ts';
+import { showError } from '../errors.ts';
 import { writeFoods } from '../foods.ts';
 import { write } from '../live.ts';
 import { back, closeSheet, openSheet, push, useNav, type Layer, type Sheet } from '../nav.ts';
+import { toast } from '../toast.ts';
 
 /** Ce que font la feuille d'ajout et la fiche qui la couvre. */
 type AddSheet = Extract<Sheet, { name: 'add' }>;
@@ -18,9 +22,10 @@ const isAdd = (layer: Layer | undefined): layer is Layer & { sheet: AddSheet } =
   layer?.kind === 'sheet' && layer.sheet.name === 'add';
 const addLayer = () => useNav.getState().layers.findLast(isAdd);
 
-/** Vide le champ de recherche : la feuille s'y abonne. */
-export const useCleared = create<{ times: number }>()(() => ({ times: 0 }));
-const clearSearch = () => useCleared.setState(({ times }) => ({ times: times + 1 }));
+/** Le champ de recherche reprend le clavier, vidé ou non : la feuille s'y abonne. */
+export const useField = create<{ cleared: number; focused: number }>()(() => ({ cleared: 0, focused: 0 }));
+const clearSearch = () => useField.setState(({ cleared }) => ({ cleared: cleared + 1 }));
+const focusSearch = () => useField.setState(({ focused }) => ({ focused: focused + 1 }));
 
 const DOUBLE_TAP = 400;
 let lockedUntil = 0;
@@ -75,6 +80,12 @@ function retain() {
   born = undefined;
 }
 
+/** L'entrée que la feuille vient de faire naître sans la retenir encore : le scanner qui la couvre la rejoint aussi (J5). */
+export async function bornEntry(): Promise<number | undefined> {
+  await last;
+  return born && born.layer === addLayer()?.id ? born.entryId : undefined;
+}
+
 /** Le + d'un résultat. */
 export async function addAndStay(foodId: number): Promise<void> {
   if (!lock()) return;
@@ -85,6 +96,58 @@ export async function addAndStay(foodId: number): Promise<void> {
 /** Toucher un résultat : l'ajoute, ou le met à la place de la ligne à changer (J13), et ouvre cette ligne. */
 export async function pick(foodId: number): Promise<void> {
   if (lock()) await place(foodId);
+}
+
+const UNREAD: Record<Exclude<Lookup['found'], 'food'>, string> = {
+  offline: 'Fiche pas encore lue : pas de réseau, ou Open Food Facts ne répond pas.',
+  unknown: "Produit inconnu d'Open Food Facts.",
+  store: 'Ce code est propre au magasin.',
+};
+
+/** Ce que dit un appel refusé ou perdu (P9). */
+export function offText({ reason, retryIn }: OffError): string {
+  if (reason === 'busy') return `Trop de recherches d'un coup. Réessaie dans ${retryIn ?? 60}\u00a0s.`;
+  return reason === 'offline' ? 'Pas de réseau.' : 'Open Food Facts ne répond pas.';
+}
+
+/** La fiche, ou la phrase qui dit pourquoi elle manque. */
+async function readOnline(code: string): Promise<number | string> {
+  try {
+    const read = await lookup(code);
+    return read.found === 'food' ? read.foodId : UNREAD[read.found];
+  } catch (error) {
+    if (error instanceof OffError) return offText(error);
+    throw error;
+  }
+}
+
+/**
+ * Un produit en ligne : sa fiche se lit par son code, puis il s'ajoute comme un autre (P9). `open` : ouvre ensuite sa
+ * ligne. `shown` : ses résultats sont encore à l'écran. Rend la phrase à montrer si la lecture n'a rien donné.
+ */
+export async function addOnline({ code, name }: OnlineHit, open: boolean, shown: () => boolean): Promise<string | undefined> {
+  if (!lock()) return;
+  if (!open) focusSearch(); // dans le geste : après la lecture, iOS n'ouvrirait plus le clavier
+  const asked = addLayer();
+  try {
+    const food = await readOnline(code);
+    const sheet = addLayer();
+    const same = sheet !== undefined && sheet.id === asked?.id;
+    const here = same && shown() && useNav.getState().layers.at(-1) === sheet;
+    if (typeof food === 'string') {
+      if (!here) toast(`Pas ajouté : ${name}.`);
+      return food;
+    }
+    lockedUntil = performance.now() + DOUBLE_TAP;
+    if (here && open) await place(food);
+    else if (here) {
+      clearSearch();
+      await add(food);
+    } else if (same && !sheet.sheet.replaceLineId) await add(food); // l'aliment suivant se tape déjà
+    else toast(`Pas ajouté : ${name}.`);
+  } catch (error) {
+    showError(error);
+  }
 }
 
 async function place(food: Picked): Promise<void> {

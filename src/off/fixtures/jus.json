@@ -1,0 +1,326 @@
+{
+ "code": "3560070278831",
+ "errors": [],
+ "product": {
+  "brands": "CMI (Carrefour Marchandises Internationales), Carrefour, Groupe Carrefour",
+  "code": "3560070278831",
+  "nutrition": {
+   "aggregated_set": {
+    "nutrients": {
+     "alcohol": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 3,
+      "source_per": "100g",
+      "unit": "% vol",
+      "value": 0
+     },
+     "calcium": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 3,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0.0168696
+     },
+     "carbohydrates": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 8.5
+     },
+     "energy-kcal": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kcal",
+      "value": 37
+     },
+     "energy-kj": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "kJ",
+      "value": 157
+     },
+     "fat": {
+      "source": "packaging",
+      "source_index": 2,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "fiber": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 3,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 1.22688
+     },
+     "polyols": {
+      "modifier": "~",
+      "source": "estimate",
+      "source_index": 3,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 0
+     },
+     "proteins": {
+      "modifier": "<",
+      "source": "manufacturer",
+      "source_index": 1,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0.5
+     },
+     "salt": {
+      "source": "packaging",
+      "source_index": 2,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0,
+      "value_computed": 0
+     },
+     "saturated-fat": {
+      "source": "packaging",
+      "source_index": 2,
+      "source_per": "100ml",
+      "unit": "g",
+      "value": 0
+     },
+     "sugars": {
+      "source": "manufacturer",
+      "source_index": 0,
+      "source_per": "100g",
+      "unit": "g",
+      "value": 8.5
+     }
+    },
+    "per": "100g",
+    "preparation": "as_sold"
+   },
+   "input_sets": [
+    {
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 8.5,
+       "value_string": "8.5"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 37,
+       "value_string": "37"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 157,
+       "value_string": "157"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 8.5,
+       "value_string": "8.5"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "manufacturer"
+    },
+    {
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 8.5,
+       "value_string": "8.5"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 37,
+       "value_string": "37"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 157,
+       "value_string": "157"
+      },
+      "proteins": {
+       "modifier": "<",
+       "unit": "g",
+       "value": 0.5,
+       "value_string": "0.5"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 8.5,
+       "value_string": "8.5"
+      }
+     },
+     "per": "100ml",
+     "per_quantity": 100,
+     "per_unit": "ml",
+     "preparation": "as_sold",
+     "source": "manufacturer"
+    },
+    {
+     "last_updated_t": 1772683624,
+     "nutrients": {
+      "carbohydrates": {
+       "unit": "g",
+       "value": 8.5,
+       "value_string": "8.5"
+      },
+      "energy-kcal": {
+       "unit": "kcal",
+       "value": 37,
+       "value_computed": 36,
+       "value_string": "37"
+      },
+      "energy-kj": {
+       "unit": "kJ",
+       "value": 157,
+       "value_computed": 153,
+       "value_string": "157"
+      },
+      "fat": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "proteins": {
+       "unit": "g",
+       "value": 0.5,
+       "value_string": "0.5"
+      },
+      "salt": {
+       "unit": "g",
+       "value": 0,
+       "value_computed": 0,
+       "value_string": "0"
+      },
+      "saturated-fat": {
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "sugars": {
+       "unit": "g",
+       "value": 8.5,
+       "value_string": "8.5"
+      }
+     },
+     "per": "100ml",
+     "per_quantity": 100,
+     "per_unit": "ml",
+     "preparation": "as_sold",
+     "source": "packaging"
+    },
+    {
+     "nutrients": {
+      "alcohol": {
+       "modifier": "~",
+       "unit": "% vol",
+       "value": 0,
+       "value_string": "0"
+      },
+      "calcium": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.0168696,
+       "value_string": "0.0168696"
+      },
+      "carbohydrates": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 4.75416,
+       "value_string": "4.75416"
+      },
+      "energy-kcal": {
+       "modifier": "~",
+       "unit": "kcal",
+       "value": 31.28544,
+       "value_computed": 24.798312,
+       "value_string": "31.28544"
+      },
+      "energy-kj": {
+       "modifier": "~",
+       "unit": "kJ",
+       "value": 132.6564,
+       "value_computed": 104.645196,
+       "value_string": "132.6564"
+      },
+      "fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.107352,
+       "value_string": "0.107352"
+      },
+      "fiber": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 1.22688,
+       "value_string": "1.22688"
+      },
+      "polyols": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0,
+       "value_string": "0"
+      },
+      "proteins": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.590436,
+       "value_string": "0.590436"
+      },
+      "salt": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0,
+       "value_computed": 0,
+       "value_string": "0"
+      },
+      "saturated-fat": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 0.0161028,
+       "value_string": "0.0161028"
+      },
+      "sugars": {
+       "modifier": "~",
+       "unit": "g",
+       "value": 4.75416,
+       "value_string": "4.75416"
+      }
+     },
+     "per": "100g",
+     "per_quantity": 100,
+     "per_unit": "g",
+     "preparation": "as_sold",
+     "source": "estimate",
+     "source_description": "Estimate from ingredients"
+    }
+   ]
+  },
+  "product_name": "Jus de pamplemousse rose",
+  "product_name_fr": "Jus de pamplemousse rose",
+  "product_quantity": 1000,
+  "product_quantity_unit": "ml",
+  "quantity": "1 l",
+  "schema_version": 1004,
+  "serving_quantity": 200,
+  "serving_quantity_unit": "ml",
+  "serving_size": "200ml"
+ },
+ "result": {
+  "id": "product_found",
+  "lc_name": "Produit trouvé",
+  "name": "Product found"
+ },
+ "status": "success",
+ "warnings": []
+}

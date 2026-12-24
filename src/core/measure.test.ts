@@ -58,6 +58,13 @@ test('A11 le + ajoute la dernière quantité notée, sinon la première mesure, 
   assert.deepEqual(quantityToAdd('piece', []), q(1, PIECE));
 });
 
+test('A11 le contenu entier d’un paquet ne se propose pas : la part, sinon 100 g', () => {
+  const fromPackage = (label: string, amount: number, position: number) => ({ ...unit(label, amount, position), origin: 'package' as const });
+  const pack = fromPackage('paquet (400 g)', 400, 1);
+  assert.deepEqual(quantityToAdd('g', [pack]), q(100));
+  assert.deepEqual(quantityToAdd('g', [pack, fromPackage('part (15 g)', 15, 0)]), q(1, { label: 'part (15 g)', amount: 15 }));
+});
+
 test('J12 au plus 5 000 g ou ml, ou 100 mesures ; au moins un centième : la base refuse zéro', () => {
   assert.deepEqual([G, ML, EGG, PIECE].map((unit) => counterOf(unit).max), [5000, 5000, 100, 100]);
   assert.deepEqual([G, ML, EGG, PIECE].map((unit) => counterOf(unit).min), [0.01, 0.01, 0.01, 0.01]);

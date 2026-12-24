@@ -21,3 +21,20 @@
   font-size: 0.875rem;
   color: var(--text-2);
 }
+
+.doubt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.doubt > p {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+/* Le badge passe à la ligne sans emporter le dernier mot du nom. */
+.badge {
+  white-space: normal;
+}
