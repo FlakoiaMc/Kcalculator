@@ -5,6 +5,8 @@ import type { Db } from '../../db/db.ts';
 import { rememberChoice } from '../../db/analysis.ts';
 import { createFood, quantitiesToAdd } from '../../db/foods.ts';
 import { addFood as addLine, changeFood, createEntry } from '../../db/journal.ts';
+import { productByCode } from '../../db/pack.ts';
+import { fillPending, foodByBarcode, saveProduct } from '../../db/products.ts';
 import { addRecipeFood, changeRecipeFood, createRecipe, logRecipe } from '../../db/recipes.ts';
 import { OffError, type OnlineHit } from '../../off/client.ts';
 import { lookup, type Lookup } from '../../off/lookup.ts';
@@ -12,13 +14,16 @@ import { showError } from '../errors.ts';
 import { writeFoods } from '../foods.ts';
 import { write } from '../live.ts';
 import { back, closeSheet, openSheet, push, useNav, type Layer, type Sheet } from '../nav.ts';
+import { openPack } from '../pack.ts';
 import { toast } from '../toast.ts';
 
 /** Ce que font la feuille d'ajout et la fiche qui la couvre. */
 type AddSheet = Extract<Sheet, { name: 'add' }>;
 
-/** Un aliment déjà là, ou une fiche à créer avec lui. */
-type Picked = number | FoodInput;
+/** Un résultat : un aliment déjà là, ou un produit du pack, à recopier (P11). */
+type Result = number | { code: string };
+/** Un résultat, ou une fiche à créer avec lui. */
+type Picked = Result | FoodInput;
 
 const isAdd = (layer: Layer | undefined): layer is Layer & { sheet: AddSheet } =>
   layer?.kind === 'sheet' && layer.sheet.name === 'add';
@@ -42,7 +47,21 @@ export const unlock = () => {
   lockedUntil = 0;
 };
 
-const idOf = (db: Db, food: Picked) => (typeof food === 'number' ? food : createFood(db, food));
+const idOf = (tx: Db, food: Picked) =>
+  typeof food === 'number' ? food : 'code' in food ? copyProduct(tx, food.code) : createFood(tx, food);
+
+/** La fiche d'un produit du pack, dans la même écriture que sa ligne. Les lignes qui attendaient ce code se remplissent (P8). */
+async function copyProduct(tx: Db, code: string): Promise<number> {
+  const known = await foodByBarcode(tx, code); // ajouté juste avant : sa fiche, peut-être corrigée, reste
+  if (known !== null) return known;
+  const pack = await openPack();
+  const product = pack && (await productByCode(pack, code));
+  if (!product) throw new Error('Ce produit n’est plus dans le fichier hors ligne.');
+  const foodId = await saveProduct(tx, product);
+  await fillPending(tx, foodId);
+  return foodId;
+}
+
 const save = <T,>(food: Picked, job: (tx: Db) => Promise<T>) => (typeof food === 'number' ? write(job) : writeFoods(job));
 
 /** L'entrée née dans une feuille, tant que celle-ci ne l'a pas retenue elle-même. */
@@ -111,10 +130,10 @@ export async function bornEntry(): Promise<number | undefined> {
 }
 
 /** Le + d'un résultat. */
-export async function addAndStay(foodId: number): Promise<void> {
+export async function addAndStay(food: Result): Promise<void> {
   if (!lock()) return;
   clearSearch();
-  await add(foodId);
+  await add(food);
 }
 
 /** Le + d'une recette : une portion (R2). */
@@ -141,8 +160,8 @@ export async function newRecipe(name: string): Promise<void> {
 }
 
 /** Toucher un résultat : l'ajoute, ou le met à la place de la ligne à changer (J13), et ouvre cette ligne. */
-export async function pick(foodId: number): Promise<void> {
-  if (lock()) await place(foodId);
+export async function pick(food: Result): Promise<void> {
+  if (lock()) await place(food);
 }
 
 const UNREAD: Record<Exclude<Lookup['found'], 'food'>, string> = {

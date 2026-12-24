@@ -76,35 +76,40 @@ test('D11 une nouvelle version s’installe derrière et attend : l’appli ne s
   site.cut();
 });
 
-test('A7 première ouverture : l’accueil s’affiche sans attendre Ciqual, qui arrive derrière', async ({ page, context }) => {
-  let cut = () => {};
-  const offline = new Promise<void>((resolve) => (cut = resolve));
-  await page.route('**/ciqual.sqlite', async (route) => {
-    await offline;
-    await route.abort('internetdisconnected');
+// Sans service worker : dans WebKit, il répondrait à la place de l'essai et Ciqual arriverait quand même.
+test.describe('avant l’installation', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('A7 première ouverture : l’accueil s’affiche sans attendre Ciqual, qui arrive derrière', async ({ page, context }) => {
+    let cut = () => {};
+    const offline = new Promise<void>((resolve) => (cut = resolve));
+    await page.route('**/ciqual.sqlite', async (route) => {
+      await offline;
+      await route.abort('internetdisconnected');
+    });
+    await openApp(page);
+    await add(page).click();
+    await expect(page.getByText("La base d'aliments se prépare.")).toBeVisible();
+
+    // Réseau coupé pendant la copie : elle reprend à son retour.
+    await context.setOffline(true);
+    cut();
+    await expect(page.getByText("La base d'aliments se chargera dès que tu auras du réseau.")).toBeVisible();
+    await page.unrouteAll();
+    await context.setOffline(false);
+    await expect(page.getByText("La base d'aliments")).toHaveCount(0);
   });
-  await openApp(page);
-  await add(page).click();
-  await expect(page.getByText("La base d'aliments se prépare.")).toBeVisible();
 
-  // Réseau coupé pendant la copie : elle reprend à son retour.
-  await context.setOffline(true);
-  cut();
-  await expect(page.getByText("La base d'aliments se chargera dès que tu auras du réseau.")).toBeVisible();
-  await page.unrouteAll();
-  await context.setOffline(false);
-  await expect(page.getByText("La base d'aliments")).toHaveCount(0);
-});
-
-test('règle 6 Ciqual n’arrive pas, alors que le téléphone se croit en ligne : ça se dit, puis ça se réessaie seul', async ({ page }) => {
-  await page.route('**/ciqual.sqlite', (route) => route.fulfill({ status: 503 }));
-  await openApp(page, { now: '2026-12-24T12:30' });
-  await add(page).click();
-  await expect(page.getByText("La base d'aliments se chargera dès que tu auras du réseau.")).toBeVisible();
-  await expect(page.getByText('Quelque chose n’a pas marché')).toHaveCount(0);
-  await page.unrouteAll();
-  await page.clock.runFor(20_000);
-  await expect(page.getByText("La base d'aliments")).toHaveCount(0);
+  test('règle 6 Ciqual n’arrive pas, alors que le téléphone se croit en ligne : ça se dit, puis ça se réessaie seul', async ({ page }) => {
+    await page.route('**/ciqual.sqlite', (route) => route.fulfill({ status: 503 }));
+    await openApp(page, { now: '2026-12-24T12:30' });
+    await add(page).click();
+    await expect(page.getByText("La base d'aliments se chargera dès que tu auras du réseau.")).toBeVisible();
+    await expect(page.getByText('Quelque chose n’a pas marché')).toHaveCount(0);
+    await page.unrouteAll();
+    await page.clock.runFor(20_000);
+    await expect(page.getByText("La base d'aliments")).toHaveCount(0);
+  });
 });
 
 test('partie 16 une erreur que personne n’attrape donne un texte à copier', async ({ page }) => {

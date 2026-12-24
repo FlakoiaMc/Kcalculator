@@ -5,11 +5,14 @@
  */
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 
 const [port = '', ...starts] = process.argv.slice(2);
 if (!/^\d{4}$/.test(port)) throw new Error('Usage : npm run essai -- <port> <motif>…');
 const env = { ...process.env, E2E_PORT: port, DIST_DIR: `dist-${port}`, FORCE_COLOR: '0' };
-const MODULES = 'node_modules';
+// Trouvées et non écrites en dur : depuis une copie du dépôt dans .cache/, les bibliothèques sont celles du dossier parent.
+const MODULES = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), '..');
 
 /** Lance un outil de node_modules. `keep` : ce qui mérite d'être lu quand il échoue. */
 async function step(name: string, args: readonly string[], keep: (output: string) => string): Promise<boolean> {

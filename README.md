@@ -30,6 +30,7 @@ Il faut Node 22.18 ou plus récent. Pour commencer : `npm install`, puis `npx pl
 |`npm run dev`|Ouvre l'appli sur le PC|
 |`npm run verif`|Types, tests, construction, essais dans le navigateur|
 |`npm run ciqual`|Refait `public/ciqual.sqlite`|
+|`npm run pack`|Refait `public/produits_fr.sqlite` ; télécharge 1,5 Go la première fois ([détails](doc/produits.md))|
 
 ## Sources
 

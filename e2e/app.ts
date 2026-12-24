@@ -16,10 +16,14 @@ interface Options {
   seed?: (db: Db) => Promise<void>;
   /** Sans décor : où l'appli range sa base neuve. */
   storage?: StorageKind;
+  /** Laisse arriver le vrai pack de produits, 7 Mo. */
+  pack?: boolean;
 }
 
-export async function openApp(page: Page, { now, seed, storage }: Options = {}): Promise<void> {
+export async function openApp(page: Page, { now, seed, storage, pack }: Options = {}): Promise<void> {
   await stayHome(page);
+  // Un page.route de l'essai passe avant : il peut servir un petit pack.
+  if (!pack) await page.context().route('**/produits_fr.sqlite*', (route) => route.abort());
   if (now) await page.clock.install({ time: new Date(now) });
   if (seed) await prepare(page, await databaseFile(seed, await furnished()));
   else if (storage) await prepare(page, storage);

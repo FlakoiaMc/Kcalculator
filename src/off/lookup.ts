@@ -1,9 +1,11 @@
 import { isStoreCode } from '../core/barcode.ts';
 import { plural } from '../core/format.ts';
+import { productByCode } from '../db/pack.ts';
 import { fillPending, foodByBarcode, pendingCodes, saveProduct } from '../db/products.ts';
 import { showError } from '../ui/errors.ts';
 import { writeFoods } from '../ui/foods.ts';
 import { currentDb, write } from '../ui/live.ts';
+import { openPack } from '../ui/pack.ts';
 import { toast, useToast } from '../ui/toast.ts';
 import { fetchProduct, OffError, waitForReads } from './client.ts';
 import type { Product } from './product.ts';
@@ -12,13 +14,15 @@ import type { Product } from './product.ts';
 export type Lookup = { found: 'food'; foodId: number } | { found: 'store' | 'unknown' | 'offline' };
 
 /**
- * L'ordre de P3. Un produit lu en ligne entre dans `food` avant de revenir. `code` : normalisé.
+ * L'ordre de P3, le pack avant le réseau (P11). Un produit lu entre dans `food` avant de revenir. `code` : normalisé.
  * Lève OffError('busy') quand la limite d'appels est atteinte : son `retryIn` se montre.
  */
 export async function lookup(code: string): Promise<Lookup> {
   const known = await foodByBarcode(currentDb(), code);
   if (known !== null) return { found: 'food', foodId: known };
   if (isStoreCode(code)) return { found: 'store' };
+  const packed = await inPack(code);
+  if (packed) return { found: 'food', foodId: await store(packed) };
   try {
     const product = await fetchProduct(code);
     if (product) return { found: 'food', foodId: await store(product) };
@@ -28,6 +32,12 @@ export async function lookup(code: string): Promise<Lookup> {
     if (error instanceof OffError && error.reason !== 'busy') return { found: 'offline' };
     throw error;
   }
+}
+
+/** Le produit du pack, sans réseau. Un pack illisible vaut un pack absent : le réseau prend la suite. */
+async function inPack(code: string): Promise<Product | null> {
+  const pack = await openPack();
+  return pack && productByCode(pack, code).catch(() => null);
 }
 
 /** Range le produit et remplit du même coup les lignes qui l'attendaient. */
@@ -75,6 +85,8 @@ async function complete(code: string): Promise<boolean> {
   const known = await foodByBarcode(currentDb(), code);
   if (known !== null) return (await write((tx) => fillPending(tx, known))) > 0;
   if (asked.has(code) || isStoreCode(code)) return false;
+  const packed = await inPack(code);
+  if (packed) return (await store(packed), true);
   for (let wait; (wait = waitForReads(SPARE + 1)); ) await new Promise((resolve) => setTimeout(resolve, wait));
   let product: Product | null = null;
   try {

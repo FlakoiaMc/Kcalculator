@@ -15,9 +15,12 @@ import styles from './Add.module.css';
 import { Detail } from './Detail.tsx';
 import { foodMenu } from './foodMenu.ts';
 import { Online } from './Online.tsx';
+import { useProducts, type PackAnswer } from './products.ts';
 import { recentKeys } from './recent.ts';
 import { recipeMenu } from './recipeMenu.ts';
 import { isRecipe, searchable, sortItems, type Item } from './results.ts';
+
+const NONE: FoodItem[] = [];
 
 interface ResultsProps {
   query: string;
@@ -29,7 +32,7 @@ interface ResultsProps {
   entryId?: number;
 }
 
-/** « Déjà utilisés », les réponses, « Détailler avec l'IA », « Produits en ligne », puis « Créer », toujours dernier (A12). */
+/** « Déjà utilisés », les réponses, « Produits », « Détailler avec l'IA », « Produits en ligne », puis « Créer », toujours dernier (A12). */
 export const Results = memo(function Results({ query, replacing, foodsOnly, entryId }: ResultsProps) {
   const foods = useFoods();
   const note = useFoodsNote();
@@ -43,7 +46,14 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
   );
   const { used, others } = index && noted ? sortItems(query, index, noted.recent) : { used: [], others: [] };
   const found = [...used, ...others];
-  const ids = found.flatMap((item) => (isRecipe(item) ? [] : item.id));
+  const { products, settled } = useProducts(query);
+  // Déjà dans food : montré plus haut, ou, s'il répond au-delà du vingtième, ici avec sa fiche. Jamais deux fois.
+  const offered = products.flatMap<PackAnswer | FoodItem>((product) => {
+    if (product.foodId === undefined) return [product];
+    if (found.some((item) => !isRecipe(item) && item.id === product.foodId)) return [];
+    return foods?.find(({ item }) => item.id === product.foodId)?.item ?? NONE;
+  });
+  const ids = [...found, ...offered].flatMap((item) => ('code' in item || isRecipe(item) ? [] : item.id));
   const quantities = useLive((db) => quantitiesToAdd(db, ids), [ids.join()]);
 
   const row = (item: Item) => (isRecipe(item) ? recipeRow(item) : foodRow(item));
@@ -60,16 +70,18 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
       menu={recipeMenu(item)}
     />
   );
-  const foodRow = (item: FoodItem) => {
-    const quantity = quantities?.get(item.id);
+  const foodRow = (item: FoodItem | PackAnswer) => {
+    const packed = 'code' in item;
+    const food = packed ? { code: item.code } : item.id;
+    const quantity = !packed && quantities?.get(item.id);
     return (
       <Row
-        key={item.id}
+        key={packed ? `pack ${item.code}` : item.id}
         title={item.name}
         tags={
           <>
             <StateTag state={stateOf(item.label)} />
-            {item.quality_note && (
+            {!packed && item.quality_note && (
               <span className={styles.doubt}>
                 <Badge icon="warning">valeurs douteuses</Badge>
               </span>
@@ -85,20 +97,20 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
           </>
         }
         note={!replacing && quantity && fmtQuantity(quantity, item.basis)}
-        onPress={() => void pick(item.id)}
+        onPress={() => void pick(food)}
         trailing={
           !replacing && (
-            <IconButton label={`Ajouter ${item.name}`} icon="plus" tone="fill" onPress={() => void addAndStay(item.id)} />
+            <IconButton label={`Ajouter ${item.name}`} icon="plus" tone="fill" onPress={() => void addAndStay(food)} />
           )
         }
-        menu={foodMenu(item)}
+        {...(!packed && { menu: foodMenu(item) })}
       />
     );
   };
 
   const asked = query.trim();
   const empty = searchable(query) ? `Rien pour “${asked}”.` : "Tape le nom d'un aliment.";
-  const text = note || (noted && !found.length ? empty : '');
+  const text = note || (noted && settled && !found.length && !offered.length ? empty : '');
   return (
     <>
       {text && <EmptyState text={text} />}
@@ -114,6 +126,11 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
       )}
       {searchable(query) && (
         <>
+          {offered.length > 0 && (
+            <Section title="Produits">
+              <List>{offered.map(foodRow)}</List>
+            </Section>
+          )}
           {!foodsOnly && <Detail query={asked} />}
           <Online key={asked} query={asked} replacing={replacing} />
           <List>

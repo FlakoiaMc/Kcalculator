@@ -5,6 +5,8 @@ import { addFood, openApp } from './app.ts';
  * Recette de l'étape 1 (PRD, partie 17), par l'écran seul, comme le ferait l'utilisateur : base neuve, vraie table Ciqual,
  * réseau coupé dès que l'appli est là.
  */
+test.use({ serviceWorkers: 'allow' }); // l'appli se recharge réseau coupé
+
 const NOW = '2026-12-23T12:30';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 /** Par son rôle : la feuille qui s'en va, encore dessinée, ne compte plus. */
@@ -18,6 +20,7 @@ async function start(page: Page) {
   await button(page, 'Ajouter').click();
   await expect(page.getByText("La base d'aliments")).toHaveCount(0);
   await done(page);
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // toute l'appli est en cache
   await page.context().setOffline(true);
 }
 
@@ -41,7 +44,7 @@ test('étape 1 une journée entière, réseau coupé : noter, corriger, fixer se
   // Les mesures font déjà 150 g de riz et une tomate : reste à passer à 2 œufs.
   await card(page, /^Oeuf cru, riz blanc, tomate sans précision/).click();
   const field = page.getByRole('textbox', { name: 'Quantité' });
-  await expect(page.getByText('1 × bol de riz cuit · 150\u00a0g')).toBeVisible();
+  await expect(button(page, /^Riz blanc, cuit, sans sel ajouté, 1 fois bol de riz cuit, 150 grammes/)).toBeVisible();
   await button(page, /^Oeuf cru, /).click();
   await field.fill('2');
   await field.blur();
@@ -72,7 +75,7 @@ test('étape 1 une journée entière, réseau coupé : noter, corriger, fixer se
   await field.blur();
   await button(page, 'Retour').click();
   await headline(page, '1 488 kcal restantes');
-  await button(page, 'mercredi 23 décembre').click();
+  await button(page, /^mercredi 23 décembre/).click();
   await headline(page, '1 565 kcal restantes');
 
   // Appli relancée, toujours sans réseau : tout est là.

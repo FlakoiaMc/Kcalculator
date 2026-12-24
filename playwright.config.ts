@@ -40,6 +40,8 @@ export default defineConfig({
     isMobile: true,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
+    // Le cache hors ligne ne s'installe que dans les essais qui l'éprouvent : ailleurs, il coûte 5 Mo et cache des appels à page.route.
+    serviceWorkers: 'block',
     actionTimeout: 6_000, // un bouton introuvable se dit tout de suite
     // Une trace coûte un quart du temps. Ici, un essai se relance avec --trace on ; en CI, elle est tout ce qui reste.
     trace: process.env.CI ? 'retain-on-failure' : 'off',
@@ -48,7 +50,7 @@ export default defineConfig({
     { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: [WEBKIT, PLATFORM, KIT] },
     // WebKit pour l'affichage (PRD, partie 17), et pour ce qui tient au navigateur : socle et base.
     // Dans WebKit, une page tenue par un service worker échappe à page.route : un appel simulé partirait sur le réseau.
-    { name: 'webkit', use: { browserName: 'webkit', serviceWorkers: 'block' }, testMatch: [WEBKIT, /socle\.spec\.ts$/] },
+    { name: 'webkit', use: { browserName: 'webkit' }, testMatch: [WEBKIT, /socle\.spec\.ts$/] },
     { name: 'banc-chromium', use: { browserName: 'chromium', baseURL: bench }, testMatch: PLATFORM },
     { name: 'banc-webkit', use: { browserName: 'webkit', baseURL: bench }, testMatch: PLATFORM },
     { name: 'galerie', use: { browserName: 'chromium', baseURL: gallery }, testMatch: KIT },

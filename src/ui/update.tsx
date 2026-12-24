@@ -29,7 +29,7 @@ function follow(registration: ServiceWorkerRegistration) {
 }
 
 function reload({ waiting }: ServiceWorkerRegistration) {
-  // À la toute première visite, la nouvelle version n'attend personne : elle est déjà active.
+  // Si personne ne la retient, la nouvelle version est déjà active.
   if (!waiting) return location.reload();
   // Recharger avant qu'elle soit active rouvrirait l'ancienne.
   waiting.addEventListener('statechange', () => waiting.state === 'activated' && location.reload());

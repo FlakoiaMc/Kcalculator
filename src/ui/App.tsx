@@ -10,6 +10,7 @@ import { startFocus } from './kit/focus.ts';
 import { CalendarSheet, ConfirmSheet, MenuSheet } from './kit/sheets.tsx';
 import { connect } from './live.ts';
 import { startNav, useNav, type Layer, type Tab } from './nav.ts';
+import { startPack } from './pack.ts';
 import { AddSheet } from './screens/AddSheet.tsx';
 import { EntryScreen } from './screens/EntryScreen.tsx';
 import { FoodScreen } from './screens/FoodScreen.tsx';
@@ -97,6 +98,7 @@ export function App({ database }: { database: WebDatabase }) {
     void askPersistence();
     startQueue();
     startAnalyses();
+    startPack();
     return () => stop.forEach((end) => end());
   }, [database]);
 

@@ -6,7 +6,10 @@ import type { Db } from '../db/db.ts';
 import { createEntry, dayView } from '../db/journal.ts';
 import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
+import { smallPack } from '../db/pack.fixture.ts';
 import { addPending, pendingCodes } from '../db/products.ts';
+import type { WebDatabase } from '../db/web.ts';
+import { setDatabase } from '../ui/database.ts';
 import { foodsNow } from '../ui/foods.ts';
 import { connect } from '../ui/live.ts';
 import { toast, undoToast, useToast } from '../ui/toast.ts';
@@ -158,4 +161,35 @@ test('P8 la file laisse des lectures au scanner et finit la minute suivante', as
   await settle();
   await done;
   assert.deepEqual(calls, codes);
+});
+
+// En dernier : une fois ouvert, le pack le reste.
+test('P3 P11 le pack passe après food et avant le réseau, file comprise ; un produit utilisé se recopie dans food', async () => {
+  const [scanned, waiting, elsewhere] = [newCode(), newCode(), newCode()];
+  const values = { kcal: 539, protein: 6.3, carbs: 57.5, fat: 30.9, serving: 15 };
+  const pack = await smallPack([scanned, waiting].map((code) => ({ code, name: 'Pâte du pack', brand: 'Marque', ...values })), 'essai');
+  const files = { match: async () => new Response('pack') };
+  Object.assign(globalThis, { caches: { open: async () => files } });
+  setDatabase({ openBytes: async () => pack } as unknown as WebDatabase);
+  respond = offline;
+
+  assert.deepEqual(await lookup('2123456012345'), { found: 'store' });
+  const read = await lookup(scanned);
+  assert.ok(read.found === 'food');
+  assert.deepEqual(foodsNow()!.map(({ item }) => [item.label, item.kcal]), [['Pâte du pack, Marque', 539]]);
+  assert.deepEqual(await db.all('SELECT label, amount FROM food_unit'), [{ label: 'part (15 g)', amount: 15 }]);
+  await db.run('UPDATE food SET kcal = 1');
+  assert.deepEqual(await lookup(scanned), read);
+  assert.equal(foodsNow()!.length, 1, 'déjà dans food : le pack ne la relit pas');
+
+  await wait(waiting);
+  await completePending();
+  assert.equal(await unknownLines(), 0);
+  assert.deepEqual(calls, []);
+  respond = () => new Response(answer);
+  assert.equal((await lookup(elsewhere)).found, 'food');
+  assert.deepEqual(calls, [elsewhere]);
+
+  await pack.close(); // un pack devenu illisible laisse la place au réseau
+  assert.equal((await lookup(newCode())).found, 'food');
 });

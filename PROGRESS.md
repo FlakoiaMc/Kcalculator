@@ -11,12 +11,34 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 4. Photo, phrase, étiquette | Finie le 24 décembre 2026. Jamais essayée avec une vraie clé |
 | 5. Setups et estimation | Finie le 24 décembre 2026 |
 | 6. Recettes, favoris, copies | Finie le 24 décembre 2026 |
-| 7 et 8, puis recette finale | À faire |
+| 7. Produits hors ligne | Finie le 24 décembre 2026 |
+| 8, puis recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 7
+
+Les 50 000 produits les plus scannés en France se cherchent et se scannent réseau coupé. Le fichier (7,4 Mo) arrive derrière, après Ciqual.
+
+**Vérifié** : filtre sur un extrait de l'export, une ligne par piège (`scripts/pack/read.test.ts`) ; fichier livré, taille, nombre, aucune
+anomalie (`scripts/pack/pack.test.ts`) ; vingt codes et vingt noms retrouvés réseau coupé, dès la première ouverture, avec les calories
+relevées dans l'export sans passer par le pack (`e2e/etape-7.spec.ts`). Détails : `doc/produits.md`.
+
+**Écarts et choix**
+
+1. **P10** Un nom sur dix n'est pas en français : l'export nommé par le PRD préfère le nom anglais. Le même existe en français ; à
+   l'utilisateur de dire s'il faut le télécharger (1,4 Go) et refaire le pack. 1 158 noms sans lettre latine sont écartés.
+2. **P10** L'export ne dit pas si les valeurs valent pour 100 g ou 100 ml : l'unité du contenu, de la portion, puis la catégorie en décident.
+3. **P11** Coupé ou abîmé, le fichier est jeté sans rien dire et repris au retour du réseau. Données réduites : il attend.
+4. **P12** Une faute dans un mot tapé seul (« nutela ») ne trouve rien dans le pack ; avec un autre mot juste, si.
+5. **A9** Vingt aliments, puis vingt produits au plus : un plafond commun ferait disparaître les produits.
+6. **Règle 6** L'appli mise en cache prend la main dès la première ouverture (`clientsClaim`) : sans cela, le scanner échouait si le réseau
+   tombait avant la première relance.
+
+**Essais** : par défaut, ils n'installent plus le cache hors ligne et ne chargent plus le pack ; ceux qui en dépendent le demandent.
 
 ## Étape 6
 

@@ -145,21 +145,25 @@ test('J13 le produit lu remplace l’aliment de la ligne, qui garde son poids', 
   await expect(page.getByRole('textbox', { name: 'Quantité' })).toHaveValue('180');
 });
 
-test('P1 règle 6 réseau coupé, le lecteur vient de l’appli ; il ne se charge qu’à l’ouverture du scanner', async ({ page }) => {
-  await simulateOff(page, {}, true);
-  await openApp(page, { now: `${DAY}T12:30`, seed: async () => {} });
-  const loaded: string[] = [];
-  page.on('response', (response) => loaded.push(response.url()));
-  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
-  await page.reload();
-  await expect(button(page, 'Ajouter')).toBeVisible();
-  expect(loaded.filter((url) => url.includes('zxing'))).toEqual([]);
-  await page.context().setOffline(true);
-  await button(page, 'Ajouter').click();
-  await button(page, 'Code-barres').click();
-  await photo(page, SKYR);
-  await expect(panel(page)).toContainText('Pas de réseau. Produit noté, valeurs à venir.');
-  expect(loaded.filter((url) => url.includes('zxing_reader')).length).toBeGreaterThan(0);
+test.describe('installée', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('P1 règle 6 réseau coupé, le lecteur vient de l’appli ; il ne se charge qu’à l’ouverture du scanner', async ({ page }) => {
+    await simulateOff(page, {}, true);
+    await openApp(page, { now: `${DAY}T12:30`, seed: async () => {} });
+    const loaded: string[] = [];
+    page.on('response', (response) => loaded.push(response.url()));
+    await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+    await page.reload();
+    await expect(button(page, 'Ajouter')).toBeVisible();
+    expect(loaded.filter((url) => url.includes('zxing'))).toEqual([]);
+    await page.context().setOffline(true);
+    await button(page, 'Ajouter').click();
+    await button(page, 'Code-barres').click();
+    await photo(page, SKYR);
+    await expect(panel(page)).toContainText('Pas de réseau. Produit noté, valeurs à venir.');
+    expect(loaded.filter((url) => url.includes('zxing_reader')).length).toBeGreaterThan(0);
+  });
 });
 
 test('P3 P5 un produit déjà lu se retrouve sans appel ; ses kilojoules se corrigent sur la fiche', async ({ page }) => {

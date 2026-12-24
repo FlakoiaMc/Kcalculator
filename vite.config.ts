@@ -32,6 +32,8 @@ export default defineConfig({
         // Le pack de produits (étape 7) n'est pas ici : il se télécharge après la première ouverture.
         globPatterns: ['**/*.{html,js,css,wasm,png}', 'ciqual.sqlite'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+        // Dès la toute première ouverture, sans relance : le scanner se charge à la demande, et le réseau a pu tomber entre-temps.
+        clientsClaim: true,
       },
     }),
   ],
