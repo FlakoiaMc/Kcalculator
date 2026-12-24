@@ -9,6 +9,7 @@ import { Toaster } from './kit/Toaster.tsx';
 import { LayerContext, nextShown, type LayerInfo, type Shown } from './layer.ts';
 import { back, useNav, type Layer } from './nav.ts';
 import { TabBar, type TabItem } from './TabBar.tsx';
+import { UpdateBanner } from './update.tsx';
 import { followKeyboard } from './viewport.ts';
 import styles from './Shell.module.css';
 
@@ -50,6 +51,7 @@ export function Shell({ tabs, page, render }: ShellProps) {
       <div className={styles.fill} {...hide(!!error)}>
         <div className={styles.fill} {...hide(layers.length > 0)} data-base>
           <Catch key={tab}>{page}</Catch>
+          <UpdateBanner />
           <TabBar tabs={tabs} />
         </div>
         {stack.shown.map((item) => (

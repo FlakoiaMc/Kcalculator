@@ -12,7 +12,8 @@ export type Tab = 'home' | 'progress' | 'settings';
 export type Screen =
   | { name: 'entry'; entryId: number; lineId?: number }
   | { name: 'food'; foodId?: number; seedName?: string }
-  | { name: 'targets' };
+  | { name: 'targets' }
+  | { name: 'sources' };
 
 export interface MenuAction {
   label: string;

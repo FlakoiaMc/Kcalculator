@@ -203,6 +203,7 @@ test.describe('clavier', () => {
       document.documentElement.style.height = '2000px';
       window.scrollTo(0, 40);
     });
+    await page.waitForTimeout(150); // WebKit défile sur un autre fil : la page doit être posée, comme derrière un vrai clavier
     await fakeKeyboard(page, { height: 844 - 336, offsetTop: 40 });
     await fakeKeyboard(page, { height: 844 });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0); // WebKit défile un instant après la demande

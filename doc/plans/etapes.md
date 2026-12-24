@@ -80,40 +80,38 @@ Pièges relevés en construisant les fondations :
 | Contrôle d'un fichier (D7) | Dans une base provisoire : `integrity_check`, `foreign_key_check`, puis `sqlite_schema` identique à celui de sa version, rien de plus (ni déclencheur, ni table étrangère). Un fichier en mode WAL s'ouvre aussi (octets 18 et 19 de l'en-tête). |
 | Refus | Étranger ou abîmé : le texte du PRD. Trop récent : « Cette sauvegarde vient d'une version plus récente de KCalculator. Rien n'a changé. » |
 | Confirmation | « 412 entrées, du 3 mars au 24 décembre 2026. » puis « Les 128 entrées de cet iPhone seront remplacées. », « Remplacer », « Annuler ». |
-| Remplacement | Tout ou rien, même si l'appli meurt au milieu : une transaction ou un échange de fichiers, jamais un écrasement en place. Les brouillons du fichier sont effacés. Ensuite : Ciqual remise à la version de l'appli (A7), écrans et recherche relus, sans recharger la page. |
+| Remplacement | Tout ou rien, même si l'appli meurt au milieu : les lignes du fichier contrôlé remplacent celles de la base dans une seule transaction, table par table. Les brouillons du fichier sont effacés. Ensuite : Ciqual remise à la version de l'appli (A7, `startFoods`), écrans relus (`refresh`), retour à l'accueil, sans recharger la page. |
 | Installer (D10) | Sur iPhone hors mode installé, l'écran remplace toute l'appli : aucune base ouverte, rien d'écrit. Depuis iOS 26, Partager se range derrière « ••• », à côté de l'adresse, et la feuille propose « Ouvrir comme app web », à laisser activé : l'écran le dit. Hors de Safari : « Ouvre cette page dans Safari. » |
 | Nouvelle version (D11) | Cherchée au lancement et au retour au premier plan. Bandeau discret, au-dessus de la barre d'onglets, jamais par-dessus un champ ou une feuille. « Recharger » retrouve la saisie en cours (D4). |
 | Sources (D8) | L'écran et `README.md` portent la mention de l'Anses de `doc/ciqual.md`, mot pour mot. |
-| Base abîmée au lancement | L'écran d'erreur propose « Importer une sauvegarde ». |
+| Base abîmée au lancement | L'écran d'erreur suffit : supprimer l'icône, réinstaller, importer la sauvegarde. À écrire dans `README.md`. |
 | Publication | `.github/workflows/publier.yml` : `npm ci`, navigateurs Playwright, `npm run verif`, puis Pages, à chaque envoi sur `main`. Rien n'est envoyé tant que l'utilisateur n'a pas dit oui. |
 
 Contrats :
 
 ```ts
 // src/db/web.ts, WebDatabase
-exportBytes(): Promise<Uint8Array>                                       // la base entière, transactions finies
-replaceWith(bytes: Uint8Array): Promise<void>                            // tout ou rien
+exportBytes(): Promise<Uint8Array>               // la base entière (sqlite3_js_db_export), transactions finies, dans les deux stockages
 // src/db/backup.ts, sans navigateur : se teste avec node:sqlite
 type Refusal = 'foreign' | 'damaged' | 'newer'
 interface BackupSummary { entries: number; from: string | null; to: string | null }
-inspect(candidate: Db): Promise<BackupSummary>                           // lève BackupError(reason: Refusal) ; migre un fichier plus ancien
+inspect(candidate: Db): Promise<BackupSummary>   // lève BackupError(reason: Refusal) ; migre un fichier plus ancien
+replaceAll(db: Db, candidate: Db): Promise<void> // une transaction
 summary(db: Db): Promise<BackupSummary>
-backupName(day: string): string                                          // kcalculator-2026-12-24.db
+backupName(day: string): string                  // kcalculator-2026-12-24.db
 // src/ui/backup.ts
-useLastExport(): { text: string; due: boolean } | undefined
 exportBackup(): Promise<void>                    openBackup(file: File): Promise<void>      // contrôle, confirmation, remplacement, annonce
-// src/ui/update.ts
-startUpdates(): void                             <UpdateBanner />                           // branché dans Shell par l'intégrateur
-// src/boot/install.ts
+// déjà branchés, ébauches à remplir : <BackupSection />, <Settings />, <SourcesScreen />, <UpdateBanner />, startUpdates(), askPersistence()
+// database() de src/ui/database.ts : le moteur ouvert            refresh() de src/ui/live.ts : relit les écrans
+// src/boot/install.tsx
 mustInstall(page: Window): boolean               // iPhone, hors mode installé
 ```
 
 | Agent | Fichiers | Port |
 |---|---|---|
-| sauvegarde | `src/db/backup*.ts`, `src/db/web.ts`, `src/db/worker.ts`, `src/ui/backup.ts`, `e2e/banc/`, `e2e/sauvegarde*.spec.ts` | 4210 |
-| réglages | `screens/Settings.tsx`, `screens/SourcesScreen.tsx`, `src/ui/settings/`, `README.md`, `App.tsx`, `nav.ts`, `e2e/reglages*.spec.ts` | 4220 |
-| installation | `src/boot/`, `src/main.tsx`, `src/ui/update*`, `vite.config.ts`, `playwright.config.ts`, `.github/`, `e2e/installer*.spec.ts`, `e2e/mise-a-jour*.spec.ts` | 4230 |
-| essais | `e2e/etape-2*.spec.ts` | 4240 |
+| sauvegarde | `src/db/backup*.ts`, `src/db/web.ts`, `src/db/worker.ts`, `src/ui/backup.ts`, `src/ui/settings/BackupSection.tsx`, `e2e/sauvegarde*.spec.ts` | 4210 |
+| réglages | `screens/Settings.tsx`, `screens/SourcesScreen.tsx`, `src/ui/settings/` (le reste), `src/ui/storage.ts`, `README.md`, `e2e/reglages*.spec.ts` | 4220 |
+| installation | `src/boot/`, `src/main.tsx`, `src/ui/update.tsx`, `.github/`, `e2e/installer*.spec.ts`, `e2e/mise-a-jour*.spec.ts` | 4230 |
 
 ## Étape 3 : codes-barres et produits
 

@@ -16,7 +16,7 @@ const dev = `http://localhost:${devPort}/kcalculator/`;
 const bench = `${dev}e2e/banc/`;
 const gallery = `${dev}src/ui/gallery/`;
 
-const PLATFORM = /plateforme\.spec\.ts$/;
+const PLATFORM = /(plateforme|\.banc)\.spec\.ts$/;
 const KIT = /[\\/]kit\.spec\.ts$/; // et non accueil.webkit.spec.ts
 const WEBKIT = /\.webkit\.spec\.ts$/;
 

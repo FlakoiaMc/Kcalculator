@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { WebDatabase } from '../db/web.ts';
+import { setDatabase } from './database.ts';
 import { restoreDrafts } from './drafts.ts';
 import { showError } from './errors.ts';
 import { startFoods } from './foods.ts';
@@ -11,14 +12,20 @@ import { AddSheet } from './screens/AddSheet.tsx';
 import { EntryScreen } from './screens/EntryScreen.tsx';
 import { FoodScreen } from './screens/FoodScreen.tsx';
 import { Home } from './screens/Home.tsx';
+import { Settings } from './screens/Settings.tsx';
+import { SourcesScreen } from './screens/SourcesScreen.tsx';
 import { TargetsScreen } from './screens/TargetsScreen.tsx';
 import { Shell } from './Shell.tsx';
+import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
 
-/** Un onglet s'ajoute ici avec son écran : Réglages à l'étape 2, Progrès à l'étape 8. */
-const TABS: readonly TabItem[] = [{ tab: 'home', label: 'Accueil', icon: 'home' }];
+/** Un onglet s'ajoute ici avec son écran : Progrès à l'étape 8. */
+const TABS: readonly TabItem[] = [
+  { tab: 'home', label: 'Accueil', icon: 'home' },
+  { tab: 'settings', label: 'Réglages', icon: 'settings' },
+];
 
-const PAGES: Record<Tab, ReactNode> = { home: <Home />, progress: null, settings: null };
+const PAGES: Record<Tab, ReactNode> = { home: <Home />, progress: null, settings: <Settings /> };
 
 function renderLayer(layer: Layer): ReactNode {
   if (layer.kind === 'screen') {
@@ -30,6 +37,8 @@ function renderLayer(layer: Layer): ReactNode {
         return <FoodScreen {...screen} />;
       case 'targets':
         return <TargetsScreen />;
+      case 'sources':
+        return <SourcesScreen />;
     }
   }
   const { sheet } = layer;
@@ -52,12 +61,14 @@ export function App({ database }: { database: WebDatabase }) {
   useEffect(() => {
     let current = true; // en développement, React lance l'appli deux fois : seule la seconde s'affiche
     connect(database.db);
+    setDatabase(database);
     const stop = [startNav(window), startFocus(), catchErrors(), () => (current = false)];
     // D4 avant tout affichage : une saisie interrompue se rouvre en place, sans montrer l'accueil d'abord.
     void restoreDrafts(database.db)
       .catch(showError)
       .then(() => current && setReady(true));
     void startFoods(database);
+    void askPersistence();
     return () => stop.forEach((end) => end());
   }, [database]);
 

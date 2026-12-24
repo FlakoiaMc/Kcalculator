@@ -9,6 +9,7 @@ const LAYERS: Record<Screen['name'] | Sheet['name'], string> = {
   entry: 'Entrée',
   food: 'Aliment',
   targets: 'Cibles',
+  sources: 'Sources',
   add: 'Ajouter',
   menu: 'Menu',
   confirm: 'Confirmation',

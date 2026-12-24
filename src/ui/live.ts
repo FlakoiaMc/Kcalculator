@@ -46,11 +46,16 @@ export function useLive<T>(query: (db: Db) => Promise<T>, deps: readonly unknown
   return value;
 }
 
+/** Relit tous les écrans, quand la base a changé autrement que par write : un import (D7). */
+export function refresh(): void {
+  for (const run of queries) run();
+}
+
 /** Tout ou rien, puis relecture des écrans. Un échec montre le panneau d'erreur et se relance. */
 export async function write<T>(job: (tx: Db) => Promise<T>): Promise<T> {
   try {
     const result = await db.tx(job);
-    for (const run of queries) run();
+    refresh();
     return result;
   } catch (error) {
     showError(error);
