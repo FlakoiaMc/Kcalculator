@@ -1,0 +1,10 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}

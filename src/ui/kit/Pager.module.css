@@ -1,0 +1,21 @@
+/* Déborde sur la marge : à 320 px de large, sept jours font encore 44 px chacun. */
+.window {
+  margin-inline: calc(4px - var(--page));
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.track {
+  position: relative;
+}
+
+/* La page du milieu donne sa hauteur aux autres. */
+.page {
+  position: relative;
+}
+
+.page[inert] {
+  position: absolute;
+  inset-block: 0;
+  width: 100%;
+}

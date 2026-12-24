@@ -1,0 +1,55 @@
+.shade {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: calc(var(--safe-top) + 16px) var(--page) calc(var(--safe-bottom) + 16px);
+  background: rgb(0 0 0 / 0.4);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-height: 100%;
+  margin: auto;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.help {
+  color: var(--text-2);
+}
+
+.text {
+  flex: 0 1 auto;
+  min-height: 4em;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--fill);
+  font: inherit;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.buttons > button {
+  flex: 1 1 8rem;
+}

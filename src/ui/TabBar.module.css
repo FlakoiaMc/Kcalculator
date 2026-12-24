@@ -1,0 +1,36 @@
+.bar {
+  position: absolute;
+  left: var(--page);
+  /* La place du bouton + de l'accueil, gardée sur les autres onglets : la barre ne bouge jamais. */
+  right: calc(var(--page) + 60px + 12px);
+  bottom: calc(12px + var(--safe-bottom));
+  display: flex;
+  min-height: 60px;
+  padding: 4px;
+  border-radius: 30px;
+  background: var(--card);
+  /* Le filet la détache des cartes en sombre, où l'ombre ne se voit pas. */
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 6px 20px rgb(0 0 0 / 0.1);
+}
+
+.tab {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: 26px;
+  /* Une barre d'onglets garde sa taille : au-delà, iOS lui-même n'agrandit plus ces textes. */
+  font-size: min(0.6875rem, 13px);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.tab[aria-current] {
+  background: var(--fill);
+  color: var(--text);
+}

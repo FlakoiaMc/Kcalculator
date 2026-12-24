@@ -1,8 +1,8 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+/// <reference types="vite-plugin-pwa/vanillajs" />
+import { registerSW } from 'virtual:pwa-register';
+import { boot } from './boot/boot.tsx';
+import { App } from './ui/App.tsx';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <h1>KCalculator</h1>
-  </StrictMode>,
-);
+// Hors ligne. Une nouvelle version s'installe derrière et attend que l'appli soit fermée (D11).
+registerSW();
+void boot(App);

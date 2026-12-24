@@ -15,6 +15,7 @@
     "e2e": "playwright test",
     "verif": "npm run types && npm test && npm run build && npm run e2e",
     "schema": "node scripts/sync-schema.ts",
+    "icons": "node scripts/icons.ts",
     "ciqual": "node scripts/import-ciqual.ts",
     "pack": "node scripts/build-pack.ts"
   },

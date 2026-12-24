@@ -1,38 +1,67 @@
 import { defineConfig } from '@playwright/test';
 
+// L'heure d'un essai s'écrit à l'heure de l'appli, quel que soit le fuseau de la machine.
+process.env.TZ = 'Europe/Paris';
+
 // DIST_DIR et E2E_PORT permettent de lancer des essais en parallèle sans se gêner.
 const port = Number(process.env.E2E_PORT ?? 4173);
 const dist = process.env.DIST_DIR ?? 'dist';
-const url = `http://localhost:${port}/kcalculator/`;
+const vite = 'node node_modules/vite/bin/vite.js';
+
+/** L'appli construite. */
+const app = `http://localhost:${port}/kcalculator/`;
+/** Les pages jamais publiées, servies par Vite en développement, sur un port loin de ceux des autres essais. */
+const devPort = port + 2000;
+const dev = `http://localhost:${devPort}/kcalculator/`;
+const bench = `${dev}e2e/banc/`;
+const gallery = `${dev}src/ui/gallery/`;
+
+const PLATFORM = /plateforme\.spec\.ts$/;
+const KIT = /[\\/]kit\.spec\.ts$/; // et non accueil.webkit.spec.ts
+const WEBKIT = /\.webkit\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',
   outputDir: `test-results-${port}`,
   fullyParallel: true,
-  workers: Number(process.env.E2E_WORKERS ?? 4),
+  workers: 4,
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
   timeout: 30_000,
   expect: { timeout: 5_000 },
   use: {
-    baseURL: url,
+    baseURL: app,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     hasTouch: true,
     isMobile: true,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
-    trace: 'retain-on-failure',
+    // Une trace coûte un quart du temps. Ici, un essai se relance avec --trace on ; en CI, elle est tout ce qui reste.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /\.webkit\.spec\.ts$/ },
-    // WebKit pour l'affichage seulement (PRD, partie 17).
-    { name: 'webkit', use: { browserName: 'webkit' }, testMatch: /\.webkit\.spec\.ts$/ },
+    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: [WEBKIT, PLATFORM, KIT] },
+    // WebKit pour l'affichage (PRD, partie 17), et pour ce qui tient au navigateur : socle et base.
+    // Dans WebKit, une page tenue par un service worker échappe à page.route : un appel simulé partirait sur le réseau.
+    { name: 'webkit', use: { browserName: 'webkit', serviceWorkers: 'block' }, testMatch: [WEBKIT, /socle\.spec\.ts$/] },
+    { name: 'banc-chromium', use: { browserName: 'chromium', baseURL: bench }, testMatch: PLATFORM },
+    { name: 'banc-webkit', use: { browserName: 'webkit', baseURL: bench }, testMatch: PLATFORM },
+    { name: 'galerie', use: { browserName: 'chromium', baseURL: gallery }, testMatch: KIT },
+    {
+      name: 'galerie-webkit',
+      use: { browserName: 'webkit', baseURL: gallery },
+      testMatch: KIT,
+      grepInvert: /rangée|jours|glisser|en haut de sa liste/, // le doigt qui glisse se simule dans Chromium seul
+    },
   ],
-  webServer: {
-    command: `node node_modules/vite/bin/vite.js preview --port ${port} --strictPort --outDir ${dist}`,
-    url,
-    reuseExistingServer: false,
-    timeout: 30_000,
-  },
+  webServer: [
+    { command: `${vite} preview --port ${port} --strictPort --outDir ${dist}`, url: app, timeout: 30_000 },
+    {
+      command: `${vite} --port ${devPort} --strictPort`,
+      url: bench,
+      timeout: 30_000,
+      env: { E2E_PORT: String(port) },
+    },
+  ],
 });

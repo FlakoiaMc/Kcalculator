@@ -55,8 +55,8 @@ Là où le PRD laisse un choix, voici le nôtre. Les écarts constatés en route
 
 ## 3. Carte des fichiers et contrats
 
-Les types communs existent : `src/core/types.ts`. L'interface `Db` aussi : `src/db/db.ts` (`all`, `get`, `run`, `batch`,
-`script`, `tx`). Moteur des tests : `openNode()` ; à l'ouverture : `openSchema(db)` de `src/db/migrate.ts`.
+Les types communs existent, `FoodItem` et `FoodInput` compris : `src/core/types.ts`. L'interface `Db` aussi : `src/db/db.ts` (`all`,
+`get`, `run`, `batch`, `script`, `tx`). Moteur des tests : `openNode()` ; à l'ouverture : `openSchema(db)` de `src/db/migrate.ts`.
 
 ### 3.1 `src/core/`, calcul pur
 
@@ -65,11 +65,12 @@ Les types communs existent : `src/core/types.ts`. L'interface `Db` aussi : `src/
 ```ts
 // numbers.ts
 round(x: number): number                          // plus grand entier ≤ x + 0,5
+roundTo(x: number, decimals: number): number
 parseDecimal(text: string): number | null         // « 1 200,5 », « .5 », « 12.5 » ; vide, négatif ou autre : null
 // format.ts : milliers U+202F, avant l'unité U+00A0, virgule, moins U+2212
 fmt(x: number, maxDecimals = 0): string           // '1 961', '1,52', '−120' ; zéros de fin retirés
 fmtKcal(x: number | null): string                 // '1 961 kcal', '? kcal'
-fmtGrams(x: number | null, maxDecimals = 0): string
+fmtGrams(x: number | null, maxDecimals = 0): string                      plural(x: number, word: string): string    // s à partir de 2
 headline(p: { budget: number | null; eaten: number; unknown: number; mode: 'remaining' | 'eaten' }):
   { prefix: 'au plus' | 'au moins' | ''; number: string; suffix: string }
   // reste : '1 328' 'kcal restantes' · 'au plus' '1 895' 'kcal restantes' · '120' 'de trop' ; mangé ou sans cible : '633' 'kcal mangées'
@@ -88,8 +89,9 @@ totals(lines: readonly (Values & Quantity & { basis: Basis })[], portions?: numb
 baseUnit(basis: Basis): Unit                      // g, ml ou pièce, amount 1
 unitChoices(basis: Basis, units: readonly FoodUnit[], current?: Unit): Unit[]   // base puis mesures ; la mesure en cours y est toujours
 quantityToAdd(basis: Basis, units: readonly FoodUnit[], last?: Quantity): Quantity   // A11
-stepOf(unit: Unit): number        maxOf(unit: Unit): number        clampQuantity(x: number, unit: Unit): number   // J12
-changeUnit(q: Quantity, to: Unit): Quantity       // garde le poids
+interface Counter { min: number; max: number; step(x: number, direction: 1 | -1): number | null }    // null : bouton grisé
+counterOf(unit: Unit): Counter    PORTIONS: Counter        // J12, J3 : <Stepper {...counterOf(unit)} … />
+changeUnit(q: Quantity, to: Unit): Quantity       // garde le poids, même au-delà du maximum
 fmtQuantity(q: Quantity, basis: Basis): string    // '150 g', '2 × œuf sans coquille · 100 g', '1 pièce'
 spokenLine(name: string, q: Quantity, basis: Basis, kcal: number | null): string   // « Riz blanc, 150 grammes, 233 kilocalories »
 // entryName.ts
@@ -97,7 +99,8 @@ entryName(name: string, lineNames: readonly string[]): string            // J8 ;
 // targets.ts
 link(target: Target, field: keyof Target, value: number): Target         // C1
 excess(target: Target): { kcal: number; protein: number; fat: number } | null    // C2, arrondis au-dessus
-withinBounds(target: Target): boolean             // C3        carbsFor(kcal: number, protein: number, fat: number): number
+withinBounds(target: Target): boolean             TARGET_LIMITS            // C3 : <NumberField {...TARGET_LIMITS.kcal} … />
+carbsFor(kcal: number, protein: number, fat: number): number             // C5
 // search.ts : portage exact de recherche.mjs (A8)
 prepare<T extends Searchable>(item: T): Prepared<T>       // découpe une fois ; un index est un tableau de Prepared
 search<T extends Searchable>(query: string, index: readonly Prepared<T>[], limit = 20): Hit<T>[]    // Hit : { item, key, close }
@@ -126,12 +129,10 @@ removeLine(db, lineId): Promise<Snapshot>         removeEntry(db, entryId): Prom
 copyEntries(db, entryIds: readonly number[], to: { day: string; time?: string }): Promise<{ created: number[]; pending: number }>  // J16
 copyDay(db, from: string, to: string): même résultat                      removeEntries(db, ids: readonly number[]): Promise<void>
 // foods.ts
-interface FoodItem extends Searchable { id; source; name; brand; basis; kcal; is_favorite; quality_note }    // label = « nom, marque »
 foodItems(db): Promise<FoodItem[]>                recentFoodIds(db, limit = 20): Promise<number[]>          // A10
 quantitiesToAdd(db, foodIds: readonly number[]): Promise<Map<number, Quantity>>         // A11
 foodById(db, id): Promise<{ food: Food; units: FoodUnit[] } | null>
-createFood(db, input: FoodInput): Promise<number>        updateFood(db, id, input: FoodInput): Promise<void>        deleteFood(db, id): Promise<void>
-interface FoodInput extends Values { name: string; basis: Basis; unit: { label: string; amount: number } | null }       // A12
+createFood(db, input: FoodInput): Promise<number>        updateFood(db, id, input: FoodInput): Promise<void>        deleteFood(db, id): Promise<void>     // A12
 // targets.ts
 interface TargetPeriod extends Target { from_day; setup_id; setup_name; sport_mode; delta; rollover_cap }
 interface DayBudget extends Target { base: number; sport: number; report: number }       // kcal = base + sport + report ; carbs selon C5
@@ -165,17 +166,20 @@ interface WebDatabase {
   db: Db; storage: StorageKind
   openBytes(bytes: Uint8Array): Promise<Db>       // base provisoire en mémoire : ciqual.sqlite, import (D7)
 }
-openWeb(options?: { storage?: StorageKind }): Promise<WebDatabase>       // OPFS d'abord, repli IndexedDB seul
+openWeb(options?: { storage?: StorageKind; onLost?: () => void }): Promise<WebDatabase>       // OPFS d'abord, repli IndexedDB seul
 ```
 
 Les deux moteurs passent par `serialize()`. En repli, une écriture ne se termine qu'une fois la copie dans IndexedDB faite.
-Une seule fenêtre : verrou `navigator.locks`, avant d'ouvrir. `localStorage['kcal.storage'] = 'indexeddb'` force le repli (essais).
+Une seule fenêtre : verrou `navigator.locks`, avant d'ouvrir. `localStorage['kcal.storage']` retient où la base est née : elle y reste,
+et une panne d'OPFS donne une erreur, pas une base vide. Un essai y écrit `'indexeddb'` pour forcer le repli. `onLost` : au retour au
+premier plan, le stockage ne répond plus ; l'appli se recharge.
 
 `src/db/ciqual-version.ts`, écrit par l'import : `export const CIQUAL_VERSION = '…'`, la même valeur que `meta.version`. L'appli sait
 ainsi sans rien télécharger s'il faut recopier la base (A7). `src/db/updateReference.ts` :
 `updateReference(database: WebDatabase): Promise<boolean>` compare, lit `ciqual.sqlite` par `openBytes`, applique.
 
-`src/main.tsx` ouvre la base puis affiche `<App database={database} />`, ou l'écran « déjà ouverte ailleurs », ou le panneau d'erreur.
+`src/main.tsx` appelle `boot(App)` de `src/boot/boot.tsx`, qui ouvre la base puis affiche `<App database={database} />`, ou l'écran
+« déjà ouverte ailleurs », ou le panneau d'erreur.
 
 ### 3.4 `src/ui/`, écrans
 
@@ -186,19 +190,24 @@ write<T>(job: (tx: Db) => Promise<T>): Promise<T>                        // tran
 // nav.ts (zustand) : l'adresse ne change jamais, history.pushState à chaque écran ou feuille, geste retour = back()
 type Tab = 'home' | 'progress' | 'settings'
 type Screen = { name: 'entry'; entryId: number; lineId?: number } | { name: 'food'; foodId?: number; seedName?: string } | { name: 'targets' } | …
-type Sheet = { name: 'add'; entryId?: number } | …
+type Sheet = { name: 'add'; entryId?: number; replaceLineId?: number } | { name: 'calendar'; day; pick } | { name: 'confirm'; title; text?; action; run }
+           | { name: 'menu'; title; actions } | …
 push(screen)   back()   openSheet(sheet)   closeSheet()   goTab(tab)   setDay(day)
 // toast.ts
 toast(text: string, undo?: () => Promise<void>)                          // 5 s, « Annuler »
 // foods.ts : index de recherche en mémoire, chargé une fois, tenu à jour après chaque écriture d'aliment
 useFoods(): readonly Prepared<FoodItem>[] | undefined        writeFoods<T>(job): Promise<T>   // write, puis recharge l'index
+useFoodsNote(): string                                                   // à montrer tant que useFoods() ne rend rien
+// drafts.ts (D4) : une clé par écran ou feuille, gardée à chaque frappe, effacée quand il se ferme
+useDraft<T>(key: `draft.${string}`, initial: T): [T, (value: T) => void]
 ```
 
 `write` qui échoue montre le panneau d'erreur (texte à copier, partie 16) et relance l'erreur. `nav.ts` tient `day` (jour affiché) et
 `today` ; au retour au premier plan, si la date a changé, `day` passe à aujourd'hui (D5).
 
 Un écran = un fichier `src/ui/screens/Nom.tsx` et son `Nom.module.css`. Un composant partagé = `src/ui/kit/Nom.tsx`.
-`App.tsx` associe chaque nom d'écran à son fichier.
+Un nouvel écran s'ajoute dans `nav.ts` (type), `App.tsx` (fichier) et `errors.ts` (nom dit dans l'erreur) ; un nouvel onglet, dans
+`TABS` et `PAGES` d'`App.tsx`.
 
 ## 4. Guide des écrans
 
@@ -241,11 +250,14 @@ clavier par `visualViewport`.
 | Jour du bandeau | bouton « jeudi 24 décembre » |
 | Compteur de portions | champ « Portions », boutons « Moins » et « Plus » |
 | Quantité | champ « Quantité », boutons « Moins » et « Plus », mesures en boutons radio |
+| ⋯ d'une rangée ou d'un écran | bouton « Plus : {titre} » ; un essai qui vise le « Plus » d'un compteur met `exact: true` |
 | Retour | bouton « Retour » |
 
 ## 5. Essais dans le navigateur
 
-`e2e/*.spec.ts` (Chromium), `e2e/*.webkit.spec.ts` (affichage). 390 × 844. Un essai cite sa règle dans son titre.
+`e2e/*.spec.ts` (Chromium) et `e2e/*.webkit.spec.ts` (affichage) ouvrent l'appli construite. `plateforme.spec.ts` ouvre le banc et
+`kit.spec.ts` la galerie, servis par Vite sur `E2E_PORT` + 2000, dans les deux moteurs ; rien d'eux n'est publié. 390 × 844. Un essai
+cite sa règle dans son titre. Pas de trace en local, elle coûte un quart du temps : relance l'essai à comprendre avec `--trace on`.
 `e2e/app.ts` porte les gestes communs :
 
 ```ts
@@ -274,7 +286,7 @@ Ce que le PRD ne détaille pas et qui gênerait le plus à l'usage. Chaque point
 Chaque étape : construction en parallèle, intégration, essais écrits par un agent qui n'a pas codé, trois relectures (conformité
 au PRD, robustesse, écran et accessibilité), corrections, `npm run verif`, captures regardées, `PROGRESS.md`, commit.
 
-- [ ] **1a** Calculs · Recherche · Ciqual · Dépôts · Plateforme · Kit d'écran
+- [x] **1a** Calculs · Recherche · Ciqual · Dépôts · Plateforme · Kit d'écran
 - [ ] **1b** Accueil · Ajouter et Aliment · Entrée et Cibles · Essais
 - [ ] **2** Export, import, réglages, installation, mises à jour, publication
 - [ ] **3** Codes-barres, Open Food Facts, corrections, file des produits

@@ -1,0 +1,77 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import type { WebDatabase } from '../db/web.ts';
+import { restoreDrafts } from './drafts.ts';
+import { showError } from './errors.ts';
+import { startFoods } from './foods.ts';
+import { startFocus } from './kit/focus.ts';
+import { CalendarSheet, ConfirmSheet, MenuSheet } from './kit/sheets.tsx';
+import { connect } from './live.ts';
+import { startNav, useNav, type Layer, type Tab } from './nav.ts';
+import { AddSheet } from './screens/AddSheet.tsx';
+import { EntryScreen } from './screens/EntryScreen.tsx';
+import { FoodScreen } from './screens/FoodScreen.tsx';
+import { Home } from './screens/Home.tsx';
+import { TargetsScreen } from './screens/TargetsScreen.tsx';
+import { Shell } from './Shell.tsx';
+import type { TabItem } from './TabBar.tsx';
+
+/** Un onglet s'ajoute ici avec son écran : Réglages à l'étape 2, Progrès à l'étape 8. */
+const TABS: readonly TabItem[] = [{ tab: 'home', label: 'Accueil', icon: 'home' }];
+
+const PAGES: Record<Tab, ReactNode> = { home: <Home />, progress: null, settings: null };
+
+function renderLayer(layer: Layer): ReactNode {
+  if (layer.kind === 'screen') {
+    const { screen } = layer;
+    switch (screen.name) {
+      case 'entry':
+        return <EntryScreen {...screen} />;
+      case 'food':
+        return <FoodScreen {...screen} />;
+      case 'targets':
+        return <TargetsScreen />;
+    }
+  }
+  const { sheet } = layer;
+  switch (sheet.name) {
+    case 'add':
+      return <AddSheet {...sheet} />;
+    case 'menu':
+      return <MenuSheet {...sheet} />;
+    case 'confirm':
+      return <ConfirmSheet {...sheet} />;
+    case 'calendar':
+      return <CalendarSheet {...sheet} />;
+  }
+}
+
+export function App({ database }: { database: WebDatabase }) {
+  const [ready, setReady] = useState(false);
+  const tab = useNav((state) => state.tab);
+
+  useEffect(() => {
+    let current = true; // en développement, React lance l'appli deux fois : seule la seconde s'affiche
+    connect(database.db);
+    const stop = [startNav(window), startFocus(), catchErrors(), () => (current = false)];
+    // D4 avant tout affichage : une saisie interrompue se rouvre en place, sans montrer l'accueil d'abord.
+    void restoreDrafts(database.db)
+      .catch(showError)
+      .then(() => current && setReady(true));
+    void startFoods(database);
+    return () => stop.forEach((end) => end());
+  }, [database]);
+
+  return ready ? <Shell tabs={TABS} page={PAGES[tab]} render={renderLayer} /> : null;
+}
+
+/** Ce que personne n'a rattrapé s'affiche aussi. */
+function catchErrors(): () => void {
+  const onError = (event: ErrorEvent) => showError(event.error ?? event.message);
+  const onRejection = (event: PromiseRejectionEvent) => showError(event.reason);
+  window.addEventListener('error', onError);
+  window.addEventListener('unhandledrejection', onRejection);
+  return () => {
+    window.removeEventListener('error', onError);
+    window.removeEventListener('unhandledrejection', onRejection);
+  };
+}

@@ -1,0 +1,59 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.month::first-letter {
+  text-transform: uppercase;
+}
+
+/* Toujours six semaines de haut : la feuille ne saute pas d'un mois à l'autre. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: 28px repeat(6, 46px);
+}
+
+.letter {
+  font-size: min(0.75rem, 16px);
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.day {
+  display: grid;
+  place-items: center;
+}
+
+.day > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: min(1.0625rem, 22px);
+}
+
+.today > span {
+  box-shadow: inset 0 0 0 1.5px var(--text-2);
+}
+
+.day[aria-pressed='true'] > span {
+  background: var(--text);
+  box-shadow: none;
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.day:active > span {
+  background: var(--fill);
+  color: var(--text);
+}

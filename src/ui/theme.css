@@ -1,0 +1,142 @@
+/* Couleurs, mesures et remises à zéro (plan, partie 4). Le thème suit iOS. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f4f5;
+  --card: #ffffff;
+  --fill: #e9e9ec;
+  --line: #e4e4e7;
+  --text: #09090b;
+  --text-2: #52525b;
+  --accent: #ff6b00;
+  --on-accent: #09090b;
+  /* Barres et points seulement, jamais du texte. */
+  --protein: #ff6b00;
+  --carbs: #10b981;
+  --fat: #fbbf24;
+
+  --page: 16px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --safe-top: env(safe-area-inset-top, 0px);
+  /* Zéro quand le clavier est ouvert : Shell.module.css. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #09090b;
+    --card: #18181b;
+    --fill: #27272a;
+    --line: #2e2e33;
+    --text: #fafafa;
+    --text-2: #a1a1aa;
+  }
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font: 17px system-ui, sans-serif;
+  /* iOS : police et taille de texte réglées par l'utilisateur. Tout le reste est en rem. */
+  font: -apple-system-body;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--bg);
+  color: var(--text);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+/* Un appui long ouvre un menu : il ne sélectionne pas de texte et n'ouvre pas la bulle d'iOS. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+  /* Sous 16 px, Safari zoome en entrant dans le champ. */
+  font-size: max(16px, 1rem);
+  font-variant-numeric: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}
+
+::-webkit-search-cancel-button {
+  display: none;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* `data-keys` : la touche Tab vient de servir (kit/focus.ts). */
+:focus {
+  outline: none;
+}
+
+[data-keys] :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}

@@ -1,0 +1,25 @@
+/* Toute l'appli. `top` et `bottom` suivent le clavier (viewport.ts). */
+.app {
+  position: fixed;
+  inset: 0;
+  max-width: 480px;
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.app[data-keyboard] {
+  --safe-bottom: 0px;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+.crashed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+}

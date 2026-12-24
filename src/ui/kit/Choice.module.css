@@ -1,0 +1,50 @@
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+}
+
+/* Le vrai bouton radio couvre la pastille : même cible, même focus. */
+.chip > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+/* L'encre, pas l'orange : l'orange dit « c'est l'action de cet écran ». */
+.chip > input:checked + span {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+[data-keys] .chip > input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}

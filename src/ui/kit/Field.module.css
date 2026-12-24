@@ -1,0 +1,125 @@
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 52px;
+  padding: 0 16px;
+}
+
+.label {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.control {
+  flex: 1 1 7.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.input {
+  flex: 1 1 auto;
+  width: 0;
+  min-height: 52px;
+  text-align: right;
+}
+
+.row:focus-within .label {
+  font-weight: 600;
+}
+
+.unit {
+  flex: none;
+  min-width: 2.25rem;
+  color: var(--text-2);
+}
+
+/* Jour, heure, repas : une pastille qui ouvre un choix, comme les dates d'iOS. */
+.pill {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  min-width: 5.5rem;
+  margin-block: 4px;
+  padding: 0 12px;
+  border-radius: 22px;
+  background: var(--fill);
+  text-align: center;
+}
+
+/* Sans largeur, Safari lui donne celle d'un champ de texte. */
+.pill[type='time'] {
+  width: 6.5rem;
+}
+
+.pill:active {
+  opacity: 0.6;
+}
+
+.pill::-webkit-date-and-time-value {
+  text-align: center;
+}
+
+.pill::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px 0 14px;
+  border-radius: 24px;
+  background: var(--fill);
+}
+
+/* Une seule ligne : au-delà de 24 px, « Chercher un aliment » n'y tiendrait plus. */
+.search > input {
+  flex: 1 1 auto;
+  align-self: stretch;
+  font-size: clamp(16px, 1rem, 24px);
+}
+
+.search > svg {
+  color: var(--text-2);
+}
+
+.titleField {
+  display: grid;
+}
+
+.titleField::after,
+.title {
+  grid-area: 1 / 1;
+  padding: 4px 4px 0;
+  font-size: min(1.75rem, 12.5vw);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.titleField::after {
+  content: attr(data-copy) ' ';
+  white-space: pre-wrap;
+  visibility: hidden;
+}
+
+.title {
+  overflow: hidden;
+  resize: none;
+}
+
+.title::placeholder {
+  color: inherit;
+}

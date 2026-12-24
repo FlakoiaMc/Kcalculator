@@ -69,6 +69,18 @@ export interface Food extends Values {
   corrections: number;
 }
 
+/** Un aliment tel que la recherche le lit et l'affiche. `label` : « nom, marque ». */
+export interface FoodItem
+  extends Searchable,
+    Pick<Food, 'id' | 'source' | 'name' | 'brand' | 'basis' | 'kcal' | 'is_favorite' | 'quality_note'> {}
+
+/** Un aliment créé à la main (A12). null : champ laissé vide, valeur inconnue. */
+export interface FoodInput extends Values {
+  name: string;
+  basis: Basis;
+  unit: Unit | null;
+}
+
 /** Une quantité à l'écran : `quantity` × `unit_amount`, en g, ml ou pièces. « 2 œufs » = 2 × 50. */
 export interface Quantity {
   quantity: number;
