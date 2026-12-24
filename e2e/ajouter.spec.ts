@@ -48,6 +48,18 @@ test('J5 trois aliments, une entrée : le + vide le champ et garde le clavier', 
   await expect(button(page, 'Retour')).toBeVisible();
 });
 
+test('A12 chaque liste vide dit comment la remplir', async ({ page }) => {
+  await openApp(page, { now, seed: async () => {} });
+  await open(page);
+  const lists = { Récents: /Tape le nom d'un aliment/, Favoris: /Mettre en favori/, Recettes: /Enregistrer comme recette/, 'Mes aliments': /d'après son emballage/ };
+  for (const [name, text] of Object.entries(lists)) {
+    await sheet(page).getByRole('radio', { name }).or(sheet(page).getByRole('tab', { name })).or(button(page, name)).first().click();
+    await expect(sheet(page).getByText(text)).toBeVisible();
+    await checkScreen(page, `ajouter-vide-${name === 'Mes aliments' ? 'miens' : name.toLowerCase()}`);
+  }
+  await expect(button(page, 'Créer un aliment')).toBeVisible();
+});
+
 test('J5 un double toucher sur le + n’ajoute qu’une fois', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await eat(db, YESTERDAY, '22000', '9104')) });
   await open(page);
@@ -56,6 +68,22 @@ test('J5 un double toucher sur le + n’ajoute qu’une fois', async ({ page }) 
   await page.waitForTimeout(500);
   await button(page, `Ajouter ${RICE}`).click();
   await expect(button(page, /^2 aliments ·/)).toBeVisible();
+});
+
+test('J6 le + est sur chaque onglet ; hors de l’accueil, il note aujourd’hui, même si l’accueil montrait hier', async ({ page }) => {
+  await openApp(page, { now, seed: async () => {} });
+  const tab = (name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
+  await button(page, /^mercredi 23 décembre/).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hier');
+  await tab('Réglages');
+  await expect(button(page, 'Ajouter')).toBeVisible();
+  await tab('Progrès');
+  await addFood(page, 'oeuf', EGG);
+  await button(page, 'Terminé').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Progrès');
+  await tab('Accueil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Aujourd'hui");
+  await expect(page.getByRole('button', { name: /^Oeuf cru.*12:30/ })).toBeVisible();
 });
 
 test('J6 un aliment ajouté va au jour affiché, à l’heure du moment', async ({ page }) => {

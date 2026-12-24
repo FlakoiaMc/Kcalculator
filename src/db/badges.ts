@@ -1,24 +1,36 @@
-import { BADGE_FAMILIES, BADGE_STEPS, badgesOf, streakDays, type BadgeFamily, type BadgeView, type Progress, type Records } from '../core/badges.ts';
+import { BADGE_FAMILIES, BADGE_STEPS, badgesOf, latest, streakDays, type BadgeFamily, type BadgeView, type Progress } from '../core/badges.ts';
 import { dayOf } from '../core/day.ts';
 import { dayStatus, streak } from '../core/progress.ts';
 import { budgetsOf, dayFacts } from './budget.ts';
 import type { Db } from './db.ts';
 import { notedDays } from './progress.ts';
 
-/** Tous les jalons, déduits de la base : rien n'est stocké, et un jour à venir ne compte pas. */
-export async function readBadges(db: Db, today: string): Promise<BadgeView[]> {
+/** `noted` : les jours notés jusqu'à `today`, dans l'ordre. */
+const READS: Record<BadgeFamily, (db: Db, today: string, noted: readonly string[]) => Promise<Progress>> = {
+  streak: async (_, today, noted) => ({ count: streak(noted, today).current, days: streakDays(noted, BADGE_STEPS.streak) }),
+  meals: (db, today) => nth(db, 'meals', 'entry WHERE day <= ?', today),
+  photos: (db, today) => nth(db, 'photos', 'entry WHERE photo_file IS NOT NULL AND day <= ?', today),
+  budget: (db, today, noted) => inBudget(db, noted.filter((day) => day < today)),
+  weighings: (db, today) => nth(db, 'weighings', 'weighing WHERE day <= ?', today),
+  recipes,
+  water,
+};
+
+async function readFamilies(db: Db, today: string, families: readonly BadgeFamily[]): Promise<BadgeView[]> {
   const noted = (await notedDays(db)).filter((day) => day <= today).sort();
-  const reads: Record<BadgeFamily, () => Promise<Progress>> = {
-    streak: async () => ({ count: streak(noted, today).current, days: streakDays(noted, BADGE_STEPS.streak) }),
-    meals: () => nth(db, 'meals', 'entry WHERE day <= ?', today),
-    photos: () => nth(db, 'photos', 'entry WHERE photo_file IS NOT NULL AND day <= ?', today),
-    budget: () => inBudget(db, noted.filter((day) => day < today)),
-    weighings: () => nth(db, 'weighings', 'weighing WHERE day <= ?', today),
-    recipes: () => recipes(db),
-    water: () => water(db, today),
-  };
-  const read = await Promise.all(BADGE_FAMILIES.map(async (family) => [family, await reads[family]()] as const));
-  return badgesOf(Object.fromEntries(read) as Records);
+  const read = await Promise.all(families.map(async (family) => [family, await READS[family](db, today, noted)] as const));
+  return badgesOf(Object.fromEntries(read));
+}
+
+/** Tous les jalons, déduits de la base : rien n'est stocké, et un jour à venir ne compte pas. */
+export const readBadges = (db: Db, today: string): Promise<BadgeView[]> => readFamilies(db, today, BADGE_FAMILIES);
+
+/** Un jour ne compte dans le budget qu'une fois fini : ce jalon-là ne s'atteint pas le jour même. */
+const SAME_DAY = BADGE_FAMILIES.filter((family) => family !== 'budget');
+
+/** Le plus haut jalon atteint ce jour-là ; null : aucun. */
+export async function badgeOn(db: Db, day: string): Promise<BadgeView | null> {
+  return latest(await readFamilies(db, day, SAME_DAY)).find((badge) => badge.day === day) ?? null;
 }
 
 /** Le compte, et le jour du premier, du dixième… L'index par jour s'arrête à chacun, sans lire les lignes des repas. */

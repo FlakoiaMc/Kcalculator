@@ -63,8 +63,8 @@ async function flush() {
   }
 }
 
-/** Un menu tient ses actions en mémoire : il ne se rouvre pas. */
-const canReopen = (layer: Layer) => layer.kind === 'screen' || layer.sheet.name === 'add';
+/** Un menu, une confirmation, un calendrier tiennent leurs actions en mémoire : ils ne se rouvrent pas. */
+const canReopen = (layer: Layer) => layer.kind === 'screen' || ['add', 'workout', 'correction'].includes(layer.sheet.name);
 
 /** Au lancement, avant le premier affichage. */
 export async function restoreDrafts(db: Db): Promise<void> {

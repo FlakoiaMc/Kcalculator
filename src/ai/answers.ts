@@ -11,19 +11,22 @@ const ENERGY = String.raw`(?:k?cal|kj|kilocalories?|calories?|kilojoules?)(?!\p{
 const TOLD = new RegExp(String.raw`[\s,;:(–-]*\d[\d\s.,]*${ENERGY}\s*\)?|${ENERGY}\s*[:=]?\s*\d[\d\s.,]*`, 'giu');
 /** Règle 1 : l'IA ne dit pas de calories, même au détour d'un nom. */
 const withoutEnergy = (name: string) => name.replace(TOLD, '').trim();
+/** Une phrase, elle, ne se tronque pas : elle disparaît. */
+const silent = z.string().transform((text) => (withoutEnergy(text) === text.trim() ? text : ''));
+const names = z.array(z.string()).transform((list) => list.map(withoutEnergy).filter(Boolean));
 
 const analysis = z
   .strictObject({
     statut: oneOf(['ok', 'aucun_aliment', 'illisible']),
-    message: z.string(),
+    message: silent,
     // Vide, l'entrée prend le nom de ses lignes (J8).
-    nom_entree: z.string().transform((name) => (withoutEnergy(name) === name.trim() ? name : '')),
+    nom_entree: silent,
     lignes: z.array(
       z.strictObject({
         ligne: z.int(),
         nom: z.string().transform(withoutEnergy),
-        termes: z.array(z.string()),
-        alternatives: z.array(z.string()),
+        termes: names,
+        alternatives: names,
         marque: z.string(),
         etat: oneOf(['cru', 'cuit', 'frit', 'sec', 'liquide', 'inconnu']),
         quantite: z.number().nonnegative(),

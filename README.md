@@ -2,9 +2,16 @@
 
 Suivi des calories et des macros, en français, pour iPhone. L'appli s'installe depuis Safari, marche sans réseau et sans compte. Les repas restent sur l'iPhone.
 
-- Noter un aliment en trois gestes, copier un repas ou la veille entière.
-- Voir ce qu'il reste dans la journée : calories, protéines, glucides, lipides.
-- Une valeur inconnue s'affiche « ? », jamais zéro.
+- **Noter** : chercher parmi 3 500 aliments et 50 000 produits sans réseau, scanner un code-barres, reprendre une recette, copier un repas ou la veille.
+- **Analyser** une photo, une phrase ou une étiquette avec Claude, si tu donnes ta propre clé. L'IA rend des aliments et des grammes ; l'iPhone calcule.
+- **Suivre** : calories et macros restantes, fibres, sucres, sel, eau, sport, score du jour, poids, moyennes, série de jours, jalons, photos de progression.
+- **Régler** ses cibles : estimation d'après le corps et l'activité, ou plusieurs setups à la main.
+
+Une valeur inconnue s'affiche « ? », jamais zéro.
+
+## Ce qui sort de l'iPhone
+
+Rien, sauf un code-barres ou un nom cherché, envoyé à Open Food Facts, et une photo ou une phrase à analyser, envoyée à Claude avec ta clé. La clé reste sur l'iPhone, hors des sauvegardes.
 
 ## Installer sur l'iPhone
 

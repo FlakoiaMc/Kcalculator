@@ -77,8 +77,10 @@ function parts(q: Quantity, basis: Basis, aloud: boolean): string[] {
   if (q.unit_label === BASE_LABELS[basis] || roundTo(q.quantity, 2) === 0) return [weight];
   // L'IA peut compter en ml un aliment dont la fiche est en grammes (I8).
   if (isWeight(q.unit_label)) return [fmtAmount(q.quantity, q.unit_label, aloud), weight];
-  const count = [fmt(q.quantity, 2), aloud ? 'fois' : '×', q.unit_label];
-  return [count.join(aloud ? ' ' : '\u00a0'), weight];
+  const count = [fmt(q.quantity, 2), aloud ? 'fois' : '×', q.unit_label].join(aloud ? ' ' : '\u00a0');
+  // « 1 × part (15 g) » a déjà dit son poids (P4).
+  const said = q.quantity === 1 && q.unit_label.endsWith(`(${fmt(q.unit_amount, 1)} ${basis})`);
+  return said ? [count] : [count, weight];
 }
 
 /** « 150 g », « 2 × œuf sans coquille · 100 g », « 1 pièce ». */

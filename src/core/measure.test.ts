@@ -190,3 +190,10 @@ test('J19 VoiceOver dit qu’une valeur manque', () => {
     'Produit 3000000000001, 100 grammes, calories inconnues',
   );
 });
+
+test('P4 une seule portion d’emballage dit son poids une fois ; deux, leur poids à elles deux', () => {
+  const part = { label: 'part (15 g)', amount: 15 };
+  assert.equal(fmtQuantity(q(1, part), 'g'), '1\u00a0×\u00a0part (15 g)');
+  assert.equal(fmtQuantity(q(2, part), 'g'), '2\u00a0×\u00a0part (15 g) · 30\u00a0g');
+  assert.equal(fmtQuantity(q(1, { label: 'part (15 g)', amount: 20 }), 'g'), '1\u00a0×\u00a0part (15 g) · 20\u00a0g', 'corrigée depuis');
+});

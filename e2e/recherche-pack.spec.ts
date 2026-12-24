@@ -54,6 +54,17 @@ test('P12 les produits du pack suivent les aliments, sous « Produits », avant 
   await checkScreen(page, 'recherche-pack');
 });
 
+test('A11 un produit du pack montre la quantité et les calories de son + ; sans portion, 100 g', async ({ page }) => {
+  await open(page);
+  await field(page).fill('nutella');
+  await expect(row(page, /^Nutella(?! Biscuits)/)).toContainText(/part \(15\sg\)/);
+  await expect(row(page, /^Nutella(?! Biscuits)/)).toContainText(/(^|\D)81\skcal/);
+  await expect(row(page, /^Nutella Biscuits/)).toContainText(/100\sg.*513\skcal/);
+  await field(page).fill('coca cola');
+  await expect(row(page, /^Coca-Cola Original/)).toContainText(/330\sml/);
+  await expect(row(page, /^Coca-Cola Original/)).toContainText(/(^|\D)139\skcal/);
+});
+
 test('P12 le + recopie le produit et l’ajoute ; ensuite, il ne se montre qu’une fois', async ({ page }) => {
   await open(page);
   await field(page).fill('nutella ferrero');

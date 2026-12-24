@@ -65,6 +65,16 @@ test('I3 ce qui n’est pas un objet est refusé, et l’erreur ne cite pas la r
   assert.throws(() => readAnalysis({ ...analysis, statut: 'secret' }), (error: Error) => !error.message.includes('secret'));
 });
 
+test('règle 1 ni les alternatives, ni les termes, ni le message ne citent de calories', () => {
+  const read = readAnalysis({
+    ...{ ...analysis, message: 'Assiette bien garnie, environ 650 kcal.' },
+    lignes: [{ ...line, termes: ['riz 130 kcal', 'riz blanc'], alternatives: ['Riz complet (120 kcal)', '200 kcal', 'Riz basmati'] }],
+  });
+  assert.equal(read.message, '');
+  assert.deepEqual(read.lignes[0]!.termes, ['riz', 'riz blanc']);
+  assert.deepEqual(read.lignes[0]!.alternatives, ['Riz complet', 'Riz basmati']);
+});
+
 test('règle 1 des calories écrites dans un nom ne passent pas : l’entrée perd son nom, la ligne sa mention', () => {
   const entry = (nom_entree: string) => readAnalysis({ ...analysis, nom_entree }).nom_entree;
   for (const name of ['Bol de riz, 900 kcal', 'Bol (1 200 calories)', 'Calories : 900', 'Riz 300kJ', '1 kilocalorie']) assert.equal(entry(name), '', name);

@@ -46,6 +46,11 @@ test('P12 nom et marque, sans accent, au pluriel, en cours de frappe, avec un mo
   assert.deepEqual(hit!.item, {
     ...{ code: '3000000000000', name: 'Nutella', brand: 'Ferrero', basis: 'g', kcal: 539 },
     ...{ label: 'Nutella, Ferrero', group: null, subgroup: null },
+    // Ses mesures, pour montrer ce que le + ajoute (A11).
+    units: [
+      { label: 'part (15 g)', kind: 'autre', amount: 15, origin: 'package' },
+      { label: 'paquet (400 g)', kind: 'autre', amount: 400, origin: 'package' },
+    ],
   });
 });
 

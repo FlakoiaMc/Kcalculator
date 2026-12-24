@@ -11,9 +11,22 @@ export interface PackItem extends Searchable {
   brand: string | null;
   basis: 'g' | 'ml';
   kcal: number | null;
+  units: Product['units'];
 }
 
-type PackRow = Values & Pick<Product, 'code' | 'name' | 'brand' | 'basis'> & { serving: number | null; content: number | null };
+interface Sizes {
+  basis: 'g' | 'ml';
+  serving: number | null;
+  content: number | null;
+}
+type PackRow = Values & Pick<Product, 'code' | 'name' | 'brand'> & Sizes;
+
+/** Les mêmes noms qu'en ligne (P4) : un produit relu garde ses mesures. */
+function unitsOf({ basis, serving, content }: Sizes): Product['units'] {
+  const unit = (name: string, amount: number | null): Product['units'] =>
+    amount ? [{ label: `${name} (${fmt(amount, 1)} ${basis})`, kind: 'autre', amount, origin: 'package' }] : [];
+  return [...unit('part', serving), ...unit('paquet', content)];
+}
 
 /** Lit un produit du pack par son code normalisé (P11). */
 export async function productByCode(pack: Db, code: string): Promise<Product | null> {
@@ -23,10 +36,7 @@ export async function productByCode(pack: Db, code: string): Promise<Product | n
   );
   if (!row) return null;
   const { serving, content, ...product } = row;
-  // Les mêmes noms qu'en ligne (P4) : un produit relu garde ses mesures.
-  const unit = (name: string, amount: number | null): Product['units'] =>
-    amount ? [{ label: `${name} (${fmt(amount, 1)} ${row.basis})`, kind: 'autre', amount, origin: 'package' }] : [];
-  return { ...product, units: [...unit('part', serving), ...unit('paquet', content)], quality_note: null };
+  return { ...product, units: unitsOf(row), quality_note: null };
 }
 
 /** Les mots que core/search.ts n'exige pas : les demander ici écarterait de bons produits. */
@@ -56,13 +66,15 @@ export async function searchPack(pack: Db, query: string, limit = 20): Promise<H
   for (const [step, expression] of expressions(query).entries()) {
     // Passé l'état et le début de mot, on n'élargit que si presque rien ne répond, comme la recherche.
     if (found.size >= (step < 2 ? CANDIDATES : 3)) break;
-    const rows = await pack.all<PackItem>(
-      `SELECT code, name, brand, basis, kcal, name || COALESCE(', ' || brand, '') AS label, NULL AS "group", NULL AS subgroup
+    const rows = await pack.all<Omit<PackItem, 'units'> & Sizes>(
+      `SELECT code, name, brand, basis, kcal, serving, content,
+              name || COALESCE(', ' || brand, '') AS label, NULL AS "group", NULL AS subgroup
        FROM product_search JOIN product ON product.id = product_search.rowid
        WHERE product_search MATCH ? ORDER BY product_search.rowid LIMIT ?`,
       [expression, CANDIDATES],
     );
-    for (const row of rows) if (found.size < CANDIDATES) found.set(row.code, row);
+    for (const { serving, content, ...item } of rows)
+      if (found.size < CANDIDATES) found.set(item.code, { ...item, units: unitsOf({ basis: item.basis, serving, content }) });
   }
   return search(query, [...found.values()].map(prepare), limit);
 }

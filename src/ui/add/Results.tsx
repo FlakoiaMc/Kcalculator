@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import { PER } from '../../core/foodForm.ts';
 import { fmtKcal } from '../../core/format.ts';
-import { fmtQuantity } from '../../core/measure.ts';
+import { fmtQuantity, quantityToAdd } from '../../core/measure.ts';
 import { factor } from '../../core/nutrition.ts';
 import { prepare, stateOf } from '../../core/search.ts';
 import type { FoodItem } from '../../core/types.ts';
@@ -96,7 +96,7 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
   const foodRow = (item: FoodItem | PackAnswer) => {
     const packed = 'code' in item;
     const food = packed ? { code: item.code } : item.id;
-    const quantity = !replacing && !packed && quantities?.get(item.id);
+    const quantity = !replacing && (packed ? quantityToAdd(item.basis, positioned(item.units)) : quantities?.get(item.id));
     return (
       <FoodRow
         key={packed ? `pack ${item.code}` : item.id}
@@ -191,6 +191,9 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
     </>
   );
 });
+
+/** Dans l'ordre où l'emballage les donne, comme une fois le produit recopié. */
+const positioned = (units: PackAnswer['units']) => units.map((unit, position) => ({ ...unit, position }));
 
 /** Une valeur inconnue se dit (règle 3) : « au moins 600 kcal », ou « ? kcal » quand rien n'est connu. */
 function portionKcal({ kcal, kcal_unknown }: RecipeItem): string {

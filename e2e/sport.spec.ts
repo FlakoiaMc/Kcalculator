@@ -54,6 +54,24 @@ test('S6 quatre gestes : +, Sport, la dernière activité, « Noter » ; sa dur�
   await expect(page.getByRole('main').getByText('Yoga doux (hatha)')).toHaveCount(0);
 });
 
+test('D4 S6 l’appli tuée au milieu d’une séance : la feuille revient, réglages compris ; notée, elle ne revient plus', async ({ page }) => {
+  await openApp(page, { now, seed: async (db) => void (await profile(db)) });
+  await openSport(page);
+  await dialog(page).getByRole('searchbox').fill('natation');
+  await dialog(page).getByRole('listitem').first().getByRole('button').click();
+  await page.getByRole('textbox', { name: 'Durée, en minutes' }).fill('35');
+  await page.waitForTimeout(500); // le temps de l'écrire
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Durée, en minutes' })).toHaveValue('35');
+  await expect(dialog(page)).toContainText(/[Nn]atation|[Nn]age/);
+  await button(page, 'Noter').click();
+  await expect(page.getByText('Séance notée')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+});
+
 test('S6 la course suit l’allure ; sport non compris, l’ajout au budget est annoncé (C20)', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => setSportMode(db, await profile(db), 'daily', YESTERDAY) });
   await openSport(page);

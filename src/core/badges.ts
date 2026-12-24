@@ -19,7 +19,7 @@ export interface Progress {
   count: number;
   days: readonly (string | null)[];
 }
-export type Records = Record<BadgeFamily, Progress>;
+export type Records = Partial<Record<BadgeFamily, Progress>>;
 
 export interface BadgeView {
   family: BadgeFamily;
@@ -31,9 +31,10 @@ export interface BadgeView {
 }
 
 export function badgesOf(records: Records): BadgeView[] {
-  return BADGE_FAMILIES.flatMap((family) =>
-    BADGE_STEPS[family].map((step, i) => ({ family, step, count: records[family].count, day: records[family].days[i] ?? null })),
-  );
+  return BADGE_FAMILIES.flatMap((family) => {
+    const read = records[family];
+    return read ? BADGE_STEPS[family].map((step, i) => ({ family, step, count: read.count, day: read.days[i] ?? null })) : [];
+  });
 }
 
 /** Pour chaque longueur, le premier jour où une série l'a atteinte. */

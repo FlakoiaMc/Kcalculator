@@ -5,6 +5,7 @@ import { round } from '../../core/numbers.ts';
 import type { Db } from '../../db/db.ts';
 import { targetOn } from '../../db/targets.ts';
 import { recentActivities, workoutsOn } from '../../db/workouts.ts';
+import { useDraft } from '../drafts.ts';
 import { stepBy } from '../estimate/choice.ts';
 import { PaceField } from '../estimate/WeekSection.tsx';
 import { Button, cx, EmptyState, Icon, List, NumberField, Row, SearchField, Segments, Sheet, Stepper } from '../kit/index.ts';
@@ -32,8 +33,8 @@ const SHORTCUTS = [15, 30, 60, 90].map((value) => ({ value, label: `${value}\u00
 export function WorkoutSheet({ day, workoutId }: { day: string; workoutId?: number }) {
   const found = useLive((db) => readAll(db, day, workoutId), [day, workoutId]);
   const [query, setQuery] = useState('');
-  const [started, setStarted] = useState<Session>();
-  const [picking, setPicking] = useState(!workoutId);
+  const [started, setStarted] = useDraft<Session | null>('draft.workout', null);
+  const [picking, setPicking] = useState(!workoutId && !started);
   const [busy, setBusy] = useState(false);
 
   const session = started ?? (found?.saved && fromWorkout(found.saved));

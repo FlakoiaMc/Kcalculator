@@ -1,7 +1,7 @@
 .bar {
   position: absolute;
   left: var(--page);
-  /* La place du bouton + de l'accueil, gardée sur les autres onglets : la barre ne bouge jamais. */
+  /* La place du bouton +. */
   right: calc(var(--page) + 64px + 12px);
   bottom: calc(12px + var(--safe-bottom));
   display: flex;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '../core/day.ts';
-import { readBadges } from './badges.ts';
+import { badgeOn, readBadges } from './badges.ts';
 import { weigh } from './body.ts';
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
@@ -51,6 +51,17 @@ test('Jalons : jours dans le budget, finis et complets, aux mêmes seuils que J2
   for (let n = 0; n < 140; n++) await eat(n, n < 100 ? 1000 : n === 105 ? 2500 : 2000);
   assert.deepEqual(await days(db, day(100), 'budget'), [null, null, null]); // aujourd'hui n'est pas fini
   assert.deepEqual(await days(db, day(139), 'budget'), [day(100), day(107), day(130)]);
+});
+
+test('Jalons : celui d’un jour, le plus haut ; le lendemain, rien', async () => {
+  const db = await open();
+  assert.equal(await badgeOn(db, day(0)), null);
+  for (const n of [0, 1, 2]) await createEntry(db, { day: day(n), time: '12:30' });
+  assert.deepEqual((({ family, step }) => [family, step])((await badgeOn(db, day(0)))!), ['meals', 1]);
+  assert.equal(await badgeOn(db, day(1)), null);
+  await weigh(db, day(2), 80); // première pesée, le jour des trois d'affilée
+  assert.deepEqual((({ family, step, day: on }) => [family, step, on])((await badgeOn(db, day(2)))!), ['streak', 3, day(2)]);
+  assert.equal(await badgeOn(db, day(3)), null);
 });
 
 test('Jalons : pesées, recettes et litres d’eau', async () => {

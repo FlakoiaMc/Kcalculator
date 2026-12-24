@@ -37,7 +37,10 @@ export function Activity({ day, workouts, target, water }: ActivityProps) {
           </div>
           {burned > 0 && target?.sport_mode === 'included' && <div className={styles.caption}>Déjà comptées dans ta cible.</div>}
         </div>
-        <Button onPress={() => openSheet({ name: 'workout', day })}>{workouts.length ? 'Ajouter' : 'Noter une séance'}</Button>
+        {/* Le + de l'accueil se nomme déjà « Ajouter ». */}
+        <Button label={workouts.length ? 'Ajouter une séance' : 'Noter une séance'} onPress={() => openSheet({ name: 'workout', day })}>
+          {workouts.length ? 'Ajouter' : 'Noter une séance'}
+        </Button>
       </Panel>
       <Water key={day} day={day} ml={water} />
     </>

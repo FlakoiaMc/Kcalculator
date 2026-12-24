@@ -1,3 +1,4 @@
+import { AddButton } from '../AddButton.tsx';
 import { List, Page, Row, Section } from '../kit/index.ts';
 import { push } from '../nav.ts';
 import { AiSection } from '../settings/AiSection.tsx';
@@ -11,7 +12,7 @@ import { VersionRows } from '../settings/VersionSection.tsx';
 /** Réglages (partie 6). */
 export function Settings() {
   return (
-    <Page title="Réglages">
+    <Page title="Réglages" floating={<AddButton />}>
       <TargetsSection />
       <PlanSection />
       <RolloverSection />

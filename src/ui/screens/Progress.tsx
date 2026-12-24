@@ -4,6 +4,7 @@ import { averages, streak, type Span } from '../../core/progress.ts';
 import { goalWeight, readBody } from '../../db/body.ts';
 import type { Db } from '../../db/db.ts';
 import { budgetsOf, dayFacts, weighings } from '../../db/progress.ts';
+import { AddButton } from '../AddButton.tsx';
 import { BadgesCard } from '../badges/BadgesCard.tsx';
 import { BodyPhotosCard } from '../body/BodyPhotosCard.tsx';
 import { Page } from '../kit/index.ts';
@@ -45,7 +46,7 @@ export function Progress() {
   const noted = facts.map(({ day }) => day);
   const last = weights.at(-1)?.kg ?? null;
   return (
-    <Page title="Progrès">
+    <Page title="Progrès" floating={<AddButton />}>
       <div className={styles.group}>
         <div className={styles.pair}>
           <WeightCard list={weights} goal={goal} today={today} onWeigh={() => flushSync(() => setWeighing(true))} />

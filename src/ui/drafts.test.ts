@@ -50,6 +50,21 @@ test('D4 deux saisies l’une sur l’autre reviennent ensemble', async () => {
   assert.deepEqual(draftOf('draft.food'), { name: 'Quinoua maison' });
 });
 
+test('D4 une séance interrompue rouvre sa feuille ; un menu, lui, ne se rouvre pas', async () => {
+  openSheet({ name: 'workout', day: '2026-12-20' });
+  saveDraft('draft.workout', { minutes: 45 });
+  await settle();
+  await relaunch();
+  assert.deepEqual(open(), [{ name: 'workout', day: '2026-12-20' }]);
+  assert.deepEqual(draftOf('draft.workout'), { minutes: 45 });
+  clearDraft('draft.workout');
+  openSheet({ name: 'menu', title: 'Repas', actions: [] });
+  saveDraft('draft.search', 'riz');
+  await settle();
+  await relaunch();
+  assert.ok(!open().some(({ name }) => name === 'menu'));
+});
+
 test('D4 une saisie finie ou quittée exprès ne revient pas', async () => {
   openSheet({ name: 'add' });
   saveDraft('draft.search', 'quinoua');
