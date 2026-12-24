@@ -6,6 +6,7 @@ import { createFood, deleteFood, quantitiesToAdd, recentFoodIds, updateFood } fr
 import {
   addFood,
   changeFood,
+  copyable,
   copyDay,
   copyEntries,
   createEntry,
@@ -636,4 +637,13 @@ test('partie 16 lire, noter, copier et annuler ne parcourent jamais tout le jour
     const scans = plan.filter(({ detail }) => /^SCAN (e|l|f|u|entry|entry_line|food|food_unit|target_period)\b/.test(detail));
     assert.deepEqual(scans, [], sql);
   }
+});
+
+test('J17 copyable compte les entrées d’un jour qui se copient : pas celles en attente', async () => {
+  const { db, rice } = await fresh();
+  assert.equal(await copyable(db, D23), 0);
+  await addFood(db, await createEntry(db, NOON), rice, q(100));
+  await createEntry(db, NOON); // en attente
+  assert.equal(await copyable(db, D23), 1);
+  assert.equal(await copyable(db, D24), 0);
 });

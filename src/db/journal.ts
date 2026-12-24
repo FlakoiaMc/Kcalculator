@@ -272,6 +272,15 @@ export const copyEntries = (
     return { created, pending: sources.length - created.length };
   });
 
+/** Combien d'entrées d'un jour se copient : à zéro, « Copier d'hier » ne se propose pas. */
+export async function copyable(db: Db, day: string): Promise<number> {
+  const row = await db.get<{ n: number }>(
+    'SELECT COUNT(DISTINCT e.id) AS n FROM entry e JOIN entry_line l ON l.entry_id = e.id WHERE e.day = ?',
+    [day],
+  );
+  return row!.n;
+}
+
 /** « Copier d'hier » (J17). */
 export async function copyDay(db: Db, from: string, to: string): Promise<{ created: number[]; pending: number }> {
   const entries = await db.all<{ id: number }>('SELECT id FROM entry WHERE day = ?', [from]);

@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import { dayOf, addDays, timeOf } from '../core/day.ts';
+import type { FoodInput } from '../core/types.ts';
+import type { Db } from '../db/db.ts';
+import { createFood } from '../db/foods.ts';
+import { addFood, createEntry, dayView } from '../db/journal.ts';
+import { openSchema } from '../db/migrate.ts';
+import { openNode } from '../db/node.ts';
+import { copyYesterday, deleteEntry, deleteLine, noteAgain } from './journal.ts';
+import { connect } from './live.ts';
+import { undoToast, useToast } from './toast.ts';
+
+const RICE: FoodInput = {
+  ...{ name: 'Riz blanc, cuit', basis: 'g', unit: null },
+  ...{ kcal: 155, protein: 3, carbs: 34, fat: 0, fiber: null, sugars: 0, salt: 0 },
+};
+const today = dayOf(new Date());
+const yesterday = addDays(today, -1);
+
+let db: Db;
+let rice: number;
+beforeEach(async () => {
+  db = openNode();
+  await openSchema(db);
+  connect(db);
+  rice = await createFood(db, RICE);
+});
+
+const g = (quantity: number) => ({ quantity, unit_label: 'g', unit_amount: 1 });
+/** Une entrée, avec une ligne de riz par quantité donnée. */
+async function entry(day: string, time: string, ...grams: number[]) {
+  const id = await createEntry(db, { day, time });
+  for (const quantity of grams) await addFood(db, id, rice, g(quantity));
+  return id;
+}
+const kcal = async (day: string) => (await dayView(db, day)).entries.map(({ total }) => total.kcal);
+const said = () => useToast.getState().current?.text;
+const undo = async () => {
+  undoToast();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+};
+
+test('J17 « Copier d’hier » recopie la veille du jour affiché, l’annonce, et s’annule', async () => {
+  await entry(yesterday, '08:00', 100);
+  await entry(yesterday, '12:30', 200);
+  await entry(today, '07:00', 10);
+  await copyYesterday(today);
+  assert.deepEqual(await kcal(today), [15.5, 155, 310]);
+  assert.equal(said(), '2 entrées copiées');
+  await undo();
+  assert.deepEqual(await kcal(today), [15.5]);
+  assert.deepEqual(await kcal(yesterday), [155, 310]);
+});
+
+test('J17 un double toucher ne copie qu’une fois ; une seule entrée s’annonce au singulier', async () => {
+  const day = addDays(today, 5);
+  await entry(addDays(day, -1), '08:00', 100);
+  await Promise.all([copyYesterday(day), copyYesterday(day)]);
+  await copyYesterday(day);
+  assert.deepEqual(await kcal(day), [155]);
+  assert.equal(said(), '1 entrée copiée');
+});
+
+test('J18 « Noter à nouveau » copie à aujourd’hui, à l’heure du moment, et s’annule', async () => {
+  const id = await entry(yesterday, '08:00', 100);
+  const before = timeOf(new Date());
+  await noteAgain(id);
+  const [copy] = (await dayView(db, today)).entries;
+  assert.ok([before, timeOf(new Date())].includes(copy!.entry.time));
+  assert.equal(said(), `Noté aujourd'hui à ${copy!.entry.time}.`);
+  await undo();
+  assert.deepEqual(await kcal(today), []);
+});
+
+test('J15 supprimer une entrée agit tout de suite, « Annuler » la rétablit', async () => {
+  const id = await entry(today, '12:30', 100, 50);
+  const before = await dayView(db, today);
+  await deleteEntry(id);
+  assert.deepEqual(await kcal(today), []);
+  assert.equal(said(), 'Entrée supprimée');
+  await undo();
+  assert.deepEqual(await dayView(db, today), before);
+});
+
+test('J15 J1 retirer une ligne dit laquelle ; la dernière emporte l’entrée, et le dit', async () => {
+  const id = await entry(today, '12:30', 100, 50);
+  const [first, second] = (await dayView(db, today)).entries[0]!.lines;
+  assert.equal(await deleteLine(first!), false);
+  assert.deepEqual(await kcal(today), [77.5]);
+  assert.equal(said(), 'Riz blanc supprimé');
+  await undo();
+  assert.deepEqual(await kcal(today), [232.5]);
+  await new Promise((resolve) => setTimeout(resolve, 450)); // le même geste, plus tard : ce n'est plus un double toucher
+  await deleteLine(first!);
+  assert.equal(await deleteLine(second!), true);
+  assert.equal(said(), 'Entrée supprimée');
+  await undo();
+  assert.deepEqual((await dayView(db, today)).entries.map((e) => e.entry.id), [id]);
+});
