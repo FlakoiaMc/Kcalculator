@@ -10,6 +10,7 @@ const LAYERS: Record<Screen['name'] | Sheet['name'], string> = {
   food: 'Aliment',
   targets: 'Cibles',
   sources: 'Sources',
+  scanner: 'Code-barres',
   add: 'Ajouter',
   menu: 'Menu',
   confirm: 'Confirmation',

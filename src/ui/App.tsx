@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { WebDatabase } from '../db/web.ts';
+import { startQueue } from '../off/lookup.ts';
 import { setDatabase } from './database.ts';
 import { restoreDrafts } from './drafts.ts';
 import { showError } from './errors.ts';
@@ -12,6 +13,7 @@ import { AddSheet } from './screens/AddSheet.tsx';
 import { EntryScreen } from './screens/EntryScreen.tsx';
 import { FoodScreen } from './screens/FoodScreen.tsx';
 import { Home } from './screens/Home.tsx';
+import { ScannerScreen } from './screens/ScannerScreen.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { SourcesScreen } from './screens/SourcesScreen.tsx';
 import { TargetsScreen } from './screens/TargetsScreen.tsx';
@@ -39,6 +41,8 @@ function renderLayer(layer: Layer): ReactNode {
         return <TargetsScreen />;
       case 'sources':
         return <SourcesScreen />;
+      case 'scanner':
+        return <ScannerScreen {...screen} />;
     }
   }
   const { sheet } = layer;
@@ -69,6 +73,7 @@ export function App({ database }: { database: WebDatabase }) {
       .then(() => current && setReady(true));
     void startFoods(database);
     void askPersistence();
+    startQueue();
     return () => stop.forEach((end) => end());
   }, [database]);
 

@@ -11,7 +11,10 @@ export type Tab = 'home' | 'progress' | 'settings';
 
 export type Screen =
   | { name: 'entry'; entryId: number; lineId?: number }
-  | { name: 'food'; foodId?: number; seedName?: string }
+  /** `barcode` : la fiche créée garde ce code (P7). `lineId` : corrigée depuis une ligne, qui la relira (P6). */
+  | { name: 'food'; foodId?: number; seedName?: string; barcode?: string; lineId?: number }
+  /** Comme la feuille d'ajout : `entryId` à compléter, `replaceLineId` dont on change l'aliment. */
+  | { name: 'scanner'; entryId?: number; replaceLineId?: number }
   | { name: 'targets' }
   | { name: 'sources' };
 
