@@ -26,4 +26,8 @@ test('J11, J19 une macro suit le grand chiffre, avec ses propres inconnues', () 
   assert.equal(text(152, 140, 1, 'remaining'), 'au moins 12 g de trop');
   assert.equal(text(18.4, null, 0, 'remaining'), '18 g');
   assert.equal(text(18.4, null, 1, 'remaining'), 'au moins 18 g');
+  // Rien de connu encore, une photo en attente : ni zéro, ni « au moins 0 » (règle 3).
+  assert.equal(text(0, 140, 1, 'eaten'), '? / 140 g');
+  assert.equal(text(0, null, 1, 'eaten'), '? g');
+  assert.equal(text(0, 140, 1, 'remaining'), 'au plus 140 g');
 });

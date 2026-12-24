@@ -1,5 +1,6 @@
 import { Icon, List, Page, Row } from '../kit/index.ts';
 import { push } from '../nav.ts';
+import { AiSection } from '../settings/AiSection.tsx';
 import { BackupSection } from '../settings/BackupSection.tsx';
 import { StorageSection } from '../settings/StorageSection.tsx';
 import { TargetsSection } from '../settings/TargetsSection.tsx';
@@ -12,6 +13,7 @@ export function Settings() {
       <TargetsSection />
       <BackupSection />
       <StorageSection />
+      <AiSection />
       <List>
         <Row title="Sources" leading={<Icon name="label" />} onPress={() => push({ name: 'sources' })} />
       </List>

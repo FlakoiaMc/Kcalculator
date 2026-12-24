@@ -24,10 +24,12 @@ export interface FoundProps {
   /** `more` : « Et un autre » garde la caméra et la même entrée. */
   onAdd: (addLine: AddLine, name: string, more: boolean) => void;
   onReplace: (foodId: number) => void;
+  /** « Lire l'étiquette », pour une fiche douteuse (I15). */
+  onLabel: () => void;
 }
 
 /** La fiche d'un produit lu : ce qu'il est, ce qu'il apporte, combien. */
-export function Found({ foodId, replacing, saving, onAdd, onReplace }: FoundProps) {
+export function Found({ foodId, replacing, saving, onAdd, onReplace, onLabel }: FoundProps) {
   const card = useLive(
     async (db) => {
       const [found, quantities] = await Promise.all([foodById(db, foodId), quantitiesToAdd(db, [foodId])]);
@@ -65,6 +67,9 @@ export function Found({ foodId, replacing, saving, onAdd, onReplace }: FoundProp
             <Badge>valeurs douteuses</Badge>
           </p>
           <Doubt doubt={doubt} onCorrect={(kcal) => void correct(kcal)} />
+          <Button wide icon="label" onPress={onLabel}>
+            Lire l'étiquette
+          </Button>
         </div>
       )}
       {!replacing && (

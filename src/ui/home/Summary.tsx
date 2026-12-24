@@ -3,7 +3,7 @@ import { round } from '../../core/numbers.ts';
 import type { DayView } from '../../db/journal.ts';
 import { readState, writeState } from '../../db/state.ts';
 import type { DayBudget } from '../../db/targets.ts';
-import { BigNumber, Button, MacroBar, MacroRow, MACROS, Ring } from '../kit/index.ts';
+import { BigNumber, Button, MacroBar, MacroRow, MACROS, Ring, type Macro } from '../kit/index.ts';
 import { write } from '../live.ts';
 import { push } from '../nav.ts';
 import { macroText, type Mode } from './amounts.ts';
@@ -26,7 +26,10 @@ interface SummaryProps extends Pick<DayView, 'total' | 'entries'> {
 /** L'anneau, l'addition et les trois macros. */
 export function Summary({ total, entries, budget, mode }: SummaryProps) {
   const eaten = round(total?.kcal ?? 0);
-  const unknown = total?.kcal_unknown ?? 0;
+  const pending = entries.filter((entry) => !entry.lines.length);
+  const toComplete = total?.kcal_unknown ?? 0;
+  /** Un repas en attente aussi manque au total (J19). */
+  const unknown = (key: 'kcal' | Macro) => (total?.[`${key}_unknown`] ?? 0) + pending.length;
   const toFill = entries.flatMap((entry) => entry.lines).find((line) => line.kcal === null);
   return (
     <>
@@ -42,7 +45,7 @@ export function Summary({ total, entries, budget, mode }: SummaryProps) {
           }
         >
           <BigNumber
-            {...headline({ budget: budget && budget.kcal, eaten, unknown, mode })}
+            {...headline({ budget: budget && budget.kcal, eaten, unknown: unknown('kcal'), mode })}
             // Sans cible, il n'y a rien à basculer.
             onPress={budget ? () => void switchMode() : openTargets}
           />
@@ -50,7 +53,12 @@ export function Summary({ total, entries, budget, mode }: SummaryProps) {
         {!budget && <Button onPress={openTargets}>Choisir mes cibles</Button>}
         {toFill && (
           <Button tone="quiet" onPress={() => push({ name: 'entry', entryId: toFill.entry_id, lineId: toFill.id })}>
-            {unknown} {plural(unknown, 'ligne')} à compléter
+            {toComplete} {plural(toComplete, 'ligne')} à compléter
+          </Button>
+        )}
+        {pending[0] && (
+          <Button tone="quiet" onPress={() => push({ name: 'entry', entryId: pending[0]!.entry.id })}>
+            {pending.length} repas en attente
           </Button>
         )}
       </div>
@@ -60,7 +68,7 @@ export function Summary({ total, entries, budget, mode }: SummaryProps) {
           const target = budget && budget[key];
           return (
             <MacroBar key={key} macro={key} ratio={target === null ? null : amount / (target || 1)}>
-              {macroText({ eaten: amount, target, unknown: total?.[`${key}_unknown`] ?? 0, mode })}
+              {macroText({ eaten: amount, target, unknown: unknown(key), mode })}
             </MacroBar>
           );
         })}

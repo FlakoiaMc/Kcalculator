@@ -43,3 +43,13 @@
 .doubt {
   white-space: normal;
 }
+
+.note {
+  display: grid;
+  gap: 8px;
+}
+
+.note > p {
+  padding: 0 4px;
+  color: var(--text-2);
+}

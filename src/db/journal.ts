@@ -103,19 +103,42 @@ export async function createEntry(db: Db, entry: NewEntry): Promise<number> {
   return lastId;
 }
 
-/** Ajoute une ligne à la fin, aux valeurs actuelles de la fiche : elle ne les relira plus (D3). */
+/**
+ * La place d'une ligne de plus : après les autres, et au-delà des rangs de la réponse de l'IA. Celle d'une ligne retirée
+ * lui donnerait ses alternatives (I10).
+ */
+export async function nextPosition(tx: Db, entryId: number): Promise<number> {
+  const row = await tx.get<{ next: number }>(
+    `SELECT MAX(COALESCE((SELECT MAX(position) + 1 FROM entry_line WHERE entry_id = ?1), 0),
+       COALESCE((SELECT MAX(json_array_length(response, '$.lignes')) FROM analysis
+                 WHERE entry_id = ?1 AND kind <> 'correction' AND state = 'done'), 0)) AS next`,
+    [entryId],
+  );
+  return row!.next;
+}
+
+/** Ajoute une ligne à la fin, aux valeurs actuelles de la fiche : elle ne les relira plus (D3). À la main, elle annule l'attente (I12). */
 export const addFood = (db: Db, entryId: number, foodId: number, q: Quantity, origin: LineOrigin = 'user') =>
   db.tx(async (tx) => {
     const { changes, lastId } = await tx.run(
       `INSERT INTO entry_line (entry_id, position, quantity, unit_label, unit_amount, origin, food_id, name, basis, ${VALUES})
-       SELECT ?1, (SELECT COALESCE(MAX(position) + 1, 0) FROM entry_line WHERE entry_id = ?1), ?2, ?3, ?4, ?5, id, name, basis, ${VALUES}
+       SELECT ?1, ?7, ?2, ?3, ?4, ?5, id, name, basis, ${VALUES}
        FROM food_current WHERE id = ?6`,
-      [entryId, q.quantity, q.unit_label, q.unit_amount, origin, foodId],
+      [entryId, q.quantity, q.unit_label, q.unit_amount, origin, foodId, await nextPosition(tx, entryId)],
     );
     if (!changes) throw new Error('Cet aliment n’existe plus.');
-    if (origin === 'user') await markReviewed(tx, entryId);
+    if (origin === 'user') await addedByHand(tx, entryId);
     return lastId;
   });
+
+/** Une ligne saisie à la main lève le « ≈ » (I9) et annule l'attente de l'IA (I12). */
+export async function addedByHand(tx: Db, entryId: number): Promise<void> {
+  await markReviewed(tx, entryId);
+  await tx.run(
+    "UPDATE analysis SET state = 'cancelled' WHERE entry_id = ? AND kind <> 'correction' AND state IN ('waiting', 'running', 'answered')",
+    [entryId],
+  );
+}
 
 // -------------------------------------------------------------- Modifier
 
@@ -165,7 +188,7 @@ export const changeFood = (db: Db, lineId: number, foodId: number): Promise<void
 const markReviewed = (tx: Db, entryId: number) => tx.run('UPDATE entry SET needs_review = 0 WHERE id = ?', [entryId]);
 
 /** Une ligne seule prend les portions à son compte (J4). Rend vrai si c'était le cas. */
-async function absorbPortions(tx: Db, entryId: number): Promise<boolean> {
+export async function absorbPortions(tx: Db, entryId: number): Promise<boolean> {
   const { changes } = await tx.run(
     `UPDATE entry_line SET quantity = quantity * (SELECT portions FROM entry WHERE id = entry_id)
      WHERE entry_id = ?1 AND (SELECT COUNT(*) FROM entry_line WHERE entry_id = ?1) = 1`,

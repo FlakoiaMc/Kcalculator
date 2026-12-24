@@ -15,6 +15,8 @@ export type Screen =
   | { name: 'food'; foodId?: number; seedName?: string; barcode?: string; lineId?: number }
   /** Comme la feuille d'ajout : `entryId` à compléter, `replaceLineId` dont on change l'aliment. */
   | { name: 'scanner'; entryId?: number; replaceLineId?: number }
+  /** Étiquette à lire (I15). `barcode` : le produit scanné, à créer ou à corriger. */
+  | { name: 'label'; entryId?: number; replaceLineId?: number; barcode?: string }
   | { name: 'targets' }
   | { name: 'sources' };
 
@@ -32,6 +34,8 @@ export type Sheet =
   | { name: 'add'; entryId?: number; replaceLineId?: number }
   | { name: 'menu'; title: string; actions: readonly MenuAction[] }
   | { name: 'confirm'; title: string; text?: string; action: string; run: () => void }
+  /** Corriger une entrée d'une phrase (I14). */
+  | { name: 'correction'; entryId: number }
   | { name: 'calendar'; day: string; pick: (day: string) => void };
 
 export type Layer = { id: number } & ({ kind: 'screen'; screen: Screen } | { kind: 'sheet'; sheet: Sheet });

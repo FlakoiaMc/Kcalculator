@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "types": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json",
-    "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "test": "node --test --test-timeout=30000 \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "build": "vite build",
     "preview": "vite preview",
     "e2e": "playwright test",

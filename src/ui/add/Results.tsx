@@ -11,11 +11,12 @@ import { useLive } from '../live.ts';
 import { push } from '../nav.ts';
 import { addAndStay, pick } from './add.ts';
 import styles from './Add.module.css';
+import { Detail } from './Detail.tsx';
 import { foodMenu } from './foodMenu.ts';
 import { Online } from './Online.tsx';
 import { searchable, sortFoods } from './results.ts';
 
-/** « Déjà utilisés », les réponses, « Produits en ligne », puis « Créer ». `replacing` : on choisit l'aliment d'une ligne, qui garde son poids. */
+/** « Déjà utilisés », les réponses, « Détailler avec l'IA », « Produits en ligne », puis « Créer », toujours dernier (A12). `replacing` : on choisit l'aliment d'une ligne, qui garde son poids. */
 export const Results = memo(function Results({ query, replacing }: { query: string; replacing: boolean }) {
   const foods = useFoods();
   const note = useFoodsNote();
@@ -78,6 +79,7 @@ export const Results = memo(function Results({ query, replacing }: { query: stri
       )}
       {searchable(query) && (
         <>
+          {!replacing && <Detail query={asked} />}
           <Online key={asked} query={asked} replacing={replacing} />
           <List>
             <ActionRow label={`Créer “${asked}”`} icon="plus" onPress={() => push({ name: 'food', seedName: asked })} />

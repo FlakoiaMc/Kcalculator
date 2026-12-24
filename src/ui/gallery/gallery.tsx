@@ -40,7 +40,7 @@ function renderLayer(layer: Layer): ReactNode {
   if (sheet.name === 'add') return <DemoAdd />;
   if (sheet.name === 'menu') return <MenuSheet {...sheet} />;
   if (sheet.name === 'confirm') return <ConfirmSheet {...sheet} />;
-  return <CalendarSheet {...sheet} />;
+  return sheet.name === 'calendar' ? <CalendarSheet {...sheet} /> : null;
 }
 
 function Gallery() {

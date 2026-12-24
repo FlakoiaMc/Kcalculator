@@ -194,35 +194,7 @@ openCamera(video: HTMLVideoElement, onCode: (code: string) => void): Promise<() 
 | Modèles (I2) | Réglages, sous la clé : Photo et étiquette, Texte, chacun Sonnet 5.6 ou Haiku 5.5. |
 | Retour au premier plan | iOS coupe un appel quand l'appli passe derrière : cela compte comme une coupure du réseau, pas comme un essai. |
 
-Contrats :
-
-```ts
-// src/ai/contract.ts, écrit par npm run schema depuis reference/ia ; un test compare
-CONTRACT_VERSION: number      ANALYSIS, CHOICE, LABEL: { system: string; schema: object }
-// src/ai/answers.ts : zod strict, casse des énumérations ramenée en minuscules
-interface AiLine { ligne; nom; termes; alternatives; marque; etat; quantite; unite; grammes; origine }      // noms du schéma
-readAnalysis(json: unknown): { statut; message; nom_entree; lignes: AiLine[] }      readChoice(json)      readLabel(json)       // lèvent AnswerError
-// src/ai/client.ts
-type AiReason = 'offline' | 'no_key' | 'key_refused' | 'blocked' | 'no_credit' | 'busy' | 'refused' | 'bad_answer'
-class AiError extends Error { reason: AiReason; retryIn?: number }       // les relances du tableau sont faites ici
-ask(usage: 'photo' | 'text' | 'choice' | 'label', input: { text?: string; photo?: Blob }, signal?): Promise<{ json: unknown; model: string }>
-checkKey(key: string): Promise<void>
-// src/ai/photos.ts : IndexedDB 'kcalculator-photos'
-savePhoto(photo: Blob): Promise<string>           loadPhoto(name: string): Promise<Blob | undefined>       sweepPhotos(kept: readonly string[]): Promise<void>
-reducePhoto(file: Blob): Promise<Blob>            // image.ts : 1 344 px, JPEG 0,8, sans EXIF, dans le bon sens
-// src/core/match.ts (I6, I8) et src/core/diff.ts (I14), purs
-candidates(line: AiLine, foods: readonly Prepared<FoodItem>[], used: ReadonlySet<number>): Hit<FoodItem>[]        // huit au plus
-sure(line: AiLine, hits: readonly Hit<FoodItem>[]): FoodItem | null      // sans IA : même état, palier 0, couverture 1
-toQuantity(line: AiLine, basis: Basis, units: readonly FoodUnit[]): { quantity: Quantity; odd: boolean }
-diffLines(current: readonly EntryLine[], answer: readonly AiLine[]): Change[]       // gardée, changée, ajoutée, retirée ; checked
-// src/db/analysis.ts
-requestAnalysis(db, { day, time, name, text?, photo? }): Promise<number>            // entrée et analyse ensemble
-requestCorrection(db, entryId, text): Promise<void>                      retryAnalysis(db, entryId)      cancelAnalysis(db, entryId)
-analysisOf(db, entryId): Promise<AnalysisView | null>                    fillEntry(db, analysisId, lines): Promise<void>      applyChanges(db, analysisId, changes)
-approve(db, entryId): Promise<void>               // « C'est bon »       remember(db, line: AiLine, foodId): Promise<void>      // I10
-// src/ai/queue.ts
-startAnalyses(): void                             // lancement, retour du réseau, premier plan ; une à la fois
-```
+Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
 Pièges :
 
@@ -230,14 +202,6 @@ Pièges :
   clé d'un résultat proche est décalée d'un cran.
 - **Millilitres (I8)** : fiche en ml et quantité en ml, `unit_amount` vaut 1. Avec grammes ÷ quantité, 200 ml s'afficheraient 206 ml.
 - **Ajout à la main pendant l'attente (I12)** : `addFood` n'annule pas l'analyse ; c'est à la file de le faire.
-
-| Agent | Fichiers | Port |
-|---|---|---|
-| appel | `src/ai/contract.ts`, `answers*`, `client*`, `key*`, `image*`, `photos*`, `scripts/sync-schema.ts`, `src/ui/settings/`, `e2e/cle*.spec.ts` | 4210 |
-| rapprochement | `src/core/match*`, `src/core/diff*`, `src/db/analysis*`, `src/ai/queue*`, `src/ai/analyse*`, `e2e/analyse*.spec.ts` | 4220 |
-| saisie | `screens/AddSheet.tsx`, `src/ui/add/`, `screens/LabelScreen.tsx`, `screens/Home.tsx`, `src/ui/home/`, `nav.ts`, `App.tsx`, `e2e/photo*.spec.ts`, `e2e/etiquette*.spec.ts` | 4230 |
-| entrée | `screens/EntryScreen.tsx`, `src/ui/entry/`, `screens/CorrectionSheet.tsx`, `e2e/relecture*.spec.ts`, `e2e/correction*.spec.ts` | 4250 |
-| essais | `e2e/etape-4*.spec.ts` | 4240 |
 
 ## Étape 5 : setups et estimation
 
@@ -255,32 +219,7 @@ Pièges :
 | « Voir le calcul » (C19) | Se déplie dans l'écran, avec les nombres de l'utilisateur, jamais une formule sans eux. |
 | Textes d'aide | Tirés de `reference/kcalculator-v1.html`, au ton de la partie 16. |
 
-Contrats :
-
-```ts
-// src/core/activities.ts : tables de golden.json ; un test compare
-GOALS   DAY_LINES   ACTIVITIES   MARGIN = 0.12                  metOf(id: string, pace?: number): number
-// src/core/estimate.ts (C13), noms anglais, mêmes calculs que moteur-corrige.mjs, round de numbers.ts
-interface Body { sex: 'male' | 'female'; birth: string | null; height: number | null; body_fat: number | null; formula: 'mifflin' | 'katch' }
-interface Week { hours: Record<string, number>; mets: Record<string, number>; sports: { id: string; hours: number; pace?: number }[] }
-estimate(input: { body: Body; kg: number; today: string; week: Week; goal: Goal; proteinPerKg: number; fatPerKg: number; sportMode: 'included' | 'daily' }): Estimate
-missing(body: Body, kg: number | null, today: string): string[]          atFloor(estimate: Estimate): Estimate      // C17
-// src/db/setups.ts
-listSetups(db): Promise<Setup[]>                  // l'actif en tête        activeSetup(db): Promise<Setup | null>
-createSetup   duplicateSetup   renameSetup   deleteSetup   activateSetup(db, id, today)
-useEstimate(db, { estimate, goal, setupId: number | null, today }): Promise<number>       // C18 ; null : crée
-// src/db/body.ts
-readBody   writeBody   readWeek   writeWeek   weigh(db, day, kg)   lastWeighing(db, day): Promise<{ day: string; kg: number } | null>
-// nav.ts
-{ name: 'setups' }     { name: 'estimate'; goal?: GoalId; forNew?: boolean }       { name: 'targets'; proposed?: Target }
-```
-
-| Agent | Fichiers | Port |
-|---|---|---|
-| moteur | `src/core/estimate*`, `src/core/activities*`, `src/db/setups*`, `src/db/body*`, `src/db/targets*` | 4210 |
-| setups | `screens/SetupsScreen.tsx`, `screens/TargetsScreen.tsx`, `src/ui/setups/`, `src/ui/settings/`, `nav.ts`, `App.tsx`, `e2e/setups*.spec.ts`, `e2e/cibles*.spec.ts` | 4220 |
-| estimation | `screens/EstimateScreen.tsx`, `src/ui/estimate/`, `e2e/estimation*.spec.ts` | 4230 |
-| essais | `e2e/etape-5*.spec.ts` | 4240 |
+Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
 ## Étape 6 : recettes, favoris, copies
 
@@ -294,26 +233,7 @@ readBody   writeBody   readWeek   writeWeek   weigh(db, day, kg)   lastWeighing(
 | « Copier vers… » (J22) | Dans le menu d'une carte, d'un intertitre de repas et du jour. Calendrier à choix multiple, « 3 entrées sur 2 jours », « Copier », annonce avec « Annuler ». Mêmes heures, mêmes repas ; une entrée en attente reste (I16). |
 | Recette supprimée | Se confirme. Les repas notés ne changent pas. |
 
-Contrats :
-
-```ts
-// src/db/recipes.ts
-recipeView(db, id)   recipeItems(db)   createRecipe(db, { name, entryId? })   setRecipe(db, id, { name?, yield_portions?, cooked_weight? })
-addRecipeFood   setRecipeQuantity   changeRecipeFood   removeRecipeLine(db, …): Promise<RecipeSnapshot>   restoreRecipe   deleteRecipe
-logRecipe(db, recipeId, { entryId?, day, time, portions }): Promise<number>       portionsFor(recipe, grams: number): number
-setFavorite(db, { foodId } | { recipeId }, on: boolean)
-// src/db/journal.ts
-copyTo(db, entryIds: readonly number[], days: readonly string[]): Promise<{ created: number[]; pending: number }>
-// nav.ts
-{ name: 'recipe'; recipeId: number; lineId?: number }     feuilles : { name: 'copy'; entryIds: readonly number[]; title: string }     { name: 'portion'; recipeId; entryId? }
-```
-
-| Agent | Fichiers | Port |
-|---|---|---|
-| recettes | `src/db/recipes*`, `src/db/journal*`, `src/ui/foods.ts`, `screens/AddSheet.tsx`, `src/ui/add/`, `e2e/recette-note*.spec.ts` | 4210 |
-| fiche | `screens/RecipeScreen.tsx`, `src/ui/entry/` (lignes partagées), `nav.ts`, `App.tsx`, `e2e/recette-fiche*.spec.ts` | 4220 |
-| copies | `screens/CopySheet.tsx`, `screens/Home.tsx`, `src/ui/home/`, `screens/EntryScreen.tsx`, `screens/FoodScreen.tsx`, `e2e/copier*.spec.ts`, `e2e/favoris*.spec.ts` | 4230 |
-| essais | `e2e/etape-6*.spec.ts` | 4240 |
+Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
 ## Étape 7 : produits hors ligne
 
@@ -327,33 +247,13 @@ copyTo(db, entryIds: readonly number[], days: readonly string[]): Promise<{ crea
 | Reproductible | Même export, même fichier. `meta.version` tirée du contenu, recopiée dans `src/db/pack-version.ts`. |
 | Téléchargement (P11) | Après la première ouverture et l'arrivée de Ciqual, sans bloquer ni annoncer ; repris au lancement suivant s'il est coupé ; un pack abîmé est jeté et repris. Réglages dit « 50 000 produits hors ligne » ou « En cours ». |
 | Mode données réduites | Le pack attend le Wi-Fi si le navigateur dit économiser les données ; sinon, il se charge. |
-| Rangement | Un fichier à part, à côté de la base, jamais dans l'export. Il s'ouvre au premier besoin. |
+| Rangement | Un fichier à part, dans Cache Storage (« kcal-pack »), jamais dans la base ni dans l'export. Il s'ouvre en mémoire au premier besoin (`openBytes`), dans les deux stockages. |
+| Schéma du fichier | `meta (key, value)` avec `version` ; `product (id, code, name, brand, basis, kcal, protein, carbs, fat, fiber, sugars, salt, serving, content)`, `id` étant le rang ; `product_search`, table FTS5 `(stems, content='', detail=none)`, une ligne par produit, `rowid` = `id`. |
 | Recherche (P12) | Présélection FTS5 sur les racines de `search.ts`, 200 candidats au plus, puis tri A8. Les produits du pack passent après Ciqual et les aliments personnels, sous « Produits », avec leur marque. |
 | Vitesse | Une frappe reste sous 100 ms, processeur ralenti quatre fois : la recherche dans le pack ne retarde jamais l'affichage des aliments. |
 | Ordre de P3 | Aliment personnel, produit déjà utilisé, pack, réseau. |
 
-Contrats :
-
-```ts
-// public/produits_fr.sqlite
-CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
-CREATE TABLE product (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, brand TEXT, basis TEXT NOT NULL,
-  kcal REAL, protein REAL, carbs REAL, fat REAL, fiber REAL, sugars REAL, salt REAL, serving REAL, content REAL) STRICT;      -- id : rang
-CREATE VIRTUAL TABLE product_search USING fts5 (stems, content='', detail=none);
-// src/db/pack.ts
-productByCode(pack: Db, code: string): Promise<Product | null>           searchPack(pack: Db, query: string, limit?: number): Promise<Hit<PackItem>[]>
-// src/db/web.ts
-openPack(): Promise<Db | null>                    installPack(bytes: Uint8Array, version: string): Promise<void>
-// src/ui/pack.ts
-startPack(): void                                 usePack(): { state: 'ready' | 'loading' | 'absent'; products: number }
-```
-
-| Agent | Fichiers | Port |
-|---|---|---|
-| pack | `scripts/build-pack.ts`, `scripts/pack/`, `public/produits_fr.sqlite`, `src/db/pack*`, `doc/produits.md` | 4210 |
-| hors ligne | `src/db/web.ts`, `src/db/worker.ts`, `src/ui/pack.ts`, `src/off/lookup*`, `src/ui/settings/`, `e2e/banc/`, `e2e/pack*.spec.ts` | 4220 |
-| recherche | `screens/AddSheet.tsx`, `src/ui/add/`, `src/ui/foods.ts`, `e2e/recherche-pack*.spec.ts` | 4230 |
-| essais | `e2e/etape-7*.spec.ts` | 4240 |
+Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
 ## Étape 8 : poids, sport, eau, progrès
 
@@ -375,22 +275,5 @@ startPack(): void                                 usePack(): { state: 'ready' | 
 | Recalcul proposé (C22) | Une fois par pesée. « Plus tard » la fait taire jusqu'à la suivante. |
 | MET 2024 (S8) | En dernier, en un commit à part, après les tests de C13 qui gardent les valeurs d'origine. |
 
-Contrats :
+Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 
-```ts
-// src/core/progress.ts
-averages(days: readonly DayFact[], span: 7 | 30 | 90, today: string)     streak(days, today): { current: number; noted: number }
-dayStatus(fact: DayFact | undefined): DayStatus                          bmi(kg: number, cm: number): number
-// src/core/budget.ts : cible, sport, report ; exemples C20 et C21, modesSport de golden.json
-budgets(facts: readonly DayFact[], periods: readonly TargetPeriod[]): Map<string, DayBudget>
-// src/db/
-workouts.ts   water.ts   progress.ts (dayFacts(db, from, to))   body.ts (goalWeight)   targets.ts (budgetOn, setRollover, setSportMode)
-```
-
-| Agent | Fichiers | Port |
-|---|---|---|
-| calcul | `src/core/progress*`, `src/core/budget*`, `src/db/workouts*`, `src/db/water*`, `src/db/progress*`, `src/db/targets*`, `src/db/body*` | 4210 |
-| progrès | `screens/Progress.tsx`, `src/ui/progress/`, `e2e/progres*.spec.ts` | 4220 |
-| sport et eau | `screens/WorkoutSheet.tsx`, `src/ui/sport/`, `screens/AddSheet.tsx`, `src/ui/add/`, `screens/SetupsScreen.tsx`, `src/ui/settings/`, `src/ui/estimate/`, `nav.ts`, `App.tsx`, `e2e/sport*.spec.ts`, `e2e/eau*.spec.ts` | 4230 |
-| accueil | `screens/Home.tsx`, `src/ui/home/`, `screens/EntryScreen.tsx`, `src/ui/entry/`, `e2e/points*.spec.ts`, `e2e/report*.spec.ts` | 4250 |
-| essais | `e2e/etape-8*.spec.ts` | 4240 |

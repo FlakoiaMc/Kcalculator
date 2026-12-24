@@ -1,4 +1,5 @@
 import { addDays, dayTitle } from '../../core/day.ts';
+import { analysisOf, type AnalysisView } from '../../db/analysis.ts';
 import type { Db } from '../../db/db.ts';
 import { copyable, dayView } from '../../db/journal.ts';
 import { readState } from '../../db/state.ts';
@@ -18,7 +19,9 @@ async function readHome(db: Db, day: string, today: string) {
     copyable(db, addDays(day, -1)),
     readState<{ mode: Mode }>(db, 'display'),
   ]);
-  return { ...view, today, budget, toCopy, mode: display?.mode ?? 'remaining' };
+  const waiting = new Map<number, AnalysisView | null>();
+  for (const { entry, lines } of view.entries) if (!lines.length) waiting.set(entry.id, await analysisOf(db, entry.id));
+  return { ...view, waiting, today, budget, toCopy, mode: display?.mode ?? 'remaining' };
 }
 
 /** L'accueil (partie 6) : un jour, son reste, son journal. */
@@ -37,7 +40,7 @@ export function Home() {
       <WeekStrip day={day} today={today} onPick={setDay} />
       <Summary {...home} />
       {home.entries.length ? (
-        <Journal entries={home.entries} />
+        <Journal entries={home.entries} waiting={home.waiting} />
       ) : (
         <EmptyState text="Rien noté.">
           {home.toCopy > 0 && (

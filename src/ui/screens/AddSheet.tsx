@@ -4,6 +4,7 @@ import { fmtKcal, plural } from '../../core/format.ts';
 import { copyable, entryView } from '../../db/journal.ts';
 import { unlock, useField } from '../add/add.ts';
 import styles from '../add/Add.module.css';
+import { Alternatives } from '../add/Alternatives.tsx';
 import { Results } from '../add/Results.tsx';
 import { Ways } from '../add/Ways.tsx';
 import { useDraft } from '../drafts.ts';
@@ -60,6 +61,15 @@ export function AddSheet({ entryId, replaceLineId }: { entryId?: number; replace
         </>
       }
     >
+      {!query && replaceLineId && (
+        <Alternatives
+          lineId={replaceLineId}
+          onPick={(name) => {
+            unlock();
+            setQuery(name);
+          }}
+        />
+      )}
       {!query && <Ways {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })} />}
       {!query && !entryId && <CopyYesterday />}
       <Results query={asked} replacing={replacing} />

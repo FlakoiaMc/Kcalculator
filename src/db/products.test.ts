@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Product } from '../off/product.ts';
+import { analysisOf, requestAnalysis } from './analysis.ts';
 import { createFood, foodById, foodItems } from './foods.ts';
 import { addFood, copyDay, createEntry, dayView, entryView } from './journal.ts';
 import { openSchema } from './migrate.ts';
@@ -149,4 +150,16 @@ test('P5 dans la recherche, un produit corrigé est jugé sur ses valeurs corrig
   const { lastId } = await db.run("INSERT INTO food (source, source_code, name, kcal) VALUES ('ciqual', '1', 'Vin', 80)");
   await correctFood(db, lastId, { kcal: 700 });
   assert.equal(await doubt(lastId), null);
+});
+
+test('I12 un code noté pendant l’attente annule l’analyse, et prend une place que l’IA n’occupe pas (I10)', async () => {
+  const db = await open();
+  const waiting = await requestAnalysis(db, { day: '2026-12-24', time: '12:30', name: 'midi', text: 'midi' });
+  await addPending(db, waiting, CODE);
+  assert.equal((await analysisOf(db, waiting))!.state, 'cancelled');
+
+  const read = await requestAnalysis(db, { day: '2026-12-24', time: '19:30', name: 'soir', text: 'soir' });
+  await db.run("UPDATE analysis SET state = 'done', response = json_object('lignes', json_array(1, 2, 3)) WHERE entry_id = ?", [read]);
+  await addPending(db, read, CODE);
+  assert.equal((await entryView(db, read))!.lines[0]!.position, 3);
 });

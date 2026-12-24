@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { WebDatabase } from '../db/web.ts';
+import { startAnalyses } from '../ai/queue.ts';
 import { startQueue } from '../off/lookup.ts';
 import { setDatabase } from './database.ts';
 import { restoreDrafts } from './drafts.ts';
@@ -17,6 +18,8 @@ import { ScannerScreen } from './screens/ScannerScreen.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { SourcesScreen } from './screens/SourcesScreen.tsx';
 import { TargetsScreen } from './screens/TargetsScreen.tsx';
+import { CorrectionSheet } from './screens/CorrectionSheet.tsx';
+import { LabelScreen } from './screens/LabelScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
@@ -43,6 +46,8 @@ function renderLayer(layer: Layer): ReactNode {
         return <SourcesScreen />;
       case 'scanner':
         return <ScannerScreen {...screen} />;
+      case 'label':
+        return <LabelScreen {...screen} />;
     }
   }
   const { sheet } = layer;
@@ -55,6 +60,8 @@ function renderLayer(layer: Layer): ReactNode {
       return <ConfirmSheet {...sheet} />;
     case 'calendar':
       return <CalendarSheet {...sheet} />;
+    case 'correction':
+      return <CorrectionSheet {...sheet} />;
   }
 }
 
@@ -74,6 +81,7 @@ export function App({ database }: { database: WebDatabase }) {
     void startFoods(database);
     void askPersistence();
     startQueue();
+    startAnalyses();
     return () => stop.forEach((end) => end());
   }, [database]);
 

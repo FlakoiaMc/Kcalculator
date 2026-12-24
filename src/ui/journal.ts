@@ -23,12 +23,13 @@ async function once<T>(gesture: string, job: () => Promise<T>): Promise<T | unde
 
 const forget = (ids: readonly number[]) => () => write((db) => removeEntries(db, ids));
 
-/** « Copier d'hier » : la veille du jour affiché (J17). */
+/** « Copier d'hier » : la veille du jour affiché (J17), sauf ce qui attend son analyse (I16). */
 export const copyYesterday = (day: string) =>
   once(`copy ${day}`, async () => {
-    const { created } = await write((db) => copyDay(db, addDays(day, -1), day));
+    const { created, pending } = await write((db) => copyDay(db, addDays(day, -1), day));
     const { length } = created;
-    toast(`${length} ${plural(length, 'entrée')} ${plural(length, 'copiée')}`, forget(created));
+    const left = pending ? `, ${pending} en attente ${plural(pending, 'laissée')}` : '';
+    toast(`${length} ${plural(length, 'entrée')} ${plural(length, 'copiée')}${left}`, forget(created));
   });
 
 /** « Noter à nouveau » : à aujourd'hui, à l'heure du moment (J18). */

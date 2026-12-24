@@ -28,6 +28,8 @@ export function headline(p: { budget: number | null; eaten: number; unknown: num
 } {
   const eaten = round(p.eaten);
   const atLeast = p.unknown > 0 ? 'au moins' : '';
+  const showsEaten = p.budget === null || p.mode === 'eaten';
+  if (showsEaten && p.unknown > 0 && eaten === 0) return { prefix: '', number: '?', suffix: 'kcal mangées' }; // rien de connu encore
   if (p.budget === null || p.mode === 'eaten')
     return { prefix: atLeast, number: fmt(eaten), suffix: plural(eaten, 'kcal mangée') };
   const left = p.budget - eaten;

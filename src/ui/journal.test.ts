@@ -53,6 +53,23 @@ test('J17 « Copier d’hier » recopie la veille du jour affiché, l’annonce,
   assert.deepEqual(await kcal(yesterday), [155, 310]);
 });
 
+test('I16 une entrée en attente reste où elle est, et l’annonce le dit', async () => {
+  const day = addDays(today, 9);
+  const from = addDays(day, -1);
+  await entry(from, '08:00', 100);
+  await entry(from, '12:30', 200);
+  await entry(from, '19:00');
+  await copyYesterday(day);
+  assert.deepEqual(await kcal(day), [155, 310]);
+  assert.equal(said(), '2 entrées copiées, 1 en attente laissée');
+  await undo();
+  assert.deepEqual(await kcal(day), []);
+  await entry(from, '20:00');
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  await copyYesterday(day);
+  assert.equal(said(), '2 entrées copiées, 2 en attente laissées');
+});
+
 test('J17 un double toucher ne copie qu’une fois ; une seule entrée s’annonce au singulier', async () => {
   const day = addDays(today, 5);
   await entry(addDays(day, -1), '08:00', 100);

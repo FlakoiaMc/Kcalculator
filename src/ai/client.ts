@@ -1,0 +1,233 @@
+import { readState } from '../db/state.ts';
+import { currentDb } from '../ui/live.ts';
+import { ANALYSIS, CHOICE, LABEL } from './contract.ts';
+import { readKey } from './key.ts';
+
+/** Tout appel à Claude passe par ici (I2). Les relances du tableau d'erreurs y sont faites, sauf l'attente du réseau. */
+export type AiUsage = 'photo' | 'text' | 'choice' | 'label';
+
+export type AiReason =
+  | 'offline' // pas de réseau, appli passée derrière ou appel annulé : ne compte pas comme un essai
+  | 'no_key'
+  | 'key_refused'
+  | 'blocked' // la clé est bonne, l'organisation interdit les pages web ou demande un espace de travail
+  | 'no_credit'
+  | 'busy' // relances épuisées : à reprendre plus tard
+  | 'refused'
+  | 'bad_answer';
+
+const FAILED = "L'analyse n'a pas abouti.";
+const PHRASES: Record<AiReason, string> = {
+  offline: 'Pas de réseau.',
+  no_key: 'Ajoute ta clé pour analyser une photo ou une phrase.',
+  key_refused: 'Clé refusée.',
+  blocked: "Cette clé n'a pas le droit d'appeler Claude.",
+  no_credit: 'Crédit épuisé ou plafond atteint.',
+  busy: 'Claude ne répond pas pour le moment. Réessaie plus tard.',
+  refused: FAILED,
+  bad_answer: FAILED,
+};
+
+/** Son message est une phrase à montrer. Rien n'y vient du serveur ni du navigateur : ils pourraient citer la clé (I1). */
+export class AiError extends Error {
+  reason: AiReason;
+  /** Secondes à attendre avant de reprendre, si le serveur l'a dit. */
+  retryIn: number | undefined;
+  constructor(reason: AiReason, message: string = PHRASES[reason], retryIn?: number) {
+    super(message);
+    this.reason = reason;
+    this.retryIn = retryIn;
+  }
+}
+
+/** La phrase à montrer pour cette erreur. */
+export const aiMessage = (error: unknown): string => (error instanceof AiError ? error.message : FAILED);
+
+export interface AiAnswer {
+  /** Le JSON rendu, pas encore contrôlé : readAnalysis, readChoice ou readLabel s'en chargent. */
+  json: unknown;
+  model: string;
+}
+
+// ------------------------------------------------------------------ Modèles
+
+export const MODELS = { 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-haiku-5-5': 'Haiku 5.5' } as const;
+export type Model = keyof typeof MODELS;
+/** Deux réglages pour quatre usages : l'étiquette suit la photo, le choix dans la base suit le texte. */
+export type AiModels = Record<'photo' | 'text', Model>;
+
+/** app_state 'ai.model'. Ce qui manque, ou n'est pas connu, prend le modèle du PRD. */
+export function modelsFrom(stored: Partial<Record<keyof AiModels, string>> | undefined): AiModels {
+  const known = (model: string | undefined, usual: Model) => (model && Object.hasOwn(MODELS, model) ? (model as Model) : usual);
+  return { photo: known(stored?.photo, 'claude-sonnet-5-6'), text: known(stored?.text, 'claude-haiku-5-5') };
+}
+
+const CONTRACTS = { photo: ANALYSIS, text: ANALYSIS, choice: CHOICE, label: LABEL };
+
+// ------------------------------------------------------------------ Un appel
+
+const TIMEOUT = 60_000;
+/** Un serveur qui demande plus, en secondes, renvoie l'attente à l'appelant. */
+const LONGEST_WAIT = 60;
+
+/** `json` : undefined si la réponse n'en est pas. 'timeout' : rien en 60 s. */
+type Received = { status: number; headers: Headers; json: any } | 'timeout';
+
+async function post(key: string, body: object, stop: AbortSignal): Promise<Received> {
+  if (stop.aborted) throw new AiError('offline');
+  const abort = new AbortController();
+  const cut = () => abort.abort();
+  let late = false;
+  const timer = setTimeout(() => ((late = true), cut()), TIMEOUT);
+  stop.addEventListener('abort', cut);
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2026-10-21',
+        'content-type': 'application/json',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify(body),
+      signal: abort.signal,
+    });
+    const text = await response.text(); // coupée en route, la réponse lève aussi
+    return { status: response.status, headers: response.headers, json: parse(text) };
+  } catch {
+    if (late && !stop.aborted) return 'timeout';
+    throw new AiError('offline');
+  } finally {
+    clearTimeout(timer);
+    stop.removeEventListener('abort', cut);
+  }
+}
+
+function parse(text: string): any {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Le tableau d'erreurs. Rend l'erreur, et si une relance peut la lever. */
+function failure(response: Exclude<Received, 'timeout'>): { error: AiError; retry: boolean } {
+  const { status, headers, json } = response;
+  const message = String(json?.error?.message ?? '');
+  const code = json?.error?.details?.error_code;
+  const after = headers.get('retry-after');
+  const retryIn = after !== null && Number.isFinite(Number(after)) ? Number(after) : undefined;
+  const never = (reason: AiReason, phrase?: string) => ({ error: new AiError(reason, phrase), retry: false });
+
+  if (status === 402 || /credit balance is too low/i.test(message)) return never('no_credit');
+  if (/^You have reached your specified (workspace )?API usage limits/i.test(message)) return never('no_credit');
+  if (status === 401)
+    return message.startsWith('CORS requests are not allowed')
+      ? never('blocked', 'Ta clé est bonne, mais ton organisation interdit les appels depuis une page web.')
+      : never('key_refused');
+  if (status === 400 && message.startsWith('This API key is not scoped to a workspace'))
+    return never('blocked', "Cette clé n'est liée à aucun espace de travail. Crée une clé pour un espace de travail.");
+  if (status === 403) return never('blocked');
+  if (status === 429 && code !== 'schema_compilation_rate_limit_exceeded' && (code === 'enforced_spend_limit_reached' || retryIn === undefined))
+    return never('no_credit');
+  if ([408, 409, 429].includes(status) || status >= 500)
+    return { error: new AiError('busy', undefined, retryIn), retry: headers.get('x-should-retry') !== 'false' };
+  return never('refused');
+}
+
+/** S'arrête dès que l'appli passe derrière (iOS couperait l'appel), perd le réseau, ou que l'appelant annule. */
+async function whileOpen<T>(signal: AbortSignal | undefined, job: (stop: AbortSignal) => Promise<T>): Promise<T> {
+  const stop = new AbortController();
+  const cut = () => stop.abort();
+  const hidden = () => document.hidden && cut();
+  if (signal?.aborted || document.hidden || navigator.onLine === false) cut();
+  signal?.addEventListener('abort', cut);
+  window.addEventListener('offline', cut);
+  document.addEventListener('visibilitychange', hidden);
+  try {
+    return await job(stop.signal);
+  } finally {
+    signal?.removeEventListener('abort', cut);
+    window.removeEventListener('offline', cut);
+    document.removeEventListener('visibilitychange', hidden);
+  }
+}
+
+function wait(seconds: number, stop: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cut = () => (clearTimeout(timer), reject(new AiError('offline')));
+    const timer = setTimeout(() => (stop.removeEventListener('abort', cut), resolve()), seconds * 1000);
+    if (stop.aborted) cut();
+    else stop.addEventListener('abort', cut, { once: true });
+  });
+}
+
+// ------------------------------------------------------------------ Les deux demandes
+
+/** Lève AiError, et rien d'autre. `signal` annulé : 'offline'. */
+export async function ask(usage: AiUsage, { text, photo }: { text?: string; photo?: Blob }, signal?: AbortSignal): Promise<AiAnswer> {
+  const key = readKey();
+  if (!key) throw new AiError('no_key');
+  const { system, schema } = CONTRACTS[usage];
+  const models = modelsFrom(await readState(currentDb(), 'ai.model'));
+  const model = models[usage === 'photo' || usage === 'label' ? 'photo' : 'text'];
+  const content = [
+    ...(photo ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await base64(photo) } }] : []),
+    ...(text?.trim() ? [{ type: 'text', text }] : []),
+  ];
+
+  return whileOpen(signal, async (stop) => {
+    const delays = [5, 20];
+    let max_tokens = 4000;
+    let enforced = false;
+    for (;;) {
+      const response = await post(key, {
+        ...{ model, max_tokens, system },
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        messages: [{ role: 'user', content }],
+      }, stop);
+      if (response === 'timeout' || response.status !== 200) {
+        const { error, retry } = response === 'timeout' ? { error: new AiError('busy'), retry: true } : failure(response);
+        const usual = delays.shift();
+        const pause = error.retryIn ?? usual;
+        if (!retry || usual === undefined || pause! > LONGEST_WAIT) throw error;
+        await wait(pause!, stop);
+        continue;
+      }
+      const reason = response.json?.stop_reason;
+      if (reason === 'max_tokens' && max_tokens === 4000) max_tokens = 8000;
+      else if (reason === 'schema_enforcement_failed' && !enforced) enforced = true;
+      else return { json: read(response.json), model: response.json.model ?? model };
+    }
+  });
+}
+
+/** Le dernier bloc de texte : un raisonnement peut le précéder. */
+function read(message: any): unknown {
+  if (message?.stop_reason === 'refusal') throw new AiError('refused');
+  if (message?.stop_reason !== 'end_turn') throw new AiError('bad_answer');
+  const blocks: { type: string; text?: string }[] = Array.isArray(message.content) ? message.content : [];
+  const json = parse(blocks.findLast(({ type }) => type === 'text')?.text ?? '');
+  if (json === undefined) throw new AiError('bad_answer');
+  return json;
+}
+
+async function base64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  // Par morceaux : une photo entière en arguments déborderait la pile.
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
+
+/** Un vrai message d'un mot, avec cette clé : il contrôle aussi le crédit et le plafond. Sans relance. Lève AiError. */
+export async function checkKey(key: string): Promise<void> {
+  if (key.startsWith('sk-ant-admin'))
+    throw new AiError('key_refused', "Clé refusée. Une clé d'administration ne peut pas appeler Claude.");
+  if (!/^sk-ant-[\w-]+$/.test(key)) throw new AiError('key_refused', 'Clé refusée. Une clé commence par sk-ant-.');
+  const body = { model: 'claude-haiku-5-5', max_tokens: 1, messages: [{ role: 'user', content: 'Bonjour' }] };
+  const response = await whileOpen(undefined, (stop) => post(key, body, stop));
+  if (response === 'timeout') throw new AiError('busy');
+  if (response.status !== 200) throw failure(response).error;
+}

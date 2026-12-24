@@ -14,8 +14,9 @@ export function sumText(unit: (x: number | null) => string, total: number, unkno
 export function macroText(p: { eaten: number; target: number | null; unknown: number; mode: Mode }): string {
   const eaten = round(p.eaten);
   const atLeast = p.unknown ? 'au moins ' : '';
-  if (p.target === null) return `${atLeast}${fmtGrams(eaten)}`;
-  if (p.mode === 'eaten') return `${atLeast}${fmt(eaten)} / ${fmtGrams(p.target)}`;
+  const nothingKnown = p.unknown > 0 && eaten === 0; // une photo en attente : ni zéro, ni « au moins 0 »
+  if (p.target === null) return nothingKnown ? fmtGrams(null) : `${atLeast}${fmtGrams(eaten)}`;
+  if (p.mode === 'eaten') return `${nothingKnown ? '?' : `${atLeast}${fmt(eaten)}`} / ${fmtGrams(p.target)}`;
   const left = p.target - eaten;
   if (left < 0) return `${atLeast}${fmtGrams(-left)} de trop`;
   return `${p.unknown ? 'au plus ' : ''}${fmtGrams(left)}`;

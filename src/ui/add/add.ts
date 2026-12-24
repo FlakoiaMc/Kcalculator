@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { timeOf } from '../../core/day.ts';
 import type { FoodInput } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
+import { rememberChoice } from '../../db/analysis.ts';
 import { createFood, quantitiesToAdd } from '../../db/foods.ts';
 import { addFood as addLine, changeFood, createEntry } from '../../db/journal.ts';
 import { OffError, type OnlineHit } from '../../off/client.ts';
@@ -153,7 +154,12 @@ export async function addOnline({ code, name }: OnlineHit, open: boolean, shown:
 async function place(food: Picked): Promise<void> {
   const { entryId, replaceLineId } = addLayer()?.sheet ?? {};
   const line = entryId && replaceLineId ? { entryId, lineId: replaceLineId } : undefined;
-  if (line) await save(food, async (tx) => changeFood(tx, line.lineId, await idOf(tx, food)));
+  if (line)
+    await save(food, async (tx) => {
+      const foodId = await idOf(tx, food);
+      await rememberChoice(tx, line.lineId, foodId); // d'abord : la ligne porte encore l'aliment de l'IA (I10)
+      await changeFood(tx, line.lineId, foodId);
+    });
   const { entryId: opened, lineId } = line ?? (await add(food));
   closeSheet();
   push({ name: 'entry', entryId: opened, lineId });

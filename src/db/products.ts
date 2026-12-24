@@ -1,6 +1,7 @@
 import { NUTRIENTS, type Quantity, type Values } from '../core/types.ts';
 import type { Product } from '../off/product.ts';
 import type { Db } from './db.ts';
+import { addedByHand, nextPosition } from './journal.ts';
 
 const VALUES = NUTRIENTS.join(', ');
 const PRODUCT = ['name', 'brand', 'basis', ...NUTRIENTS, 'quality_note'] as const;
@@ -43,10 +44,10 @@ export const addPending = (
   db.tx(async (tx) => {
     const { lastId } = await tx.run(
       `INSERT INTO entry_line (entry_id, position, barcode, name, quantity, unit_label, unit_amount)
-       VALUES (?1, (SELECT COALESCE(MAX(position) + 1, 0) FROM entry_line WHERE entry_id = ?1), ?2, 'Produit ' || ?2, ?3, ?4, ?5)`,
-      [entryId, code, q.quantity, q.unit_label, q.unit_amount],
+       VALUES (?1, ?6, ?2, 'Produit ' || ?2, ?3, ?4, ?5)`,
+      [entryId, code, q.quantity, q.unit_label, q.unit_amount, await nextPosition(tx, entryId)],
     );
-    await tx.run('UPDATE entry SET needs_review = 0 WHERE id = ?', [entryId]); // comme tout ajout à la main (I9)
+    await addedByHand(tx, entryId);
     return lastId;
   });
 

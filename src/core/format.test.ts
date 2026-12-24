@@ -79,3 +79,10 @@ test('J19 budget dépassé : « de trop », et « au moins » s’il manque enco
   assert.equal(show(2000, 2120.2), '120 de trop');
   assert.equal(show(2000, 2120.2, 1), 'au moins 120 de trop');
 });
+
+test('J19 rien de connu encore : le grand chiffre dit « ? », jamais « au moins 0 »', () => {
+  assert.deepEqual(headline({ budget: null, eaten: 0, unknown: 1, mode: 'remaining' }), { prefix: '', number: '?', suffix: 'kcal mangées' });
+  assert.deepEqual(headline({ budget: 1961, eaten: 0, unknown: 1, mode: 'eaten' }), { prefix: '', number: '?', suffix: 'kcal mangées' });
+  assert.equal(headline({ budget: 1961, eaten: 0, unknown: 1, mode: 'remaining' }).prefix, 'au plus');
+  assert.equal(headline({ budget: null, eaten: 0, unknown: 0, mode: 'eaten' }).number, '0');
+});

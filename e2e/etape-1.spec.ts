@@ -112,5 +112,5 @@ test('étape 1 supprimer par erreur se rattrape, une valeur inconnue ne vaut jam
   await done(page);
   await expect(page.getByRole('button', { name: /^au moins/ })).toBeVisible();
   await button(page, '1 ligne à compléter').click();
-  await expect(page.getByRole('heading', { name: 'Entrée' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Entrée' })).toBeVisible();
 });

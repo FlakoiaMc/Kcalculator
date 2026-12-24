@@ -38,3 +38,97 @@
 .badge {
   white-space: normal;
 }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.kcal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.touch {
+  min-height: 44px;
+  text-align: left;
+}
+
+.touch:active {
+  opacity: 0.6;
+}
+
+.editing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+/* La place de « 3 941 » : plus large, « C'est bon » passerait dessous et bougerait sous le doigt. */
+.number {
+  width: calc(4.25ch + 20px);
+  max-width: 100%;
+  min-height: 44px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: inherit;
+}
+
+/* La part d'une macro (J21) : la colonne entière se touche, sans déplacer son texte. */
+.macro {
+  min-height: 44px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+
+.macro:active,
+.macro[aria-pressed='true'] {
+  background: var(--fill);
+}
+
+.part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pending {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 18rem;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.sent {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.state {
+  font-weight: 600;
+}

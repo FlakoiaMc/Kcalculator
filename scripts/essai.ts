@@ -15,9 +15,11 @@ const MODULES = 'node_modules';
 async function step(name: string, args: readonly string[], keep: (output: string) => string): Promise<boolean> {
   const start = performance.now();
   const child = spawn(process.execPath, args, { env });
+  const tooLong = setTimeout(() => ((output += '\nArrêté après quatre minutes.'), child.kill()), 240_000);
   let output = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (part: Buffer) => (output += part.toString()));
   const code = await new Promise((done) => child.on('close', done));
+  clearTimeout(tooLong);
   const time = `${((performance.now() - start) / 1000).toFixed(0)} s`;
   const count = output.match(/^. pass \d+|\d+ passed.*$/m)?.[0].replace(/^. /, '') ?? '';
   console.log(`${code === 0 ? 'ok   ' : 'ÉCHEC'} ${name} (${time}) ${count}`);
@@ -31,7 +33,7 @@ const tsc = [`${MODULES}/typescript/bin/tsc`, '--noEmit'];
 const [types, core, node, built] = await Promise.all([
   step('types', tsc, (output) => output),
   step('types de src/core', [...tsc, '-p', 'tsconfig.core.json'], (output) => output),
-  step('tests Node', ['--test', 'src/**/*.test.ts', 'scripts/**/*.test.ts'], after(/^. failing tests:/m)),
+  step('tests Node', ['--test', '--test-timeout=30000', 'src/**/*.test.ts', 'scripts/**/*.test.ts'], after(/^. failing tests:/m)),
   step('construction', [`${MODULES}/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], last),
 ]);
 

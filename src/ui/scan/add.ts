@@ -1,5 +1,6 @@
 import { timeOf } from '../../core/day.ts';
 import type { Db } from '../../db/db.ts';
+import { rememberChoice } from '../../db/analysis.ts';
 import { changeFood, createEntry } from '../../db/journal.ts';
 import { bornEntry } from '../add/add.ts';
 import { write } from '../live.ts';
@@ -55,7 +56,10 @@ export function leaveScanner(layerId: number): void {
 export async function replaceWith(layerId: number, foodId: number): Promise<void> {
   const { entryId, replaceLineId } = scannerOf(layerId) ?? {};
   if (!replaceLineId) return;
-  await write((tx) => changeFood(tx, replaceLineId, foodId));
+  await write(async (tx) => {
+    await rememberChoice(tx, replaceLineId, foodId);
+    await changeFood(tx, replaceLineId, foodId);
+  });
   leaveScanner(layerId);
   if (entryId) push({ name: 'entry', entryId, lineId: replaceLineId });
 }
@@ -66,6 +70,12 @@ export function chooseFood(layerId: number): void {
   back();
   if (!isAdd(useNav.getState().layers.at(-1)))
     openSheet({ name: 'add', ...(entryId && { entryId }), ...(replaceLineId && { replaceLineId }) });
+}
+
+/** L'étiquette crée ou corrige la fiche de ce code (I15) ; acceptée, elle rejoint l'entrée comme « Ajouter ». */
+export function readLabel(layerId: number, barcode: string): void {
+  const { entryId, replaceLineId } = scannerOf(layerId) ?? {};
+  push({ name: 'label', barcode, ...(entryId && { entryId }), ...(replaceLineId && { replaceLineId }) });
 }
 
 /** La fiche se crée d'après l'emballage, code gardé (P7) ; elle rejoint l'entrée comme depuis la recherche. */

@@ -8,12 +8,42 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 1b. Écrans du journal : accueil, ajout, aliment, entrée, cibles | Finie le 24 décembre 2026 |
 | 2. Installation, sauvegarde, mises à jour | Finie le 24 décembre 2026. Rien n'est en ligne |
 | 3. Codes-barres et produits | Finie le 24 décembre 2026 |
-| 4 à 8, puis recette finale | À faire |
+| 4. Photo, phrase, étiquette | Finie le 24 décembre 2026. Jamais essayée avec une vraie clé |
+| 5 à 8, puis recette finale | À faire |
 
 **Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
 refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
 noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
 (règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+
+## Étape 4
+
+Une phrase, une photo ou une étiquette devient un repas en grammes ; les calories viennent toujours de la base. Sans réseau, la demande
+attend et se remplit seule. Une phrase corrige une entrée, après accord ligne par ligne.
+
+**Vérifié, avec Claude simulé** : scénario, étape 7 (`src/db/analysis.test.ts`) ; une réponse avec des calories est refusée ; rapprochement,
+conversion et différences (`src/core/match.test.ts`, `diff.test.ts`) ; chaque ligne du tableau d'erreurs (`src/ai/client.test.ts`) ; photo prise
+réseau coupé, remplie à son retour ; clé absente de la base, de l'export et des erreurs (`e2e/cle.spec.ts`) ; recette de l'étape par
+l'écran seul (`e2e/etape-4.spec.ts`).
+
+**Écarts et choix**
+
+1. **I6** « œuf » cuit retenait d'office « Oeuf, blanc, cuit ». Un aliment plus précis que le même dans un autre état passe maintenant par
+   le choix de l'IA (I7).
+2. **I7** Une correction ne fait pas d'appel de choix : choix mémorisé, candidat sûr, sinon premier candidat.
+3. **I3** « ok » sans aucune ligne est refusé : l'entrée resterait en attente pour toujours.
+4. **I8, I9** « supposé » et « poids à confirmer » disparaissent avec « C'est bon » ou la première modification de l'entrée.
+5. **I5** Un texte déjà tapé part comme note : « Photo » et « Photothèque » restent alors sous « Détailler avec l'IA ».
+6. **I12** Un repas en attente compte comme une valeur inconnue : le reste dit « au plus ». Rien de connu : « ? », jamais « au moins 0 ».
+7. **I14** « Corriger » ne s'affiche que sur une entrée passée par l'IA. Boutons ajoutés : « Annuler la correction », « Ne rien changer ».
+8. **I15** Depuis le scanner, « Lire l'étiquette » pour un produit inconnu, un code de magasin ou une fiche douteuse. La marque lue se
+   joint au nom d'une fiche neuve.
+9. **I1** Une clé se garde si elle est acceptée, ou si seul le crédit manque. Le plafond de dépense se fixe pour un espace de travail, pas
+   par clé.
+10. **I2** Deux réglages de modèle : « Photo et étiquette », « Texte ». Le choix dans la base suit « Texte ».
+
+**Reste à vérifier avec ta clé, sur l'iPhone** : un vrai appel, son coût, l'appareil photo, une photo HEIC, l'appli passée derrière pendant
+l'envoi.
 
 ## Étape 3
 

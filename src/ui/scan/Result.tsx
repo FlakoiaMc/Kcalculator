@@ -4,13 +4,13 @@ import { OffError } from '../../off/client.ts';
 import { lookup, type Lookup } from '../../off/lookup.ts';
 import { showError } from '../errors.ts';
 import { Button } from '../kit/index.ts';
-import { chooseFood, createWithCode } from './add.ts';
+import { chooseFood, createWithCode, readLabel } from './add.ts';
 import { Found, type FoundProps } from './Found.tsx';
 import styles from './Scan.module.css';
 
 type Answer = Lookup | { found: 'busy'; retryIn: number };
 
-interface ResultProps extends Omit<FoundProps, 'foodId'> {
+interface ResultProps extends Omit<FoundProps, 'foodId' | 'onLabel'> {
   code: string;
   layerId: number;
 }
@@ -29,13 +29,18 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
   }, [code, attempt]);
 
   if (!answer) return <Message code={code} text="Recherche du produit…" />;
-  if (answer.found === 'food') return <Found foodId={answer.foodId} {...actions} />;
+  if (answer.found === 'food') return <Found foodId={answer.foodId} onLabel={() => readLabel(layerId, code)} {...actions} />;
 
   const { replacing, saving, onAdd } = actions;
   const pending = (more: boolean) => onAdd((tx, entryId) => addPending(tx, entryId, code), `Produit ${code}`, more);
   const create = (
     <Button wide onPress={() => createWithCode(layerId, code)}>
       Créer
+    </Button>
+  );
+  const label = (
+    <Button wide icon="label" onPress={() => readLabel(layerId, code)}>
+      Lire l'étiquette
     </Button>
   );
   const choose = (
@@ -54,6 +59,7 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
     case 'store':
       return (
         <Message code={code} text="Ce code est propre au magasin.">
+          {label}
           {create}
           {choose}
         </Message>
@@ -61,6 +67,7 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
     case 'unknown':
       return (
         <Message code={code} text="Produit inconnu d'Open Food Facts.">
+          {label}
           {create}
           {choose}
           {later}
