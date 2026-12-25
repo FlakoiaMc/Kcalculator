@@ -1,7 +1,7 @@
 # Avancement
 
 **Où on en est** : les dix étapes du PRD v1 sont construites et vérifiées sur PC. Il reste l'essai sur l'iPhone, avec une vraie clé Claude : la recette
-finale de la partie 17. Le dépôt est `FlakoiaMc/Kcalculator` ; ce qui manque pour ouvrir l'appli sur l'iPhone est dit sous « Mise en ligne ».
+finale de la partie 17. Le dépôt est `FlakoiaMc/Kcalculator`, l'adresse sous « Mise en ligne ».
 
 Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.md`. La base d'aliments : `doc/ciqual.md`.
 
@@ -9,7 +9,7 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 |---|---|
 | 1a. Fondations : calculs, recherche, Ciqual, base, démarrage, composants d'écran | Finie le 24 décembre 2026 |
 | 1b. Écrans du journal : accueil, ajout, aliment, entrée, cibles | Finie le 24 décembre 2026 |
-| 2. Installation, sauvegarde, mises à jour | Finie le 24 décembre 2026. Rien n'est en ligne |
+| 2. Installation, sauvegarde, mises à jour | Finie le 24 décembre 2026. En ligne depuis le 25 |
 | 3. Codes-barres et produits | Finie le 24 décembre 2026 |
 | 4. Photo, phrase, étiquette | Finie le 24 décembre 2026. Jamais essayée avec une vraie clé |
 | 5. Setups et estimation | Finie le 24 décembre 2026 |
@@ -22,9 +22,9 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 
 ## Mise en ligne
 
-`publier.yml` contrôle chaque envoi sur `main` : types, tests, construction, puis deux essais de bout en bout ; la suite entière se joue avant l'envoi. Il
-publie dès que GitHub Pages est réglé sur « GitHub Actions ».
-L'adresse suit le nom du dépôt, majuscule comprise : `/Kcalculator/`. GitHub Pages demande un dépôt public, ou un abonnement GitHub Pro.
+En ligne depuis le 25 décembre 2026 : `https://flakoiamc.github.io/Kcalculator/`, majuscule comprise. Le dépôt est public, à la demande de l'utilisateur, après une fouille de tout
+l'historique par trois relecteurs neufs. Chaque envoi sur `main` met l'appli à jour : `publier.yml` contrôle (types, tests, construction, deux essais de bout en
+bout), puis publie. La suite entière se joue avant l'envoi.
 
 ## Frictions
 

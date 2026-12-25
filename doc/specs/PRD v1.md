@@ -740,7 +740,7 @@ doc/          ce document et sa référence, les plans, les choix
 - **Base** : `@sqlite.org/sqlite-wasm` dans un worker, fichiers OPFS par `installOpfsSAHPoolVfs`, sans en-tête serveur à régler. Export par `exportFile` ; import par recopie du fichier contrôlé, dans une seule transaction. Une seule fenêtre à la fois. Repli automatique si OPFS manque : base en mémoire, recopiée dans IndexedDB après chaque écriture, même interface `Db`.
 - **Schéma** : un script recopie `reference/schema.sql` dans `src/db/schema.ts`, et un test les compare.
 - **Hors ligne** : `vite-plugin-pwa` met en cache l'appli, les `.wasm` et `ciqual.sqlite` (`maximumFileSizeToCacheInBytes` : 20 Mo). Rien ne vient d'un CDN. `zxing-wasm` va chercher le sien par défaut : règle `locateFile` avec `prepareZXingModule`.
-- **Mise en ligne** : GitHub Actions publie le dépôt `FlakoiaMc/Kcalculator` sur `https://flakoiamc.github.io/Kcalculator/`. `base: '/Kcalculator/'`, majuscule comprise, vaut pour les scripts, le manifeste et le service worker. Le dépôt peut devenir public : ni clé, ni repas, ni nom.
+- **Mise en ligne** : GitHub Actions publie le dépôt `FlakoiaMc/Kcalculator` sur `https://flakoiamc.github.io/Kcalculator/`. `base: '/Kcalculator/'`, majuscule comprise, vaut pour les scripts, le manifeste et le service worker. Chaque envoi sur `main` publie, après contrôle. Le dépôt est public depuis le 25 décembre 2026 : ni clé, ni repas, ni nom.
 - **Vérification** : `npm run verif` joue une copie du projet : `tsc --noEmit`, `node --test`, `vite build` et les règles de ce document, puis `playwright test`. Un essai qui casse se rejoue cinq fois au calme : jamais vert, il est cassé ; sinon il est instable, noté, et bloque à la seconde fois. Node lit le TypeScript sans dépendance si les imports de `src/core/` et `src/db/` portent leur extension (`./rounding.ts`, option `allowImportingTsExtensions`).
 - **Outils** : `npm run essai -- <port> <motif>` joue les types, les tests et les seuls essais voulus ; `npm run planche -- <motif>` assemble les captures ; `npm run regles` compare ce document et les essais. Le chantier type des agents est `.claude/workflows/chantier.js` ; son mode d'emploi, `CLAUDE.md`.
 
@@ -759,7 +759,7 @@ npm install
 npx playwright install chromium webkit
 npm run dev                                      # l'appli sur le PC
 npm run verif                                    # types, tests, construction, essais
-git push origin main                             # publie, si GitHub Pages est réglé sur « GitHub Actions »
+git push origin main                             # publie l'appli, après contrôle
 ```
 
 **Sur l'iPhone, une seule fois, par l'utilisateur :**

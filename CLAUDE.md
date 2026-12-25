@@ -29,7 +29,7 @@ Demander d'implémenter une spec vaut demande d'un workflow multi-agents : ne le
 4. **Construire** Lance l'outil Workflow avec `scriptPath` sur `.claude/workflows/chantier.js`, dont l'en-tête dit les `args` : un auteur par lot, tous en parallèle, puis un assembleur. Pendant ce temps, avance sur ce qui ne dépend pas d'eux.
 5. **Regarder** toi-même chaque écran changé, plein et vide, en clair et en sombre.
 6. **Éprouver** une fois, à la fin : deux testeurs neufs au plus. Ils partent de la spec, sans lire le code, et prouvent chaque défaut par un essai rouge. Un second chantier corrige, sans nouveau tour de testeurs.
-7. **Enregistrer** `npm run verif` au vert, le PRD et `PROGRESS.md` dans le même commit, puis `main`.
+7. **Enregistrer** `npm run verif` au vert, le PRD et `PROGRESS.md` dans le même commit, puis `main`. Envoyer `main` met l'appli à jour sur l'iPhone de l'utilisateur : n'envoie que du vérifié.
 
 Un écran, une règle, un défaut : pas d'agents. Un essai rouge, le code, `npm run essai`, puis `npm run verif`.
 
@@ -80,7 +80,7 @@ L'accueil est le modèle : partie 6 du PRD et `doc/plans/visuel.md`. Cartes, nom
 - Pas de nouvelle bibliothèque hors du tableau de la partie 15.
 - `doc/specs/reference/` est en lecture seule. Un changement de schéma passe par une migration : `src/db/migrate.ts`.
 - Commentaires en français, courts, seulement pour dire pourquoi.
-- Dans le dépôt : ni clé, ni repas, ni nom, ni chemin personnel.
+- Le dépôt est public : ni clé, ni repas, ni nom, ni chemin personnel. `scripts/depot.test.ts` y veille.
 
 ## Commandes
 

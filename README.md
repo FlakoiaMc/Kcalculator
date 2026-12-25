@@ -2,6 +2,8 @@
 
 Suivi des calories et des macros, en français, pour iPhone. L'appli s'installe depuis Safari, marche sans réseau et sans compte. Les repas restent sur l'iPhone.
 
+**L'appli : [https://flakoiamc.github.io/Kcalculator/](https://flakoiamc.github.io/Kcalculator/)**, à ouvrir dans Safari.
+
 - **Noter** : chercher parmi 3 500 aliments et 50 000 produits sans réseau, scanner un code-barres, reprendre une recette, copier un repas ou la veille.
 - **Décrire** un repas en une phrase, tapée ou dictée. L'iPhone la lit seul ; avec ta clé, Claude peut l'améliorer.
 - **Analyser** une photo ou une étiquette avec Claude, si tu donnes ta propre clé. Une seconde lecture vérifie chaque photo. L'IA rend des aliments et des grammes ; l'iPhone calcule. Réglages montre ce que tu dépenses, jour par jour.
@@ -18,7 +20,7 @@ Rien, sauf un code-barres ou un nom cherché, envoyé à Open Food Facts, et une
 
 ## Installer sur l'iPhone
 
-1. Ouvre l'adresse de l'appli dans Safari, avec du réseau.
+1. Ouvre `https://flakoiamc.github.io/Kcalculator/` dans Safari, avec du réseau. La majuscule compte.
 2. Touche Partager, puis « Sur l'écran d'accueil », puis « Ajouter ». Depuis iOS 26, Partager se range derrière « ••• » ; laisse « Ouvrir comme app web » activé.
 3. Lance KCalculator depuis son icône.
 
