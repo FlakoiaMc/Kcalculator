@@ -105,8 +105,3 @@
   --tone: var(--salt);
   --soft: var(--salt-soft);
 }
-
-.water {
-  --tone: var(--water);
-  --soft: var(--water-soft);
-}

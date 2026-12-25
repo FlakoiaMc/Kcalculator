@@ -2,6 +2,7 @@ import type { Budget } from './budget.ts';
 import { addDays } from './day.ts';
 import { roundTo } from './numbers.ts';
 import { averages, counts, type DayFact } from './progress.ts';
+import { macroKcal, shares, type Macro } from './shares.ts';
 
 /** Un jour dont le total n'est qu'un « au moins » : un repas en attente, ou des calories inconnues. */
 export const isPartial = (fact: DayFact): boolean => fact.pending > 0 || fact.kcal_unknown > 0;
@@ -76,10 +77,7 @@ export function smoothPath(points: readonly Point[]): string {
 }
 
 /** Les parts d'une barre, de 0 à 1 : elles se partagent les kcal mesurées, sans en changer la somme. */
-export interface Shares {
-  fat: number;
-  carbs: number;
-  protein: number;
+export interface Shares extends Record<Macro, number> {
   /** Kcal qu'une macro inconnue empêche de répartir. */
   rest: number;
 }
@@ -88,12 +86,11 @@ export type Eaten = Pick<DayFact, 'kcal' | 'protein' | 'carbs' | 'fat'> &
   Partial<Pick<DayFact, 'pending' | 'protein_unknown' | 'carbs_unknown' | 'fat_unknown'>>;
 
 export function split(eaten: Eaten): Shares {
-  const { kcal, protein, carbs, fat } = eaten;
-  const sum = 4 * protein + 4 * carbs + 9 * fat;
+  const sum = macroKcal(eaten);
   if (!sum) return { fat: 0, carbs: 0, protein: 0, rest: 1 };
   const unknown = eaten.protein_unknown || eaten.carbs_unknown || eaten.fat_unknown;
-  const whole = unknown ? Math.max(sum, kcal) : sum;
-  return { fat: (9 * fat) / whole, carbs: (4 * carbs) / whole, protein: (4 * protein) / whole, rest: (whole - sum) / whole };
+  const whole = unknown ? Math.max(sum, eaten.kcal) : sum;
+  return { ...shares(eaten, whole), rest: (whole - sum) / whole };
 }
 
 export interface Bar {

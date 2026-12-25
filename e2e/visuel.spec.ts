@@ -6,18 +6,14 @@ import { checkScreen } from './ecran.ts';
 /** Les écrans pleins, comme après un mois d'usage : ce que l'utilisateur voit vraiment. Captures : npm run planche -- visuel */
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 
-test('visuels : l’accueil d’un jour plein, et ses trois pages', async ({ page }) => {
+test('visuels : l’accueil d’un jour plein, et ses deux pages', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: month });
   await plate(page);
-  await expect(button(page, /^\d+ jours d'affilée$/)).toBeVisible();
   await expect(page.getByRole('main').locator('img')).toBeVisible();
   await checkScreen(page, 'visuel-accueil');
   await button(page, 'Page suivante : Fibres, sucres et sel').click();
-  await expect(button(page, 'Page suivante : Sport et eau')).toBeVisible();
-  await checkScreen(page, 'visuel-accueil-2');
-  await button(page, 'Page suivante : Sport et eau').click();
   await expect(button(page, 'Page suivante : Calories et macros')).toBeVisible();
-  await checkScreen(page, 'visuel-accueil-3');
+  await checkScreen(page, 'visuel-accueil-2');
 });
 
 /** L'écran entier, sans défilement : la fenêtre prend la hauteur du contenu. En clair et en sombre. */
@@ -40,7 +36,7 @@ const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole
 const full = async (page: Page) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: month });
   await plate(page);
-  await expect(button(page, /^\d+ jours d'affilée$/)).toBeVisible();
+  await expect(page.getByRole('main').locator('img')).toBeVisible();
 };
 const back = (page: Page) => button(page, 'Retour').last().click();
 
@@ -59,18 +55,13 @@ test('visuels : repas avec et sans photo, ligne ouverte, menus', async ({ page }
   await whole(page, 'menu', false);
 });
 
-test('visuels : ajout, recherche, sport, score', async ({ page }) => {
+test('visuels : ajout, recherche', async ({ page }) => {
   await full(page);
   await page.getByRole('main').locator('> button[aria-label=Ajouter]').click();
   await whole(page, 'ajout', false);
   await page.getByRole('searchbox').fill('riz');
   await page.waitForTimeout(500);
   await whole(page, 'recherche', false);
-  await page.getByRole('searchbox').fill('');
-  await button(page, 'Sport').click();
-  await whole(page, 'sport', false);
-  await button(page, /^Course à pied/).first().click();
-  await whole(page, 'sport-course', false);
 });
 
 test('visuels : scanner et score', async ({ page }) => {
@@ -84,13 +75,10 @@ test('visuels : scanner et score', async ({ page }) => {
   await whole(page, 'scanner', false);
 });
 
-test('visuels : progrès, pesées, jalons, photos', async ({ page }) => {
+test('visuels : progrès, pesées', async ({ page }) => {
   await full(page);
   await tab(page, 'Progrès');
   await whole(page, 'progres');
-  await page.getByRole('button', { name: /[Jj]alons/ }).first().click();
-  await whole(page, 'jalons');
-  await back(page);
   await button(page, /^(Visé|Choisir un poids visé)/).first().click();
   await whole(page, 'pesees');
 });

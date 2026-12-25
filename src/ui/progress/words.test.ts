@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { signed } from '../../core/format.ts';
 import type { DayFact } from '../../core/progress.ts';
-import { averageText, byMonth, eatenText, macroIn, shortDay, signed, skippedText, spanDays, stepText } from './words.ts';
+import { byMonth, daysText, eatenText, macroIn, shortDay, skippedText, spanDays, stepText } from './words.ts';
 
 const plain = (text: string) => text.replace(/[\u202f\u00a0]/g, ' ');
-const mean = (days: number, skipped: number) => ({ days, skipped, kcal: 2100, protein: 0, carbs: 0, fat: 0 });
 const fact = (part: Partial<DayFact>) => ({ day: '2026-12-23', entries: 1, pending: 0, kcal_unknown: 0, kcal: 2000, ...part }) as DayFact;
 
 test('S3 la moyenne dit ses jours et ceux laissés de côté', () => {
-  assert.equal(plain(averageText(mean(2, 5))), '2 100 kcal sur 2 jours ; 5 jours laissés de côté');
-  assert.equal(plain(averageText(mean(1, 1))), '2 100 kcal sur 1 jour ; 1 jour laissé de côté');
-  assert.equal(plain(averageText(mean(7, 0))), '2 100 kcal sur 7 jours');
-  assert.equal(plain(skippedText(7)), '7 jours laissés de côté');
+  assert.deepEqual([1, 2].map((n) => plain(daysText(n))), ['1 jour', '2 jours']);
+  assert.deepEqual([1, 7].map((n) => plain(skippedText(n))), ['1 jour laissé de côté', '7 jours laissés de côté']);
 });
 
 test('S4 le mangé d’un jour : connu, incomplet, en attente ou vide, jamais zéro pour l’inconnu', () => {

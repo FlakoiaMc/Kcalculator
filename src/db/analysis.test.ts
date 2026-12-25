@@ -29,6 +29,7 @@ import { createFood } from './foods.ts';
 import { addFood, copyDay, createEntry, dayView, entryView, removeLine } from './journal.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
+import { writeState } from './state.ts';
 
 const DAY = '2026-12-24';
 const NOW = '2026-12-24T12:00:00.000Z';
@@ -78,9 +79,10 @@ test('I4 I5 la demande et son entrée s’écrivent ensemble : en attente, sans 
   const photo = await requestAnalysis(db, { ...NOON, name: '', photo: 'a.jpg', text: 'sans sauce' });
   assert.equal((await dayView(db, DAY)).total!.pending, 2);
   const { id, ...view } = (await analysisOf(db, text))!;
-  assert.deepEqual(view, { kind: 'text', state: 'waiting', text: 'riz et beurre', attempts: 0, error: null, answer: null });
+  assert.deepEqual(view, { kind: 'text', state: 'waiting', text: 'riz et beurre', attempts: 0, error: null, checking: false, checked: false, answer: null });
   assert.equal((await analysisOf(db, photo))!.kind, 'photo');
-  assert.deepEqual(await keptPhotos(db), ['a.jpg']);
+  await writeState(db, 'body.photos', [{ day: DAY, file: 'corps.jpg' }]);
+  assert.deepEqual(await keptPhotos(db), ['a.jpg'], 'D12 les photos de progression n’existent plus');
   assert.equal(await analysisOf(db, await createEntry(db, NOON)), null);
 });
 

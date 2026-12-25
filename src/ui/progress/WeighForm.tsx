@@ -3,6 +3,7 @@ import { BODY_LIMITS } from '../../core/estimate.ts';
 import { roundTo } from '../../core/numbers.ts';
 import { cx } from '../kit/cx.ts';
 import { Button, DayField, IconButton, List, NumberInput, Panel } from '../kit/index.ts';
+import { ignoreDoubleTap } from '../kit/press.ts';
 import { useNav } from '../nav.ts';
 import { saveKg } from './weight.ts';
 import styles from './Progress.module.css';
@@ -47,11 +48,15 @@ export function WeighForm({ label, day: start, kg: last, dated, correcting, onDo
     <IconButton label={name} icon={icon} tone="fill" disabled={kg === null || !inBounds(kg + by)} onPress={() => nudge(by)} />
   );
 
+  const close = () => {
+    ignoreDoubleTap(); // sous le bouton, il y a une autre pesée
+    onDone();
+  };
   const save = async () => {
     setSaving(true);
     try {
       await saveKg(day, roundTo(kg!, 1), correcting ? start : undefined);
-      onDone();
+      close();
     } catch {
       setSaving(false); // write() a déjà montré l'erreur ; la saisie reste
     }
@@ -86,7 +91,7 @@ export function WeighForm({ label, day: start, kg: last, dated, correcting, onDo
         </p>
       )}
       <div className={styles.actions}>
-        <Button tone="quiet" onPress={onDone}>
+        <Button tone="quiet" onPress={close}>
           Fermer
         </Button>
         <Button tone="primary" disabled={!valid || day > today || saving} onPress={() => void save()}>

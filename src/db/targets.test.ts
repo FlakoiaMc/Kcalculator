@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
-import { budgetOn, saveTargets, setRollover, setSportMode, targetOn } from './targets.ts';
+import { budgetOn, saveTargets, setRollover, targetOn } from './targets.ts';
 
 const fresh = async () => {
   const db = openNode();
@@ -42,16 +42,16 @@ test('C4 deux enregistrements le même jour, puis un autre jour : un seul setup,
   assert.deepEqual(await db.all('SELECT name, kcal FROM setup'), [{ name: 'Mes cibles', kcal: 1800 }]);
 });
 
-test('C4 sport compté chaque jour, écart et plafond du report passent d’un enregistrement au suivant', async () => {
+test('C4 écart et plafond du report passent d’un enregistrement au suivant', async () => {
   const db = await fresh();
   await saveTargets(db, KEEP, D22);
-  await db.run("UPDATE setup SET sport_mode = 'daily', delta = -0.2");
-  await db.run("UPDATE target_period SET sport_mode = 'daily', delta = -0.2, rollover_cap = 200");
-  const kept = { sport_mode: 'daily', delta: -0.2, rollover_cap: 200 };
+  await db.run('UPDATE setup SET delta = -0.2');
+  await db.run('UPDATE target_period SET delta = -0.2, rollover_cap = 200');
+  const kept = { delta: -0.2, rollover_cap: 200 };
   for (const [target, day] of [[CUT, D22], [LOW, D24]] as const) {
     await saveTargets(db, target, day);
-    const { sport_mode, delta, rollover_cap, kcal } = (await targetOn(db, day))!;
-    assert.deepEqual({ sport_mode, delta, rollover_cap, kcal }, { ...kept, kcal: target.kcal });
+    const { delta, rollover_cap, kcal } = (await targetOn(db, day))!;
+    assert.deepEqual({ delta, rollover_cap, kcal }, { ...kept, kcal: target.kcal });
   }
   await db.run('UPDATE target_period SET rollover_cap = 350 WHERE from_day = ?', [D24]);
   await saveTargets(db, CUT, D25);
@@ -82,8 +82,8 @@ test('C5 le budget du jour part de sa cible : protéines et lipides tels quels, 
   const db = await fresh();
   await saveTargets(db, KEEP, D22);
   await saveTargets(db, CUT, D24);
-  assert.deepEqual(await budgetOn(db, D23), { base: 2451, sport: 0, report: 0, ...KEEP });
-  assert.deepEqual(await budgetOn(db, D25), { base: 1961, sport: 0, report: 0, ...CUT });
+  assert.deepEqual(await budgetOn(db, D23), { base: 2451, report: 0, ...KEEP });
+  assert.deepEqual(await budgetOn(db, D25), { base: 1961, report: 0, ...CUT });
 });
 
 test('C21 régler le report écrit la ligne du jour, garde la cible et ne touche pas le passé', async () => {
@@ -104,20 +104,4 @@ test('C21 plafond de 50 à 500, entier, et pas de report sans cible', async () =
   for (const cap of [49, 501, 60.5, -50]) await assert.rejects(setRollover(db, cap, D24), String(cap));
   for (const cap of [50, 500]) await setRollover(db, cap, D24);
   assert.equal((await targetOn(db, D24))!.rollover_cap, 500);
-});
-
-test('C20 le sport se règle par setup : dès aujourd’hui pour l’actif, sans toucher aux jours pour un autre', async () => {
-  const db = await fresh();
-  await saveTargets(db, CUT, D23);
-  await setRollover(db, 200, D23);
-  await db.run("INSERT INTO setup (name, kcal, protein, carbs, fat) VALUES ('Autre', 1800, 150, 143, 70)");
-  await setSportMode(db, 2, 'daily', D24);
-  assert.equal((await db.all('SELECT * FROM target_period')).length, 1);
-  await setSportMode(db, 1, 'daily', D24);
-  assert.deepEqual(await db.all('SELECT from_day, sport_mode, rollover_cap, kcal FROM target_period ORDER BY from_day'), [
-    { from_day: D23, sport_mode: 'included', rollover_cap: 200, kcal: 1961 },
-    { from_day: D24, sport_mode: 'daily', rollover_cap: 200, kcal: 1961 },
-  ]);
-  assert.deepEqual(await db.all('SELECT sport_mode FROM setup'), [{ sport_mode: 'daily' }, { sport_mode: 'daily' }]);
-  await assert.rejects(setSportMode(db, 9, 'daily', D24));
 });

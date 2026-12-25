@@ -3,8 +3,9 @@
 Suivi des calories et des macros, en français, pour iPhone. L'appli s'installe depuis Safari, marche sans réseau et sans compte. Les repas restent sur l'iPhone.
 
 - **Noter** : chercher parmi 3 500 aliments et 50 000 produits sans réseau, scanner un code-barres, reprendre une recette, copier un repas ou la veille.
-- **Analyser** une photo, une phrase ou une étiquette avec Claude, si tu donnes ta propre clé. L'IA rend des aliments et des grammes ; l'iPhone calcule.
-- **Suivre** : calories et macros restantes, fibres, sucres, sel, eau, sport, score du jour, poids, moyennes, série de jours, jalons, photos de progression.
+- **Décrire** un repas en une phrase, tapée ou dictée. L'iPhone la lit seul ; avec ta clé, Claude peut l'améliorer.
+- **Analyser** une photo ou une étiquette avec Claude, si tu donnes ta propre clé. Une seconde lecture vérifie chaque photo. L'IA rend des aliments et des grammes ; l'iPhone calcule. Réglages montre ce que tu dépenses, jour par jour.
+- **Suivre** : calories et macros restantes, fibres, sucres, sel, score du jour, moyennes, et ton poids, noté à la main.
 - **Régler** ses cibles : estimation d'après le corps et l'activité, ou plusieurs setups à la main.
 
 Une valeur inconnue s'affiche « ? », jamais zéro.
@@ -21,7 +22,7 @@ Rien, sauf un code-barres ou un nom cherché, envoyé à Open Food Facts, et une
 
 ## Sauvegarder et retrouver ses repas
 
-**Supprimer l'icône efface les repas.** Seul un fichier exporté permet de les retrouver. Les photos n'y sont pas.
+**Supprimer l'icône efface les repas.** Seul un fichier exporté permet de les retrouver. Il ne contient pas les photos de repas.
 
 - **Sauvegarder** : Réglages, « Exporter », puis range le fichier `kcalculator-AAAA-MM-JJ.db` hors de l'appli, dans Fichiers par exemple.
 - **Retrouver** : Réglages, « Importer », puis choisis le fichier. Il remplace tout ce que contient l'appli, après confirmation.

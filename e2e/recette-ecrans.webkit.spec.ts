@@ -12,7 +12,7 @@ import { checkScreen } from './ecran.ts';
 const now = `${TODAY}T12:40`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
-/** Le + flottant : la carte du sport a aussi son bouton « Ajouter ». */
+/** Le + flottant. */
 const plus = (page: Page) => page.locator('button[aria-label="Ajouter"]');
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 
@@ -51,8 +51,6 @@ const COMMON: Way[] = [
   ['resultats', async (page) => (await add(page), await search(page).fill('riz'), page.waitForTimeout(500))],
   ['creer', async (page) => (await add(page), await search(page).fill('quinoua'), button(page, /^Créer .quinoua/).click())],
   ['calendrier', async (page) => page.locator('h1 button').click()],
-  ['seance-choix', async (page) => (await add(page), button(page, 'Sport').click())],
-  ['seance', async (page) => (await add(page), await button(page, 'Sport').click(), button(page, /^Course/).first().click())],
   ['code', async (page) => (await add(page), button(page, 'Code-barres').click())],
   ['cibles', settings(/^Cibles/)],
   ['setups', settings(/^Mon objectif/)],
@@ -60,7 +58,6 @@ const COMMON: Way[] = [
   ['sources', settings('Sources')],
   ['pesees', progress(/^Visé|^Choisir un poids visé/)],
   ['peser', progress('Peser')],
-  ['jalons', progress(/^Jalons/)],
 ];
 const poulet = (page: Page) => button(page, /^Poulet, riz/).first().click();
 const FULL: Way[] = [
@@ -72,7 +69,6 @@ const FULL: Way[] = [
   ['recette', async (page) => (await add(page), await search(page).fill('chili du'), await button(page, 'Plus : Chili du dimanche').click(), page.getByRole('dialog').getByRole('button', { name: /^(Ouvrir|Modifier)/ }).click())],
   ['fiche', async (page) => (await add(page), await search(page).fill('granola'), await button(page, 'Plus : Granola maison').click(), page.getByRole('dialog').getByRole('button', { name: /^Modifier|^Corriger/ }).click())],
   ['score', async (page) => (await button(page, /^Page suivante/).click(), await page.waitForTimeout(600), button(page, /^Score/).click())],
-  ['seance-modifier', async (page) => page.getByRole('main').getByRole('button', { name: /^Course à pied/ }).click()],
   ['peser-corriger', async (page) => (await progress(/^Visé|^Choisir un poids visé/)(page), page.getByRole('region', { name: 'Pesées' }).getByRole('button', { name: /décembre/ }).first().click())],
 ];
 
@@ -110,12 +106,11 @@ const focused = (page: Page) => page.evaluate(() => {
   return el === document.body ? 'body' : (el.getAttribute('aria-label') ?? el.textContent!.trim()).slice(0, 60);
 });
 
-test('partie 16 VoiceOver : sur l’accueil, deux boutons différents n’ont pas le même nom, et l’eau se nomme', async ({ page }) => {
+test('partie 16 VoiceOver : sur l’accueil, deux boutons différents n’ont pas le même nom', async ({ page }) => {
   await openApp(page, { now, seed: full });
   await plus(page).waitFor();
   const names = await page.getByRole('main').getByRole('button').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label') ?? el.textContent!.trim()));
   expect.soft(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
-  expect.soft(names.filter((name) => /^\+.\d+.cl$/.test(name))).toEqual([]);
 });
 
 test('partie 16 au clavier : le focus entre dans chaque feuille et revient au bouton qui l’a ouverte', async ({ page }) => {

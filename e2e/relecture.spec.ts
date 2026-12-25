@@ -80,9 +80,9 @@ const withKey = (page: Page) => page.addInitScript(() => localStorage.setItem('k
 
 // ------------------------------------------------------------- En attente
 
-test('I12 en attente : « Analyse en cours », la note, « Saisir à la main », jamais « 0 kcal »', async ({ page }) => {
+test('I12 en attente : « Claude regarde la photo… », la note, « Saisir à la main », jamais « 0 kcal »', async ({ page }) => {
   await openEntry(page, [], { kind: 'photo', state: 'running', text: 'sans la sauce' }, { name: 'Repas photographié' });
-  await expect(state(page, 'Analyse en cours')).toBeVisible();
+  await expect(state(page, 'Claude regarde la photo…')).toBeVisible();
   await expect(page.getByText('sans la sauce')).toBeVisible();
   await expect(screen(page).getByText(/kcal/)).toHaveCount(0);
   await expect(button(page, 'Reprendre')).toHaveCount(0);
@@ -91,7 +91,7 @@ test('I12 en attente : « Analyse en cours », la note, « Saisir à la main »,
   await button(page, 'Ajouter Pomme, chair et peau, crue').click();
   await button(page, 'Terminé').click();
   await expect(row(page, 'Pomme')).toBeVisible();
-  await expect(state(page, 'Analyse en cours')).toHaveCount(0);
+  await expect(state(page, 'Claude regarde la photo…')).toHaveCount(0);
 });
 
 test('I12 sans réseau : « En attente du réseau »', async ({ page, context }) => {

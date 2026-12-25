@@ -4,13 +4,13 @@ import { dayLong } from '../../core/day.ts';
 import { BODY_LIMITS } from '../../core/estimate.ts';
 import { goalWeight } from '../../db/body.ts';
 import { weighings } from '../../db/progress.ts';
-import { Button, List, NumberField, Row, Screen, Section } from '../kit/index.ts';
+import { Button, List, Medallion, NumberField, Row, Screen, Section } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { useNav } from '../nav.ts';
+import { LastWeighing } from '../progress/LastWeighing.tsx';
 import { WeighForm } from '../progress/WeighForm.tsx';
 import { removeKg, setGoal } from '../progress/weight.ts';
 import { byMonth, capital, fmtKg, stepText } from '../progress/words.ts';
-import styles from '../progress/Progress.module.css';
 
 /** Toutes les pesées, la plus récente d'abord : à ajouter à une date, corriger ou retirer (S1). */
 export function WeightsScreen() {
@@ -24,6 +24,7 @@ export function WeightsScreen() {
     <Screen title="Pesées">
       {read && (
         <>
+          <LastWeighing list={read.list} today={today} />
           {open === 'new' ? (
             <WeighForm label="Ajouter une pesée" day={today} kg={read.list.at(-1)?.kg ?? null} dated onDone={close} />
           ) : (
@@ -32,9 +33,17 @@ export function WeightsScreen() {
             </Button>
           )}
           <List>
-            <NumberField label="Poids visé" unit="kg" {...BODY_LIMITS.kg} decimals={1} optional value={read.goal} onChange={setGoal} />
+            <NumberField
+              label="Poids visé"
+              leading={<Medallion icon="scale" />}
+              unit="kg"
+              {...BODY_LIMITS.kg}
+              decimals={1}
+              optional
+              value={read.goal}
+              onChange={setGoal}
+            />
           </List>
-          {!read.list.length && <p className={styles.note}>Pas encore de pesée. Une par jour suffit.</p>}
           {byMonth(read.list).map(({ month, rows }) => (
             <Section key={month} title={month}>
               <List label={month}>

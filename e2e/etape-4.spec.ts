@@ -128,14 +128,20 @@ test('étape 4 « C’était de la semoule » ne change que cette ligne, après 
   await expect(page.getByRole('button', { name: /^Oeuf/ }).first()).toBeVisible();
 });
 
-test('étape 4 sans clé, rien ne part et rien n’attend : l’appli mène à Réglages', async ({ page }) => {
+test('étape 4 I17 sans clé, une phrase se lit sur l’iPhone, et une photo mène à Réglages : rien ne part', async ({ page }) => {
   const calls = await fakeClaude(page, () => MEAL, { key: null });
   await start(page);
-  await detail(page, 'riz et deux oeufs');
+  await button(page, 'Ajouter').click();
+  await button(page, 'Photo').click();
   await expect(page.getByText('Ajoute ta clé pour analyser une photo ou une phrase.')).toBeVisible();
   await button(page, 'Ouvrir Réglages').click();
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
   await button(page, 'Accueil').click();
   await expect(page.getByText('Rien noté.')).toBeVisible();
+  await button(page, 'Ajouter').click();
+  await search(page).fill('riz et deux oeufs');
+  await button(page, 'Lire la phrase').click();
+  await expect(button(page, "C'est bon")).toBeVisible();
+  await expect(page.getByRole('listitem').getByRole('button', { name: /^Riz blanc/ })).toBeVisible();
   expect(calls).toHaveLength(0);
 });

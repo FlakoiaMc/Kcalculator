@@ -203,16 +203,24 @@ test('R4 R6 A12 champ vide : récents, favoris, recettes et mes aliments, sans r
   await expect(button(page, /^1 aliment · 760.kcal$/)).toBeVisible();
 });
 
-test('I4 « Décrire » donne un exemple dans le champ ; une phrase met « Détailler avec l’IA » en tête', async ({ page }) => {
+test('I4 une phrase met « Détailler avec l’IA » en tête des résultats', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kcal.key', 'sk-ant-essai'));
   await openApp(page, { now, seed: async () => {} });
   await open(page);
-  await button(page, 'Décrire').click();
-  await expect(field(page)).toBeFocused();
-  await expect(field(page)).toHaveAttribute('placeholder', '2 œufs et une tranche de pain');
-  await checkScreen(page, 'ajouter-decrire');
   await field(page).fill('riz');
   await expect(sheet(page).getByRole('listitem').first()).toHaveText(/^Riz/);
   await field(page).fill('riz et tomate');
   await expect(sheet(page).getByRole('listitem').first()).toHaveText("Détailler avec l'IA");
+});
+
+test('A16 cinq façons d’ajouter, sans sport ni eau ; la photo tient deux colonnes', async ({ page }) => {
+  await openApp(page, { now, seed: async () => {} });
+  await open(page);
+  const names = ['Photo', 'Code-barres', 'Étiquette', 'Photothèque', 'Décrire'];
+  const boxes = await Promise.all(names.map(async (name) => (await button(page, name).boundingBox())!));
+  expect(boxes[0]!.width).toBeGreaterThan(boxes[1]!.width * 1.8);
+  expect(new Set(boxes.map(({ y }) => Math.round(y))).size).toBe(2);
+  await expect(button(page, 'Sport')).toHaveCount(0);
+  await expect(sheet(page).getByRole('group', { name: 'Eau' })).toHaveCount(0);
+  await checkScreen(page, 'ajouter-tuiles');
 });

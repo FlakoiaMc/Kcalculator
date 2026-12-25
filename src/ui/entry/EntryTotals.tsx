@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { kcalLimits, portionsFor } from '../../core/entryKcal.ts';
 import { fmtKcal } from '../../core/format.ts';
+import type { AnalysisView } from '../../db/analysis.ts';
 import { entryView, setEntry, type EntryView } from '../../db/journal.ts';
 import { sumText } from '../home/amounts.ts';
 import { NumberInput, useEcho, type Macro } from '../kit/index.ts';
@@ -10,18 +11,22 @@ import { BigKcal, KcalCard, MacroCards, MinorCard } from './Amounts.tsx';
 import styles from './Entry.module.css';
 
 interface EntryTotalsProps {
-  view: EntryView;
+  view: EntryView & { analysis: AnalysisView | null };
   /** La macro dont les lignes montrent leur part (J21). */
   macro: Macro | undefined;
   onMacro: (macro: Macro | undefined) => void;
 }
 
 /** Ce qu'apporte l'entrée, portions comprises. */
-export function EntryTotals({ view: { entry, lines, total }, macro, onMacro }: EntryTotalsProps) {
+export function EntryTotals({ view: { entry, lines, total, analysis }, macro, onMacro }: EntryTotalsProps) {
   const limits = kcalLimits(lines);
+  const notes = [
+    total.kcal_unknown > 0 && 'Il manque des valeurs.',
+    entry.needs_review === 1 && analysis?.checked && 'Vérifié par Claude',
+  ].filter((note) => note !== false && note !== undefined);
   return (
     <div className={styles.total} role="group" aria-label="Total de l'entrée">
-      <KcalCard note={total.kcal_unknown > 0 && 'Il manque des valeurs.'}>
+      <KcalCard note={notes.join(' ')}>
         {entry.needs_review === 1 && (
           <span role="img" aria-label="environ">
             ≈

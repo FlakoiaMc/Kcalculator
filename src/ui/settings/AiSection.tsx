@@ -2,20 +2,23 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { AiError, aiMessage, checkKey, MODELS, modelsFrom, type AiModels, type Model } from '../../ai/client.ts';
 import { readKey, removeKey, saveKey, useHasKey } from '../../ai/key.ts';
+import { AI_USE, aiUseFrom, type AiUse } from '../../ai/options.ts';
 import { readState, writeState } from '../../db/state.ts';
 import { showError } from '../errors.ts';
-import { Button, Card, Icon, List, Medallion, Section, SelectField, type IconName } from '../kit/index.ts';
+import { Button, Card, Icon, List, Medallion, Section, SelectField, Switch, type IconName } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import styles from './AiSection.module.css';
 import shared from './settings.module.css';
 
 const OPTIONS = Object.entries(MODELS).map(([value, label]) => ({ value: value as Model, label }));
 
-/** La clé et les modèles (I1, I2), une section de Réglages. */
-export function AiSection() {
+/** Claude : la clé (I1), ce qu'on lui confie (I17, I18), les modèles (I2). Une section de Réglages ; `children` se place sous la clé. */
+export function AiSection({ children }: { children?: ReactNode }) {
   return (
-    <Section title="Photo et texte">
+    <Section title="Claude">
       <KeyCard />
+      {children && <div className={styles.after}>{children}</div>}
+      <Uses />
       <Models />
       <Leaving />
     </Section>
@@ -164,6 +167,42 @@ function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
     <div className={styles.head}>
       <Medallion icon={icon} />
       <p className={shared.quiet}>{children}</p>
+    </div>
+  );
+}
+
+const USES: { usage: keyof AiUse; icon: IconName; label: string; why: string }[] = [
+  {
+    ...{ usage: 'text', icon: 'edit', label: 'Améliorer la dictée avec Claude' },
+    why: "Éteint, l'iPhone lit ta phrase seul, sans réseau, et rien ne part.",
+  },
+  {
+    ...{ usage: 'check', icon: 'camera', label: 'Vérifier chaque photo' },
+    why: "Deux lectures au lieu d'une\u00a0: plus juste, deux fois plus cher.",
+  },
+];
+
+/** Les deux options. Une photo et une étiquette, elles, passent toujours par Claude. */
+function Uses() {
+  const use = useLive(async (db) => aiUseFrom(await readState(db, AI_USE)), []);
+  if (!use) return null;
+  const set = (usage: keyof AiUse) => (on: boolean) =>
+    write(async (tx) => writeState(tx, AI_USE, { ...aiUseFrom(await readState(tx, AI_USE)), [usage]: on }));
+  return (
+    <div className={`${styles.after} ${styles.uses}`}>
+      <List label="Ce que fait Claude">
+        {USES.map(({ usage, icon, label, why }) => (
+          <li key={usage}>
+            <div className={shared.toggle}>
+              <span className={styles.icon}>
+                <Medallion icon={icon} />
+              </span>
+              <Switch label={label} checked={use[usage]} onChange={set(usage)} />
+            </div>
+            <p className={shared.why}>{why}</p>
+          </li>
+        ))}
+      </List>
     </div>
   );
 }

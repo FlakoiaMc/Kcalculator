@@ -114,6 +114,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Avec une image ou une icône, le nom est un titre : même graisse qu'une carte de repas. */
+.leading + .body .title {
+  font-weight: 600;
+}
+
 .tags {
   white-space: nowrap;
 }

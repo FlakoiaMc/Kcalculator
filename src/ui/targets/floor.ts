@@ -17,5 +17,5 @@ export async function bmrOn(db: Db, day: string): Promise<number | null> {
   if (kg === null || missing(body, kg, day).length) return null;
   const week = await readWeek(db);
   // Le métabolisme ne dépend ni de l'objectif, ni des grammes par kilo.
-  return estimate({ body, kg, today: day, week, goal: 'maintenance', proteinPerKg: 1.8, fatPerKg: 1.1, sportMode: 'included' }).bmr;
+  return estimate({ body, kg, today: day, week, goal: 'maintenance', proteinPerKg: 1.8, fatPerKg: 1.1 }).bmr;
 }

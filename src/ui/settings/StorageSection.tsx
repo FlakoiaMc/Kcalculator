@@ -28,7 +28,7 @@ export function StorageSection() {
                   : "Stockage durable non accordé\u00a0: l'iPhone peut effacer tes repas s'il manque de place."}
               </p>
             )}
-            <p>Supprimer l'icône de KCalculator efface tes repas. Exporte-les avant. Les photos ne sont pas dans la sauvegarde.</p>
+            <p>Supprimer l'icône de KCalculator efface tes repas. Exporte-les avant. La sauvegarde ne contient pas les photos de repas.</p>
           </div>
         )}
       </Row>

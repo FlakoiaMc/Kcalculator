@@ -57,7 +57,7 @@ interface RowProps {
   detail?: ReactNode;
   /** En face du détail : la quantité qu'ajoute le +. */
   note?: ReactNode;
-  /** À gauche : une image, un StatusDot. */
+  /** À gauche : une image, un dessin. */
   leading?: ReactNode;
   /** À gauche, dans un rond gris : ce que fait la rangée se voit avant de se lire. */
   icon?: IconName;

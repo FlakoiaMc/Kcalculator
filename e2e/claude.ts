@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { AiAnalysis, AiLine } from '../src/core/ai.ts';
 
 export interface ClaudeCall {
-  usage: 'analyse' | 'choix' | 'etiquette' | 'autre';
+  usage: 'analyse' | 'relecture' | 'choix' | 'etiquette' | 'autre';
   model: string;
   /** Les blocs de texte du message, l'un après l'autre. */
   text: string;
@@ -26,13 +26,16 @@ type Reply = object | { fail: ClaudeFailure } | { raw: object };
 /**
  * Répond à chaque appel par `reply` et rend la liste des appels reçus. À poser avant openApp. Avec une clé d'essai par défaut.
  *   const calls = await fakeClaude(page, () => meal({ nom: 'riz blanc', grammes: 150 }));
+ * La relecture d'une photo (I18) confirme d'elle-même la première lecture. Avec `check`, `reply` la reçoit aussi.
  */
 export async function fakeClaude(
   page: Page,
   reply: (call: ClaudeCall, index: number) => Reply | Promise<Reply>,
-  { key = 'sk-ant-essai' }: { key?: string | null } = {},
+  { key = 'sk-ant-essai', check = false }: { key?: string | null; check?: boolean } = {},
 ): Promise<ClaudeCall[]> {
   const calls: ClaudeCall[] = [];
+  /** La dernière analyse rendue : la file n'en traite qu'une à la fois. */
+  let last: AiAnalysis | undefined;
   if (key) await page.addInitScript((key) => localStorage.setItem('kcal.key', key), key);
   await page.route('https://api.anthropic.com/v1/messages', async (route) => {
     const body = route.request().postDataJSON() as { model: string; system?: string; messages: { content: unknown }[] };
@@ -44,14 +47,18 @@ export async function fakeClaude(
     }[];
     const system = body.system ?? '';
     const call: ClaudeCall = {
-      usage: /noter un repas/.test(system) ? 'analyse' : /associes des aliments/.test(system) ? 'choix' : /tableau nutritionnel/.test(system) ? 'etiquette' : 'autre',
+      usage: /noter un repas/.test(system) ? 'analyse' : /vérifies l'analyse/.test(system) ? 'relecture' : /associes des aliments/.test(system) ? 'choix' : /tableau nutritionnel/.test(system) ? 'etiquette' : 'autre',
       model: body.model,
       text: blocks.map(({ text }) => text ?? '').join(''),
       photo: blocks.find(({ type }) => type === 'image')?.source?.data.length ?? 0,
       body,
     };
     calls.push(call);
-    const answer = await reply(call, calls.length - 1);
+    // Son rang ne compte pas les relectures confirmées d'office : `reply` n'a pas à les connaître.
+    const confirmed = call.usage === 'relecture' && !check && last;
+    const rank = calls.filter(({ usage }) => check || usage !== 'relecture').length - 1;
+    const answer = confirmed ? { ...confirmed, lignes: confirmed.lignes.map((line, i) => ({ ...line, ligne: i + 1 })) } : await reply(call, rank);
+    if (call.usage === 'analyse' && 'lignes' in answer) last = answer as AiAnalysis;
     const headers = { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' };
     if ('fail' in answer) {
       const { status, message = 'refusé', type = 'api_error', headers: more } = answer.fail as ClaudeFailure;
@@ -65,6 +72,19 @@ export async function fakeClaude(
     return route.fulfill({ status: 200, headers, json: 'raw' in answer ? { ...message, ...(answer.raw as object) } : message });
   });
   return calls;
+}
+
+/**
+ * Un réseau sans débit : les appels à Claude tombent jusqu'à ce qu'on appelle la fonction rendue. À poser après fakeClaude.
+ * L'iPhone se croit en ligne, donc une phrase part bien chez Claude ; sans réseau du tout, elle se lit sur place (I17).
+ */
+export async function lostNetwork(page: Page): Promise<() => Promise<void>> {
+  let lost = true;
+  await page.route('https://api.anthropic.com/v1/messages', (route) => (lost ? route.abort('internetdisconnected') : route.fallback()));
+  return async () => {
+    lost = false;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  };
 }
 
 /** Une analyse réussie : `meal({ nom: 'riz blanc', grammes: 150 }, { nom: 'œuf', quantite: 2, unite: 'piece', grammes: 110 })`. */

@@ -73,18 +73,17 @@ test('I4 une phrase en deux gestes : dès trois lettres, une entrée à son nom'
   expect(calls[0]!.text).toContain('plat de mamie');
 });
 
-test('I4 I5 sans clé, la phrase et Réglages ; rien n’est mis en attente', async ({ page }) => {
+test('I5 sans clé, une photo le dit et mène à Réglages ; rien n’est mis en attente', async ({ page }) => {
   await fakeClaude(page, () => meal(), { key: null });
   await openApp(page, { now, seed });
   await button(page, 'Ajouter').click();
-  for (const name of ['Photo', 'Photothèque', 'Étiquette']) {
+  for (const name of ['Photo', 'Photothèque']) {
     await button(page, name).click();
     await expect(page.getByText(NO_KEY)).toBeVisible();
     await page.goBack();
     await expect(page.getByText(NO_KEY)).toBeHidden();
   }
-  await field(page).fill('blanquette');
-  await button(page, "Détailler avec l'IA").click();
+  await button(page, 'Photo').click();
   await checkScreen(page, 'saisie-sans-cle');
   await button(page, 'Ouvrir Réglages').click();
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();

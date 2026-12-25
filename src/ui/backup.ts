@@ -162,7 +162,7 @@ export async function importIntoEmpty(database: WebDatabase, file: File): Promis
         await openSchema(model);
         const incoming = await inspect(candidate, model);
         await dateExport(candidate);
-        await openSchema(database.db, { fill: (tx) => replaceAll(tx, candidate, { lost: true }) });
+        await openSchema(database.db, { fill: (tx) => replaceAll(tx, candidate) });
         return incoming;
       } finally {
         await model.close();

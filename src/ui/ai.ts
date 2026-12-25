@@ -1,4 +1,8 @@
-import { hasKey } from '../ai/key.ts';
+import { hasKey, useHasKey } from '../ai/key.ts';
+import { AI_USE, aiUseFrom, type AiUse } from '../ai/options.ts';
+import { readState } from '../db/state.ts';
+import { useOnline } from './entry/online.ts';
+import { useLive } from './live.ts';
 import { goTab, openSheet } from './nav.ts';
 
 /** Sans clé, le dit et mène à Réglages : rien n'est mis en attente. Rend vrai si l'appel peut partir. */
@@ -11,4 +15,12 @@ export function needsKey(): boolean {
     run: () => goTab('settings'),
   });
   return false;
+}
+
+/** Qui lit une phrase (I17) : Claude si `on`, sinon l'appli (A16). `missing` : ce qui empêche Claude, vide si rien. */
+export function useAiText(): { on: boolean; missing: string } {
+  const stored = useLive((db) => readState<Partial<AiUse>>(db, AI_USE), []);
+  const [key, online] = [useHasKey(), useOnline()];
+  const missing = !key ? "Sans clé Claude, l'appli lit la phrase elle-même." : online ? '' : "Sans réseau, l'appli lit la phrase elle-même.";
+  return { on: !missing && aiUseFrom(stored).text, missing };
 }

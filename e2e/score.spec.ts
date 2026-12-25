@@ -41,7 +41,7 @@ test('Score : des fibres inconnues ne valent jamais zéro, la carte dit que leur
   await toNutrients(page);
   // 40 + 25 + 10 + 5, sur les 85 points connus
   await expect(card(page)).toHaveAccessibleName(/^Score du jour à cet instant 94 \/ 100 Sans les fibres : des valeurs manquent\.$/);
-  await expect(page.getByRole('button', { name: 'Page suivante : Sport et eau' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Page suivante : Calories et macros' })).toBeVisible();
   await checkScreen(page, 'score-inconnu');
   await card(page).click();
   await expect(page.getByRole('dialog', { name: 'Score du jour' }).getByRole('listitem').nth(2)).toContainText('cette part ne compte pas');
@@ -60,6 +60,6 @@ test('Score : un mois plein, la carte', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: month });
   await toNutrients(page);
   await expect(card(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Page suivante : Sport et eau' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Page suivante : Calories et macros' })).toBeVisible();
   await checkScreen(page, 'score-carte');
 });

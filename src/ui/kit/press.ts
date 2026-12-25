@@ -36,14 +36,17 @@ export function ignoreDoubleTap(): void {
 /** Appelée une fois, par startNav : le toucher doit être connu avant l'action qu'il déclenche. */
 export function watchTaps(target: Pick<Window, 'addEventListener'>, signal: AbortSignal): void {
   deafUntil = 0;
+  const isSecond = ({ clientX: x, clientY: y }: MouseEvent) => performance.now() < deafUntil && Math.hypot(x - last.x, y - last.y) < NEAR;
   const onClick = (event: MouseEvent) => {
     // Le doigt seul : ni le clavier, ni la souris. Un vieux Safari ne dit pas quel pointeur a cliqué.
     if (!event.detail || (event as PointerEvent).pointerType === 'mouse') return;
     const { clientX: x, clientY: y } = event;
-    if (performance.now() < deafUntil && Math.hypot(x - last.x, y - last.y) < NEAR) {
+    if (isSecond(event)) {
       event.preventDefault();
       event.stopPropagation();
     } else last = { x, y };
   };
   target.addEventListener('click', onClick, { capture: true, signal });
+  // Avalé aussi avant le clic : sinon le champ qui vient de s'ouvrir perd le clavier.
+  target.addEventListener('mousedown', (event) => isSecond(event) && event.preventDefault(), { capture: true, signal });
 }

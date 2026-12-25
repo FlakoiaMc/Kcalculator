@@ -1,5 +1,4 @@
 import type { Budget } from '../core/budget.ts';
-import type { SportMode } from '../core/estimate.ts';
 import type { Target } from '../core/types.ts';
 import { budgetsOf } from './budget.ts';
 import type { Db } from './db.ts';
@@ -9,7 +8,6 @@ export interface TargetPeriod extends Target {
   from_day: string;
   setup_id: number | null;
   setup_name: string;
-  sport_mode: 'included' | 'daily';
   delta: number;
   rollover_cap: number;
 }
@@ -93,17 +91,5 @@ export async function setRollover(db: Db, cap: number, today: string): Promise<v
        ON CONFLICT (from_day) DO UPDATE SET rollover_cap = excluded.rollover_cap`,
       [today, cap, target.from_day],
     );
-  });
-}
-
-/** « Ma cible contient déjà mon sport », par setup ; dès aujourd'hui pour l'actif (C20). */
-export async function setSportMode(db: Db, setupId: number, mode: SportMode, today: string): Promise<void> {
-  await db.tx(async (tx) => {
-    const { changes } = await tx.run(
-      "UPDATE setup SET sport_mode = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
-      [mode, setupId],
-    );
-    if (!changes) throw new Error(`Setup introuvable : ${setupId}`);
-    if ((await activeSetupId(tx)) === setupId) await startSetup(tx, setupId, today);
   });
 }

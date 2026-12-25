@@ -20,7 +20,7 @@ import {
 import { useLive } from '../live.ts';
 import { back } from '../nav.ts';
 import { Glyph } from '../targets/Overview.tsx';
-import { kcalOf } from '../targets/shares.ts';
+import { kcalOf } from '../../core/shares.ts';
 import { toast } from '../toast.ts';
 import styles from './FoodScreen.module.css';
 

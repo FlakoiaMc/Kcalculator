@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import type { Budget } from '../../core/budget.ts';
 import { addDays, dayLong, dayTitle } from '../../core/day.ts';
-import { fmt, fmtKcal } from '../../core/format.ts';
+import { fmt, fmtKcal, signed } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
 import { averages, type Averages, type DayFact, type Span } from '../../core/progress.ts';
 import { cx } from '../kit/cx.ts';
 import { Button, Icon, MACROS, Panel, Segments } from '../kit/index.ts';
+import { openSheet, setDay } from '../nav.ts';
 import { Chart, yOf } from './Chart.tsx';
 import { kcalScale } from './scale.ts';
-import { noteMeal } from './StreakCard.tsx';
 import { dayBars, split, weekBars, type Bar } from '../../core/trends.ts';
-import { capital, daysText, eatenText, macroIn, shortDay, signed, skippedText } from './words.ts';
+import { capital, daysText, eatenText, macroIn, shortDay, skippedText } from './words.ts';
 import styles from './Progress.module.css';
 
 const SPANS: { value: Span; label: string }[] = [
@@ -20,6 +20,12 @@ const SPANS: { value: Span; label: string }[] = [
 ];
 /** De bas en haut. */
 const STACK = ['fat', 'carbs', 'protein', 'rest'] as const;
+
+/** Noter dans la journée d'aujourd'hui, quel que soit le jour resté sur l'accueil. */
+function noteMeal(today: string) {
+  setDay(today);
+  openSheet({ name: 'add' });
+}
 
 interface EatenChartProps {
   span: Span;

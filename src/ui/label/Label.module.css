@@ -62,15 +62,3 @@
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
-
-.icon {
-  display: flex;
-}
-
-.kcal { color: var(--text); }
-.protein { color: var(--protein); }
-.carbs { color: var(--carbs); }
-.fat { color: var(--fat); }
-.fiber { color: var(--fiber); }
-.sugars { color: var(--sugars); }
-.salt { color: var(--salt); }

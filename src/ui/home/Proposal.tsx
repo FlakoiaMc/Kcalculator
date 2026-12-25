@@ -1,9 +1,10 @@
+import type { Weighing } from '../../core/trends.ts';
 import { writeState } from '../../db/state.ts';
 import { Button, Card } from '../kit/index.ts';
 import { write } from '../live.ts';
 import { push } from '../nav.ts';
 import styles from './Extras.module.css';
-import { LATER, type Weighing } from './recalc.ts';
+import { LATER } from './recalc.ts';
 
 /** « Ton poids a changé » (C22) : rien ne change sans l'estimation, et « Plus tard » vaut jusqu'à la pesée suivante. */
 export function Proposal({ weighing }: { weighing: Weighing }) {

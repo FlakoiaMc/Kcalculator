@@ -5,6 +5,7 @@ import { AiSection } from '../settings/AiSection.tsx';
 import { BackupSection } from '../settings/BackupSection.tsx';
 import { PackRow } from '../settings/PackSection.tsx';
 import { RolloverSection } from '../settings/RolloverSection.tsx';
+import { SpendingCard } from '../settings/SpendingCard.tsx';
 import { StorageSection } from '../settings/StorageSection.tsx';
 import { PlanSection, TargetsSection } from '../settings/TargetsSection.tsx';
 import { VersionRow } from '../settings/VersionSection.tsx';
@@ -18,7 +19,9 @@ export function Settings() {
       <RolloverSection />
       <BackupSection />
       <StorageSection />
-      <AiSection />
+      <AiSection>
+        <SpendingCard />
+      </AiSection>
       <Section title="À propos">
         <List>
           <PackRow />

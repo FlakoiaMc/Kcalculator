@@ -128,3 +128,18 @@
   background: var(--fat-soft);
   color: var(--fat);
 }
+
+.fiberGlyph {
+  background: var(--fiber-soft);
+  color: var(--fiber);
+}
+
+.sugarsGlyph {
+  background: var(--sugars-soft);
+  color: var(--sugars);
+}
+
+.saltGlyph {
+  background: var(--salt-soft);
+  color: var(--salt);
+}

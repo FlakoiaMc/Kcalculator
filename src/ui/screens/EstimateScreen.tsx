@@ -106,7 +106,6 @@ export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
     goal: choice.goal,
     proteinPerKg: choice.protein ?? proteinPerKg,
     fatPerKg: choice.fat ?? fatPerKg,
-    sportMode: (!forNew && found.active?.sport_mode) || 'included', // C20 : le réglage du setup à remplir
   };
   const result = estimate(input);
   const floor = result.belowBmr ? atFloor(input, result) : null;
@@ -124,7 +123,7 @@ export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
     target,
     goal: choice.goal,
     delta,
-    sport_mode: input.sportMode,
+    sport_mode: 'included',
     trace: {
       ...{ day: today, kg: input.kg, bmr, nap, dej, floor: !!floor && target.kcal === floor.target.kcal },
       ...{ protein_per_kg: input.proteinPerKg, fat_per_kg: input.fatPerKg },
@@ -183,7 +182,7 @@ export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
         onBody={setBody}
         onKg={(next) => setChoice({ ...choice, kg: next === null ? null : roundTo(next, 1) })}
       />
-      <WeekSection week={week} leisure={result.leisure} sportMode={input.sportMode} onChange={setWeek} />
+      <WeekSection week={week} leisure={result.leisure} onChange={setWeek} />
       <GoalSection choice={choice} onChange={setChoice} />
       <div className={styles.stack}>
         {complete && (

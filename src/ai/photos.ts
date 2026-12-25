@@ -19,7 +19,7 @@ async function store<T>(mode: IDBTransactionMode, job: (photos: IDBObjectStore) 
   }
 }
 
-/** Rend le nom à garder dans la base : entry.photo_file, ou la liste des photos de progression. */
+/** Rend le nom à garder dans la base : entry.photo_file. */
 export async function savePhoto(photo: Blob): Promise<string> {
   const name = `${crypto.randomUUID()}.jpg`;
   const bytes = await photo.arrayBuffer(); // des octets : Safari a perdu des Blob rangés tels quels

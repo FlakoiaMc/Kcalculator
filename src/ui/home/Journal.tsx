@@ -13,7 +13,7 @@ import { openSheet, push, type MenuAction } from '../nav.ts';
 import { MealPicture } from '../photo/MealPicture.tsx';
 import { sumText } from './amounts.ts';
 import styles from './Home.module.css';
-import { waitingText } from './waiting.ts';
+import { isWorking, waitingText } from './waiting.ts';
 
 const spokenKcal = (x: number | null) =>
   x === null ? 'calories inconnues' : `${fmt(x)} ${plural(round(x), 'kilocalorie')}`;
@@ -68,7 +68,7 @@ function MealCard({ analysis, ...view }: EntryView & { analysis: AnalysisView | 
   const { entry: { id, time, needs_review, photo_file }, title, total, lines } = view;
   const online = useOnline();
   const state = lines.length ? '' : waitingText(analysis, online);
-  const working = state === 'Analyse en cours';
+  const working = isWorking(state);
   const kcal = (unit: typeof fmtKcal) => sumText(unit, total.kcal, total.kcal_unknown, total.lines);
   const grams = Object.fromEntries(
     MACROS.map(({ key }) => [key, sumText(fmtGrams, total[key], total[`${key}_unknown`], total.lines)]),

@@ -64,16 +64,22 @@ async function flush() {
 }
 
 /** Un menu, une confirmation, un calendrier tiennent leurs actions en mémoire : ils ne se rouvrent pas. */
-const canReopen = (layer: Layer) => layer.kind === 'screen' || ['add', 'workout', 'portion', 'correction'].includes(layer.sheet.name);
+const canReopen = (layer: Layer) => layer.kind === 'screen' || ['add', 'portion', 'correction'].includes(layer.sheet.name);
+
+/** Retirés à la revue du 25 décembre 2026 : une saisie laissée là rouvrirait un écran vide à chaque lancement. */
+const GONE = ['workout', 'badges', 'bodyPhotos'];
+const isGone = (layer: Layer) => GONE.includes(layer.kind === 'screen' ? layer.screen.name : layer.sheet.name);
 
 /** Au lancement, avant le premier affichage. */
 export async function restoreDrafts(db: Db): Promise<void> {
   kept.clear();
   const rows = await db.all<{ key: string; value: string }>("SELECT key, value FROM app_state WHERE key LIKE 'draft.%'");
-  const drafts = rows.map(({ key, value }) => {
+  const drafts = rows.flatMap(({ key, value }) => {
     const draft = JSON.parse(value) as Draft;
     kept.set(key, draft.value);
-    return draft;
+    if (!draft.layers.some(isGone)) return [draft];
+    clearDraft(key as DraftKey);
+    return [];
   });
   // Une fiche en cours par-dessus une recherche en cours : la pile la plus haute contient l'autre.
   const [deepest] = drafts.sort((a, b) => b.layers.length - a.layers.length);

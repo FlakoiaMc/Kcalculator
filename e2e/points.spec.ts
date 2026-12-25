@@ -4,15 +4,13 @@ import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { saveTargets } from '../src/db/targets.ts';
-import { setWater } from '../src/db/water.ts';
 import { openApp } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
-/** Ce que l'étape 8 ajoute à la lecture d'un jour : les points du bandeau, fibres, sucres et sel, l'eau. */
+/** Ce que l'étape 8 ajoute à la lecture d'un jour : les points du bandeau, fibres, sucres et sel. */
 const TODAY = '2026-12-24';
 const now = `${TODAY}T18:40`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
-const main = (page: Page) => page.getByRole('main');
 
 /** Un plat à 1 kcal le gramme. */
 const PLATE: FoodInput = {
@@ -59,33 +57,10 @@ test('J23 fibres, sucres et sel sous les macros, sur l’accueil et dans l’ent
   await button(page, 'Page suivante : Fibres, sucres et sel').click();
   const nutrients = page.getByRole('group', { name: 'Fibres, sucres et sel' });
   await expect(nutrients).toContainText(/au moins12\sgFibresviser 30\sg48\sgSucres100\sg au plus4,2\sgSel5\sg au plus/);
-  await expect(button(page, 'Page suivante : Sport et eau')).toBeVisible();
+  await expect(button(page, 'Page suivante : Calories et macros')).toBeVisible();
   await checkScreen(page, 'points-fibres');
   await button(page, /^Plat témoin, sauce/).click();
   const whole = page.getByRole('group', { name: "Total de l'entrée" });
   for (const text of [/au moins\s*12\sg\s*Fibres/, /48\sg\s*Sucres/, /4,2\sg\s*Sel/]) await expect(whole).toContainText(text);
   await checkScreen(page, 'points-entree');
-});
-
-test('S9 l’eau du jour, en litres, se corrige d’un toucher ; elle ne rend pas le jour « noté »', async ({ page }) => {
-  await openApp(page, { now, seed: async (db) => void (await target(db), await setWater(db, TODAY, 750)) });
-  await expect(main(page).getByText(/^0,75\sl$/)).toBeVisible();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
-  await expect(button(page, 'jeudi 24 décembre, rien noté')).toBeVisible();
-  await checkScreen(page, 'points-eau');
-  await button(page, /^Eau, /).click();
-  const field = page.getByRole('textbox', { name: 'Eau, en litres' });
-  await expect(field).toBeFocused();
-  await field.fill('0');
-  await expect(field, 'le zéro de « 0,5 » n’emporte pas le champ').toBeVisible();
-  await field.fill('1,5');
-  await field.blur();
-  await expect(main(page).getByText(/^1,5\sl$/)).toBeVisible();
-  await button(page, 'mercredi 23 décembre, rien noté').click();
-  await expect(button(page, 'Eau, 0 l, modifier')).toBeAttached();
-  await button(page, 'jeudi 24 décembre, rien noté').click();
-  await button(page, /^Eau, 1,5/).click();
-  await field.fill('0');
-  await field.blur();
-  await expect(button(page, 'Eau, 0 l, modifier')).toBeAttached();
 });

@@ -27,32 +27,3 @@
 .cru {
   box-shadow: inset 0 0 0 1px var(--text-2);
 }
-
-.empty,
-.good,
-.over,
-.under {
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.empty {
-  border: 1.5px dotted var(--text-2);
-}
-
-.good {
-  background: var(--carbs);
-}
-
-/* Un trait au-dessus du budget, un rond creux en dessous. */
-.over {
-  width: 14px;
-  border-radius: 4px;
-  background: var(--accent);
-}
-
-.under {
-  border: 2px solid var(--text-2);
-}

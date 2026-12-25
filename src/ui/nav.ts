@@ -25,8 +25,6 @@ export type Screen =
   | { name: 'setups' }
   /** Les pesées, à ajouter, corriger ou retirer. */
   | { name: 'weights' }
-  | { name: 'badges' }
-  | { name: 'bodyPhotos' }
   /** Le parcours du premier lancement, qu'on peut passer. Une couche par question : le geste retour en remonte une. */
   | { name: 'welcome'; step: number }
   | { name: 'recipe'; recipeId: number; lineId?: number }
@@ -59,8 +57,6 @@ export type Sheet =
   | { name: 'confirm'; title: string; text?: string; action: string; run: () => void }
   /** Corriger une entrée d'une phrase (I14). */
   | { name: 'correction'; entryId: number }
-  /** Une séance (S6). `workoutId` : celle à modifier. */
-  | { name: 'workout'; day: string; workoutId?: number }
   | { name: 'calendar'; day: string; pick: (day: string) => void };
 
 export type Layer = { id: number } & ({ kind: 'screen'; screen: Screen } | { kind: 'sheet'; sheet: Sheet });

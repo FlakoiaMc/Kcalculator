@@ -14,7 +14,7 @@ const MAN: Body = { sex: 'male', birth: '1996-12-24', height: 180, body_fat: nul
 const WEEK: Week = { hours: Object.fromEntries(DAY_LINES.map((l) => [l.id, l.hours])), mets: {}, sports: [] };
 const CUT: EstimateInput = {
   ...{ body: MAN, kg: 80, today: TODAY, week: WEEK, goal: 'cut' },
-  ...{ proteinPerKg: 2.4, fatPerKg: 0.9, sportMode: 'included' },
+  ...{ proteinPerKg: 2.4, fatPerKg: 0.9 },
 };
 
 /** Un cas de golden.json, dans nos mots. Les loisirs qu'il porte sont ignorés : ils se déduisent. */
@@ -35,7 +35,7 @@ function inputOf(e: any): EstimateInput {
       ),
       sports: e.sports.map((s: any) => ({ id: s.id, hours: s.heuresParSemaine, pace: s.allureMinParKm })),
     },
-    ...{ kg: e.poids, today: TODAY, goal: e.objectif, sportMode: 'included' },
+    ...{ kg: e.poids, today: TODAY, goal: e.objectif },
     ...{ proteinPerKg: e.proteinesParKg, fatPerKg: e.lipidesParKg },
   };
 }
@@ -66,19 +66,15 @@ test('C19 profil fictif, objectif Sèche : 1 780 × 1,377 = 2 451, puis 1 961 kc
   assert.deepEqual(target, { kcal: 1961, protein: 192, carbs: 136, fat: 72 });
 });
 
-test('C13 sport compris, il entre dans la cible ; compté chaque jour, elle l’ignore', () => {
+test('C13 la cible contient toujours le sport de la semaine type', () => {
   const week = { ...WEEK, sports: [{ id: 'run', hours: 3, pace: 6 }] };
-  const { lisse, jour } = golden.modesSport;
-  const kcal = (sportMode: 'included' | 'daily') => estimate({ ...CUT, week, sportMode }).target.kcal;
-  assert.deepEqual([kcal('included'), kcal('daily')], [lisse.cible, jour.sansSport.cible]);
+  assert.equal(estimate({ ...CUT, week }).target.kcal, golden.modesSport.lisse.cible);
 });
 
 test('C16 au-delà de 24 h, les loisirs tombent à zéro et le trop se compte', () => {
   const week = { ...WEEK, hours: { ...WEEK.hours, work: 10 }, sports: [{ id: 'tennis', hours: 10.5 }] };
-  const included = estimate({ ...CUT, week });
-  assert.deepEqual([included.leisure, included.tooManyHours], [0, 0.5]);
-  const daily = estimate({ ...CUT, week, sportMode: 'daily' });
-  assert.deepEqual([daily.leisure, daily.tooManyHours], [1, 0]);
+  const { leisure, tooManyHours } = estimate({ ...CUT, week });
+  assert.deepEqual([leisure, tooManyHours], [0, 0.5]);
 });
 
 test('C17 cas 7 : 1 657 calculés, 1 718 proposés, mêmes protéines et lipides', () => {

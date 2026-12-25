@@ -1,0 +1,35 @@
+.card {
+  overflow-wrap: anywhere;
+}
+
+/* « < 0,01 $ » tient sur une ligne, même en grand texte sur le plus petit iPhone. */
+.card .amount {
+  font-size: min(3rem, 14vw);
+  white-space: nowrap;
+}
+
+/* Une seule grandeur, une seule encre : l'orange reste à l'action de l'écran. */
+.usd {
+  width: 100%;
+  background: var(--text);
+}
+
+/* Une dépense infime reste une barre. */
+.bar {
+  min-height: 2px;
+}
+
+/* À trois mois, un jour ne fait que trois points de large. */
+.narrow > .usd {
+  width: 74%;
+}
+
+.unknown {
+  position: absolute;
+  bottom: 2px;
+  text-align: center;
+}
+
+.unit {
+  margin-bottom: 14px;
+}

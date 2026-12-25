@@ -268,12 +268,12 @@ Contrats : les ébauches typées de `src/`, posées au début de l'étape.
 | Courbes | Compétence `dataviz` avant d'en dessiner une. SVG à la main, sans bibliothèque. Un tableau équivalent pour VoiceOver. Ni rouge, ni flèche qui juge. |
 | Pesée (S1) | « Peser » ouvre un champ au dixième, prérempli par la dernière. « Annuler » rend l'ancienne pesée du jour. |
 | Moyennes (S3) | Jours finis seulement : ni aujourd'hui, ni un jour vide, en attente ou incomplet. « 2 100 kcal sur 2 jours ; 5 jours laissés de côté ». |
-| Série (S5) | Compte jusqu'à hier si rien n'est encore noté aujourd'hui : la journée n'est pas finie. |
-| Points du bandeau (J24) | Aujourd'hui en a un aussi. Sans cible : gris dès qu'une entrée existe. Le point double toujours un mot pour VoiceOver. |
-| Fibres, sucres, sel (J23) | Une ligne sous les macros, « Fibres 12 g · Sucres 48 g · Sel 4,2 g », avec « au moins » s'il manque une valeur. |
-| Séance (S6) | Feuille : recherche parmi 61 activités, les dernières d'abord ; durée ; allure pour la course ; calories nettes annoncées avant « Noter ». Gestes : +, Sport, activité, « Noter ». |
-| Séance notée (S7) | Sous le journal, « Sport ». Se modifie, se supprime avec « Annuler ». Sport compris : « déjà comptée ». |
-| Eau (S9) | Trois boutons dans la feuille d'ajout. Total du jour sur l'accueil, en litres, seulement s'il y en a ; le toucher l'édite. |
+| Série (S5) | Compte jusqu'à hier si rien n'est encore noté aujourd'hui : la journée n'est pas finie. Retiré à l'étape 10, voir `revue.md`. |
+| Points du bandeau (J24) | Aujourd'hui en a un aussi. Sans cible : gris dès qu'une entrée existe. Le point double toujours un mot pour VoiceOver. Remplacé à l'étape 9, voir `visuel.md`. |
+| Fibres, sucres, sel (J23) | Une ligne sous les macros, « Fibres 12 g · Sucres 48 g · Sel 4,2 g », avec « au moins » s'il manque une valeur. Remplacé à l'étape 9, voir `visuel.md`. |
+| Séance (S6) | Feuille : recherche parmi 61 activités, les dernières d'abord ; durée ; allure pour la course ; calories nettes annoncées avant « Noter ». Gestes : +, Sport, activité, « Noter ». Retiré à l'étape 10, voir `revue.md`. |
+| Séance notée (S7) | Sous le journal, « Sport ». Se modifie, se supprime avec « Annuler ». Sport compris : « déjà comptée ». Retiré à l'étape 10, voir `revue.md`. |
+| Eau (S9) | Trois boutons dans la feuille d'ajout. Total du jour sur l'accueil, en litres, seulement s'il y en a ; le toucher l'édite. Retiré à l'étape 10, voir `revue.md`. |
 | Report (C21) | Interrupteur et plafond dans Réglages. S'écrit dans la ligne du jour de `target_period`. L'addition devient « 1 961 + 200 report − 633 ». |
 | Remonter le report | Le reste d'hier dépend de celui d'avant-hier : le calcul remonte jusqu'au premier jour qui l'arrête, en une lecture, sans récursion SQL par jour. |
 | Recalcul proposé (C22) | Une fois par pesée. « Plus tard » la fait taire jusqu'à la suivante. |

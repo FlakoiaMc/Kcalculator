@@ -26,7 +26,7 @@
  *
  * Dans les essais : ⋯ s'appelle « Plus : {titre} » ; pour le + d'un compteur, cherche « Plus » avec `exact: true`.
  */
-export { Badge, dayStatusLabel, StateTag, StatusDot, type DayStatus } from './Badge.tsx';
+export { Badge, StateTag } from './Badge.tsx';
 export { Button, FloatingButton, IconButton } from './Button.tsx';
 export { Calendar } from './Calendar.tsx';
 export { Choice } from './Choice.tsx';
@@ -36,12 +36,12 @@ export { DayField, FieldRow, NumberField, NumberInput, SearchField, SelectField,
 export { Gauge, type Tone } from './Gauge.tsx';
 export { Icon, type IconName } from './Icon.tsx';
 export { ActionRow, Card, List, Medallion, Row, Section } from './List.tsx';
-export { MacroBar, MacroDot, MacroDots, MacroIcons, MacroRow, MACROS, type Macro } from './Macros.tsx';
-export { BigNumber, Ring } from './Ring.tsx';
+export { MacroDot, MacroDots, MacroIcons, MACROS, MINORS, type Macro } from './Macros.tsx';
 export { Pages } from './Pages.tsx';
 export { Page, Screen } from './Screen.tsx';
 export { Segments } from './Segments.tsx';
 export { Sheet } from './Sheet.tsx';
 export { Hero, Panel, StatCard, StatRow } from './Stats.tsx';
 export { Stepper, StepperField } from './Stepper.tsx';
+export { Switch } from './Switch.tsx';
 export { WeekStrip, type DayRing } from './WeekStrip.tsx';

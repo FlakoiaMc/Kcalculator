@@ -5,6 +5,7 @@ import { openSheet, useNav } from '../nav.ts';
 import { IconButton } from './Button.tsx';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
+import { ignoreDoubleTap } from './press.ts';
 import { echoesLeft, settled, typed, type Limits } from './typing.ts';
 import styles from './Field.module.css';
 
@@ -304,7 +305,10 @@ export function DayField({ label, value, onChange }: WhenProps) {
           type="button"
           className={cx(styles.input, styles.pill)}
           aria-label={`${label}, ${title}`}
-          onClick={() => openSheet({ name: 'calendar', day: shown, pick: change })}
+          onClick={() => {
+            ignoreDoubleTap(); // sous le doigt vient un jour du calendrier
+            openSheet({ name: 'calendar', day: shown, pick: change });
+          }}
         >
           {title}
         </button>

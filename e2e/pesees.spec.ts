@@ -75,3 +75,35 @@ test('S1 trois mois de pesées : l’écran', async ({ page }) => {
   await expect(screen(page).getByRole('list', { name: 'Octobre 2026' })).toBeAttached();
   await checkScreen(page, 'pesees-plein');
 });
+
+test('S1 de l’accueil au poids enregistré : trois gestes, le clavier ouvert dans le deuxième', async ({ page }) => {
+  await openApp(page, { now: '2026-12-24T07:10', seed: three });
+  await page.evaluate(() => {
+    const counted = Object.assign(window, { gestures: 0 });
+    addEventListener('click', () => counted.gestures++, true);
+  });
+  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  // Lu avant la fin du toucher : plus tard, iOS n'ouvre pas le clavier.
+  const ready = await button(page, 'Peser').evaluate((peser: HTMLElement) => {
+    peser.click();
+    return document.activeElement?.getAttribute('aria-label');
+  });
+  expect(ready).toBe('Poids du jour');
+  await expect(page.getByRole('textbox', { name: 'Poids du jour' })).toHaveValue('80,2');
+  await page.keyboard.type('79,9'); // remplace le poids proposé, sans rien effacer d'abord
+  await expect(page.getByRole('textbox', { name: 'Poids du jour' })).toHaveValue('79,9');
+  const { y, height } = (await button(page, 'Enregistrer').boundingBox())!;
+  expect(y + height, 'au-dessus du clavier, 390 px sur un iPhone de 844').toBeLessThan(page.viewportSize()!.height - 390);
+  await button(page, 'Enregistrer').click();
+  await expect(page.getByText(/^79,9\skg notés\.$/)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { gestures: number }).gestures)).toBe(3);
+  await expect(page.getByRole('main').getByText(/^79,9\skg$/).first()).toBeVisible();
+});
+
+test('S1 l’écran s’ouvre sur la dernière pesée, son jour et l’écart depuis la première', async ({ page }) => {
+  await open(page, three);
+  await expect(screen(page)).toContainText(/80,2\skg\s*mercredi 9 décembre\s*−0,8\skg depuis le 30\snov\./i);
+  await button(page, 'Ajouter une pesée').click();
+  await expect(page.getByRole('textbox', { name: 'Poids', exact: true })).toBeFocused();
+  await checkScreen(page, 'pesees-ajouter');
+});

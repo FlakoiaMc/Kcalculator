@@ -1,13 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays } from '../src/core/day.ts';
-import { BODY_PHOTOS } from '../src/db/analysis.ts';
 import { weigh } from '../src/db/body.ts';
 import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
-import { writeState } from '../src/db/state.ts';
 import { saveTargets } from '../src/db/targets.ts';
-import { databaseFile, openApp } from './app.ts';
+import { openApp } from './app.ts';
 
 /** Relecture de l'étape 9 : ce que le code promet et que l'écran ne tient pas. */
 const TODAY = '2026-12-24';
@@ -119,7 +117,7 @@ test('I12 J15 réseau mort, « Annuler » une suppression : la file ne rappelle 
 });
 
 for (const [cap, kcal, name] of [[200, 90, 'report allumé, sous le budget'], [0, 90, 'report éteint, sous le budget'], [200, 160, 'report allumé, dans le budget']] as const)
-  test(`partie 16 deux ans de journal, ${name} : l’accueil et Progrès répondent, jalons compris`, async ({ page }) => {
+  test(`partie 16 deux ans de journal, ${name} : l’accueil et Progrès répondent`, async ({ page }) => {
     test.setTimeout(180_000);
     const seed = async (db: Db) => {
       await saveTargets(db, { kcal: 1961, protein: 192, carbs: 136, fat: 72 }, '2024-12-20');
@@ -146,58 +144,8 @@ for (const [cap, kcal, name] of [[200, 90, 'report allumé, sous le budget'], [0
     const day = Date.now() - t;
     t = Date.now();
     await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
-    await expect(page.getByRole('heading', { name: 'Série' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'Calories par jour' })).toBeVisible({ timeout: 60_000 });
     const first = Date.now() - t;
-    await expect(button(page, /^Jalons/)).toBeVisible({ timeout: 90_000 });
-    const all = Date.now() - t;
-    console.log(`MESURE ${name} : changer de jour ${day} ms, Progrès ${first} ms, jalons ${all} ms`);
+    console.log(`MESURE ${name} : changer de jour ${day} ms, Progrès ${first} ms`);
     expect(first).toBeLessThan(2000);
   });
-
-/** Les noms des images rangées sur l'iPhone. */
-const images = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<string[]>((done) => {
-        const opening = indexedDB.open('kcalculator-photos', 1);
-        opening.onsuccess = () => {
-          const asking = opening.result.transaction('photos').objectStore('photos').getAllKeys();
-          asking.onsuccess = () => (opening.result.close(), done(asking.result as string[]));
-        };
-      }),
-  );
-
-test('D7 D9 D12 base disparue, sauvegarde importée : les photos de progression encore sur l’iPhone ne sont pas effacées', async ({ page }) => {
-  const list = ['2026-10-01', '2026-12-03'].map((day) => ({ day, file: `${day}.jpg` }));
-  await page.addInitScript(() => localStorage.setItem('kcal.base', '1'));
-  await openApp(page, { now, storage: 'indexeddb' });
-  await expect(page.getByRole('heading', { name: 'Tes repas ne sont plus sur cet iPhone.' })).toBeVisible();
-  await page.evaluate(async (names) => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: 300, height: 400 });
-    canvas.getContext('2d')!.fillRect(0, 0, 300, 400);
-    const bytes = await (await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/jpeg'))).arrayBuffer();
-    await new Promise<void>((done) => {
-      const opening = indexedDB.open('kcalculator-photos', 1);
-      opening.onupgradeneeded = () => opening.result.createObjectStore('photos');
-      opening.onsuccess = () => {
-        const writing = opening.result.transaction('photos', 'readwrite');
-        for (const name of names) writing.objectStore('photos').put(bytes, name);
-        writing.oncomplete = () => (opening.result.close(), done());
-      };
-    });
-  }, list.map(({ file }) => file));
-  expect(await images(page)).toHaveLength(2);
-  const buffer = await databaseFile(async (db) => {
-    const id = await createEntry(db, { day: TODAY, time: '12:30', name: 'Soupe de courge' });
-    await db.run("INSERT INTO entry_line (entry_id, position, name, quantity, kcal) VALUES (?, 0, 'Soupe', 100, 40)", [id]);
-    await writeState(db, BODY_PHOTOS, list);
-  });
-  const picking = page.waitForEvent('filechooser');
-  await button(page, 'Importer une sauvegarde').click();
-  await (await picking).setFiles({ name: 'a.db', mimeType: 'application/octet-stream', buffer });
-  await expect(page.getByRole('listitem').filter({ hasText: 'Soupe de courge' })).toBeVisible();
-  await page.waitForTimeout(1500);
-  const left = await images(page);
-  console.log('IMAGES RESTANTES', left);
-  expect(left).toHaveLength(2);
-});

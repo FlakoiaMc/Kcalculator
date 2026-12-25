@@ -1,22 +1,3 @@
-/* La valeur de l'eau se touche sur 44 px, puis laisse sa place au champ. */
-.touch {
-  min-height: 44px;
-  padding-left: 16px;
-  font-weight: 600;
-  text-align: right;
-}
-
-.touch:active {
-  opacity: 0.6;
-}
-
-.input {
-  flex: 1 1 auto;
-  width: 0;
-  min-height: 44px;
-  text-align: right;
-}
-
 .proposal {
   display: flex;
   flex-wrap: wrap;
@@ -25,14 +6,4 @@
 
 .proposal > p {
   flex: 1 1 100%;
-}
-
-.nutrients {
-  display: grid;
-  gap: 12px;
-}
-
-.minor {
-  font-size: 0.875rem;
-  color: var(--text-2);
 }

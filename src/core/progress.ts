@@ -4,13 +4,11 @@ import type { Totals } from './types.ts';
 
 const MEANS = ['kcal', 'protein', 'carbs', 'fat'] as const;
 
-/** Ce qu'un jour a d'utile au suivi. Un jour sans entrée n'en a pas, sauf pour le budget, qui compte son sport. */
+/** Ce qu'un jour a d'utile au suivi. Un jour sans entrée n'en a pas. */
 export interface DayFact extends Totals {
   day: string;
   entries: number;
   pending: number;
-  /** Séances du jour, en kcal nettes. */
-  net_kcal: number;
 }
 
 export type Span = 7 | 30 | 90;
@@ -25,7 +23,7 @@ export interface Averages {
   fat: number;
 }
 
-/** Même noms que le point du bandeau (kit, DayStatus). */
+/** L'anneau d'un jour dans le bandeau (J24) : rien noté, de 90 à 110 % du budget, au-dessus, en dessous ou incomplet. */
 export type DayStatus = 'empty' | 'good' | 'over' | 'under';
 
 /** Un jour qui compte dans une moyenne. Une macro inconnue l'écarte aussi : elle la baisserait (S3). */
@@ -42,15 +40,6 @@ export function averages(facts: readonly DayFact[], span: Span, today: string): 
     ...{ days, skipped: span - days },
     ...{ kcal: mean('kcal'), protein: mean('protein'), carbs: mean('carbs'), fat: mean('fat') },
   };
-}
-
-/** Jours d'affilée avec une entrée, jusqu'à hier si aujourd'hui n'a encore rien, et total des jours notés (S5). */
-export function streak(days: readonly string[], today: string): { current: number; noted: number } {
-  const noted = new Set(days.filter((day) => day <= today));
-  let day = noted.has(today) ? today : addDays(today, -1);
-  let current = 0;
-  for (; noted.has(day); day = addDays(day, -1)) current++;
-  return { current, noted: noted.size };
 }
 
 /** Le point d'un jour (J24). `budget` null : sans cible, gris dès qu'une entrée existe. */

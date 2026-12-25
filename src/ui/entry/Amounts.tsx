@@ -4,7 +4,7 @@ import { round } from '../../core/numbers.ts';
 import { macroShares } from '../../core/shares.ts';
 import type { Totals } from '../../core/types.ts';
 import { sumText } from '../home/amounts.ts';
-import { Icon, MACROS, Panel, StatCard, StatRow, type Macro } from '../kit/index.ts';
+import { Icon, MACROS, MINORS, Panel, StatCard, StatRow, type Macro } from '../kit/index.ts';
 import styles from './Entry.module.css';
 
 /** Les valeurs d'un repas, d'une portion ou d'un produit : les mêmes cartes partout. */
@@ -90,18 +90,12 @@ export function MacroCards({ total, lines, macro, onMacro }: MacroCardsProps) {
   );
 }
 
-const MINOR = [
-  { key: 'fiber', label: 'Fibres', decimals: 0 },
-  { key: 'sugars', label: 'Sucres', decimals: 0 },
-  { key: 'salt', label: 'Sel', decimals: 1 },
-] as const;
-
 /** Fibres, sucres et sel (J23) : trois petits nombres. */
 export function MinorCard({ total, lines }: SumProps) {
   return (
     <Panel>
       <div className={styles.minors}>
-        {MINOR.map(({ key, label, decimals }) => {
+        {MINORS.map(({ key, label, decimals }) => {
           const text = sumText((x) => fmtGrams(x, decimals), total[key], total[`${key}_unknown`], lines);
           const [, before, grams] = /^(au moins )?(.*)$/.exec(text)!;
           return (

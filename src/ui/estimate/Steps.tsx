@@ -22,7 +22,6 @@ export function Steps({ input, result, shown }: { input: EstimateInput; result: 
   const { bmr, nap, dej, leisure } = result;
   const { delta } = goalOf(input.goal);
   const { kcal, protein, carbs, fat } = shown.target;
-  const sports = input.sportMode === 'included' ? week.sports : [];
   const spread = dej * MARGIN;
   const floored = kcal !== result.target.kcal;
   return (
@@ -41,7 +40,7 @@ export function Steps({ input, result, shown }: { input: EstimateInput; result: 
             {label} : {fmt(week.hours[id] ?? hours, 2)} h × {fmt(week.mets[id] ?? met, 2)}
           </p>
         ))}
-        {sports.map(({ id, hours, pace }) => (
+        {week.sports.map(({ id, hours, pace }) => (
           <p key={id}>
             {ACTIVITIES.find((activity) => activity.id === id)!.label}
             {id === 'run' && pace && `, ${fmtPace(pace)} par km`} : {fmt(hours, 2)} h ÷ 7 jours × {fmt(metOf(id, pace), 2)}

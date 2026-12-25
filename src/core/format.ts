@@ -7,6 +7,9 @@ export function fmt(x: number, maxDecimals = 0): string {
   return decimals ? `${grouped},${decimals}` : grouped;
 }
 
+/** « +0,4 », « −1,2 », « 0 » : un écart se dit, il ne se juge pas. */
+export const signed = (x: number, maxDecimals = 0): string => `${x > 0 ? '+' : ''}${fmt(x, maxDecimals)}`;
+
 export function fmtKcal(x: number | null): string {
   return `${x === null ? '?' : fmt(x)}\u00a0kcal`;
 }

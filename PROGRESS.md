@@ -37,7 +37,7 @@ fiche App Store et des tests publiés, a donné la direction de `doc/plans/visue
 - **Progrès** : cartes poids et série, courbe sur 90 jours, 6 mois, 1 an ou tout, variations, barres empilées par macro face au budget, jalons, photos
   de progression ; un écran Pesées pour ajouter à une date passée, corriger, supprimer.
 - **Ajouter** : six tuiles, « Décrire », listes Récents, Favoris, Recettes et Mes aliments sans rien taper. Scanner sur tout l'écran.
-- **Premier lancement** : huit questions, qui se passent à tout moment, puis les cibles calculées par l'estimation de l'étape 5.
+- **Premier lancement** : sept questions, qui se passent à tout moment, puis les cibles calculées par l'estimation de l'étape 5.
 - **Score du jour** (0 à 100) et **24 jalons** : fonctions pures, `src/core/score.ts` et `src/core/badges.ts` ; rien n'est stocké, l'IA n'y touche pas.
 
 **Écarts et choix**

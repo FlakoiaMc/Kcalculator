@@ -149,3 +149,18 @@ test('I15 « Annuler » pendant la lecture revient à la feuille ; illisible, la
   await expect(button(page, 'Reprendre la photo')).toBeVisible();
   await checkScreen(page, 'etiquette-illisible');
 });
+
+test('I15 sans clé, la saisie à la main dit pourquoi et mène à « Ajouter une clé »', async ({ page }) => {
+  const calls = await fakeClaude(page, () => LABEL, { key: null });
+  await openApp(page, { now, seed: async () => {} });
+  await button(page, 'Ajouter').click();
+  await button(page, 'Étiquette').click();
+  await expect(page.getByText("Sans clé Claude, l'étiquette se recopie à la main.")).toBeVisible();
+  await checkScreen(page, 'etiquette-sans-cle');
+  await value(page, 'Nom').fill('Biscuit');
+  await value(page, 'Calories').fill('480');
+  await expect(button(page, 'Ajouter')).toBeEnabled();
+  await button(page, 'Ajouter une clé').click();
+  await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
+  expect(calls).toEqual([]);
+});

@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import type { FoodInput } from '../core/types.ts';
-import { BODY_PHOTOS, readBodyPhotos } from './analysis.ts';
 import { BackupError, backupName, backupStatus, describe, inspect, looksLikeSqlite, replaceAll, summary, withoutWal } from './backup.ts';
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
@@ -213,23 +212,20 @@ test('D7 au moindre échec, la base en place reste', async () => {
   assert.deepEqual(await dump(db), before);
 });
 
-test('D7 l’import garde les photos de progression de cet iPhone : elles ne sont dans aucune sauvegarde', async () => {
-  const here = [{ day: '2026-12-01', file: 'ici.jpg' }];
-  const [mine, file] = [await live(), await filled(['2026-11-02'])];
-  await writeState(mine, BODY_PHOTOS, here);
-  await writeState(file, BODY_PHOTOS, [{ day: '2026-10-01', file: 'ailleurs.jpg' }]);
+test('D7 une vieille sauvegarde avec de l’eau, des séances et des photos de progression s’importe telle quelle', async () => {
+  const old = async (file: string) => {
+    const db = await filled(['2026-11-02']);
+    await db.run("INSERT INTO water (day, ml) VALUES ('2026-11-02', 750)");
+    await db.run("INSERT INTO workout (day, time, name, net_kcal) VALUES ('2026-11-02', '18:10', 'Course à pied', 425)");
+    await writeState(db, 'body.photos', [{ day: '2026-10-01', file }]);
+    return db;
+  };
+  const [mine, file] = [await old('ici.jpg'), await old('ailleurs.jpg')];
+  await inspect(file, mine);
   await replaceAll(mine, file);
-  assert.deepEqual(await readBodyPhotos(mine), here);
+  assert.deepEqual(await dump(mine), await dump(file));
 
-  const bare = await live();
-  await replaceAll(bare, file);
-  assert.deepEqual(await readBodyPhotos(bare), [], 'une image d’un autre iPhone ne s’affiche pas');
-});
-
-test('D7 D12 base disparue : la liste du fichier garde les photos de progression encore sur l’iPhone', async () => {
-  const list = [{ day: '2026-10-01', file: 'encore-la.jpg' }];
-  const [empty, file] = [openNode(), await filled(['2026-11-02'])];
-  await writeState(file, BODY_PHOTOS, list);
-  await openSchema(empty, { fill: (tx) => replaceAll(tx, file, { lost: true }) });
-  assert.deepEqual(await readBodyPhotos(empty), list);
+  const empty = openNode();
+  await openSchema(empty, { fill: (tx) => replaceAll(tx, file) });
+  assert.deepEqual(await dump(empty), await dump(file));
 });

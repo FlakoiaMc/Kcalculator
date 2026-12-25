@@ -1,10 +1,9 @@
 import { dayOf } from '../../core/day.ts';
 import { ROLLOVER_LIMITS, setRollover, targetOn } from '../../db/targets.ts';
 import { stepBy } from '../estimate/choice.ts';
-import { List, Medallion, StepperField } from '../kit/index.ts';
+import { List, Medallion, StepperField, Switch } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import { useNav } from '../nav.ts';
-import { Switch } from '../sport/Switch.tsx';
 import styles from './settings.module.css';
 
 const { usual, ...CAP } = ROLLOVER_LIMITS;

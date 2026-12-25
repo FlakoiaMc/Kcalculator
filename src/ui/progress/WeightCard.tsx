@@ -3,22 +3,21 @@ import { fmt } from '../../core/format.ts';
 import { cx } from '../kit/cx.ts';
 import { Button, Icon, Panel } from '../kit/index.ts';
 import { push } from '../nav.ts';
-import { goalShare, type Weighing } from '../../core/trends.ts';
+import type { Weighing } from '../../core/trends.ts';
 import { fmtKg } from './words.ts';
 import styles from './Progress.module.css';
 
 interface WeightCardProps {
-  /** La plus ancienne d'abord. */
-  list: readonly Weighing[];
+  last: Weighing | undefined;
+  /** La part du chemin vers le poids visé ; null : rien à montrer. */
+  share: number | null;
   goal: number | null;
   today: string;
   onWeigh: () => void;
 }
 
 /** La dernière pesée, le chemin vers le poids visé, « Peser » (S1, S2). */
-export function WeightCard({ list, goal, today, onWeigh }: WeightCardProps) {
-  const last = list.at(-1);
-  const share = last && goal !== null ? goalShare(list[0]!.kg, last.kg, goal) : null;
+export function WeightCard({ last, share, goal, today, onWeigh }: WeightCardProps) {
   return (
     <Panel className={styles.half}>
       <h2 className={styles.title}>Poids</h2>
@@ -41,7 +40,7 @@ export function WeightCard({ list, goal, today, onWeigh }: WeightCardProps) {
         {goal === null ? 'Poids visé' : `Visé : ${fmtKg(goal)}`}
         <Icon name="next" size="1rem" />
       </button>
-      <div className={styles.ink}>
+      <div className={cx(styles.foot, styles.ink)}>
         <Button onPress={onWeigh}>Peser</Button>
       </div>
     </Panel>

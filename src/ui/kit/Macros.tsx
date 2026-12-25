@@ -1,15 +1,22 @@
-import type { ReactNode } from 'react';
 import { fmt } from '../../core/format.ts';
+import type { Macro } from '../../core/shares.ts';
 import { Icon } from './Icon.tsx';
 import styles from './Macros.module.css';
 
-export type Macro = 'protein' | 'carbs' | 'fat';
+export type { Macro };
 
 /** Toujours dans cet ordre, toujours ces couleurs (partie 6). La couleur ne va jamais sans la lettre ou le nom. */
 export const MACROS = [
   { key: 'protein', label: 'Protéines', letter: 'P', feminine: true },
   { key: 'carbs', label: 'Glucides', letter: 'G', feminine: false },
   { key: 'fat', label: 'Lipides', letter: 'L', feminine: false },
+] as const;
+
+/** Les trois autres, dans l'ordre de l'accueil (J23). `decimals` : 4,2 g de sel n'est pas 4 g. */
+export const MINORS = [
+  { key: 'fiber', label: 'Fibres', decimals: 0 },
+  { key: 'sugars', label: 'Sucres', decimals: 0 },
+  { key: 'salt', label: 'Sel', decimals: 1 },
 ] as const;
 
 export function MacroDot({ macro }: { macro: Macro }) {
@@ -28,37 +35,6 @@ export function MacroDots(values: Record<Macro, number | null>) {
       ))}
     </span>
   );
-}
-
-interface MacroBarProps {
-  macro: Macro;
-  /** Déjà en mots : « 122 g », « au moins 18 / 140 g ». */
-  children: ReactNode;
-  /** Mangé ÷ cible ; null : pas de cible, pas de barre. */
-  ratio: number | null;
-}
-
-/** Un nutriment : nom, nombre, barre. Trois côte à côte dans MacroRow. */
-export function MacroBar({ macro, children, ratio }: MacroBarProps) {
-  return (
-    <div>
-      <div className={styles.name}>
-        {ratio === null && <MacroDot macro={macro} />}
-        {MACROS.find(({ key }) => key === macro)!.label}
-      </div>
-      <div className={styles.amount}>{children}</div>
-      {ratio !== null && (
-        <div className={styles.track} aria-hidden="true">
-          <div className={styles[macro]} style={{ width: `${Math.min(ratio, 1) * 100}%` }} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Trois colonnes ; deux ou une quand le texte grandit. */
-export function MacroRow({ children }: { children: ReactNode }) {
-  return <div className={styles.macros}>{children}</div>;
 }
 
 /** Trois pictogrammes et leurs grammes : la version des cartes de repas. `texts` : déjà en mots, « 18 g », « au moins 18 g ». */

@@ -54,7 +54,7 @@ interface StatCardProps {
   goal?: ReactNode;
   /** Au-dessus du nombre : « au plus ». */
   prefix?: ReactNode;
-  /** Sous le nom : « restantes », « repère 30 g ». */
+  /** Sous le nom : « restantes », « viser 30 g ». */
   state?: ReactNode;
   ratio: number | null;
   tone: Tone;

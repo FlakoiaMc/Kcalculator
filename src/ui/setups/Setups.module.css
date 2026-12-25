@@ -16,13 +16,6 @@
   display: none;
 }
 
-.redo {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding-bottom: 12px;
-}
-
 .note {
   font-size: 0.875rem;
   color: var(--text-2);
@@ -63,7 +56,9 @@ button.main:active {
 /* La place du bouton ⋯, posé dans le coin. */
 .name {
   padding-right: 40px;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 

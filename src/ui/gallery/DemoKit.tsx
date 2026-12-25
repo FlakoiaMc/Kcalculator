@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import type { DayStatus } from '../../core/progress.ts';
 import { showError } from '../errors.ts';
 import { ICON_NAMES } from '../kit/Icon.tsx';
 import {
-  Badge, BigNumber, Button, Calendar, Card, Choice, EmptyState, Icon, IconButton, List, MacroBar, MacroDots, MacroRow,
-  NumberField, Page, Ring, SearchField, Section, StateTag, StatusDot, Stepper, TextField, WeekStrip, type DayStatus,
+  Badge, Button, Calendar, Card, Choice, EmptyState, Hero, Icon, IconButton, List, MacroDots, MacroIcons, NumberField, Page,
+  SearchField, Section, StatCard, StateTag, StatRow, Stepper, TextField, WeekStrip,
 } from '../kit/index.ts';
 import { openSheet, push } from '../nav.ts';
 import { toast } from '../toast.ts';
@@ -119,24 +120,14 @@ export function DemoKit({ icons }: { icons?: boolean }) {
           <StateTag state="cuit" />
           <Badge>≈</Badge>
           <Badge icon="warning">valeurs douteuses</Badge>
-          {(['empty', 'good', 'over', 'under'] as const).map((status) => (
-            <StatusDot key={status} status={status} />
-          ))}
         </Line>
         <WeekStrip day={day} today={TODAY} onPick={setDay} ringOf={(date) => ({ status: STATUS[(Number(date.slice(8)) + 1) % 7]!, ratio: 0.55 })} />
-        <Card>
-          <MacroRow>
-            <MacroBar macro="protein" ratio={1.4}>
-              au moins 118 g
-            </MacroBar>
-            <MacroBar macro="carbs" ratio={0.25}>
-              54 / 212 g
-            </MacroBar>
-            <MacroBar macro="fat" ratio={null}>
-              11 g
-            </MacroBar>
-          </MacroRow>
-        </Card>
+        <StatRow>
+          <StatCard label="Protéines" prefix="au moins" value="118 g" state="de trop" ratio={1.4} tone="protein" icon="protein" />
+          <StatCard label="Glucides" value="54" goal="/ 212 g" ratio={0.25} tone="carbs" icon="carbs" />
+          <StatCard label="Lipides" value="? g" ratio={null} tone="fat" icon="fat" />
+        </StatRow>
+        <MacroIcons texts={{ protein: 'au moins 18 g', carbs: '54 g', fat: '? g' }} />
         <MacroDots protein={18} carbs={null} fat={11} />
         <EmptyState text="Encore une pesée pour tracer la courbe.">
           <Button onPress={nothing}>Peser</Button>
@@ -144,11 +135,9 @@ export function DemoKit({ icons }: { icons?: boolean }) {
       </Group>
       <Group title="Anneaux">
         {rings.map(([title, ratio, prefix, number, suffix]) => (
-          <div key={title} style={{ paddingBottom: 24 }}>
-            <Ring ratio={ratio} foot={ratio !== null && <Button tone="quiet" onPress={nothing}>1 961 − 2 351</Button>}>
-              <BigNumber prefix={prefix} number={number} suffix={suffix} onPress={nothing} />
-            </Ring>
-          </div>
+          <Hero key={title} {...{ ratio, prefix, number, suffix }} onPress={nothing}>
+            {ratio !== null && <Button onPress={nothing}>1 961 − 2 351</Button>}
+          </Hero>
         ))}
       </Group>
       <Group title="Calendrier, plusieurs jours">

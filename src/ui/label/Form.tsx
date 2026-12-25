@@ -2,7 +2,8 @@ import { foodProblem, PER } from '../../core/foodForm.ts';
 import { fmt } from '../../core/format.ts';
 import type { Basis, Nutrient } from '../../core/types.ts';
 import { Doubt } from '../entry/Doubt.tsx';
-import { Badge, Card, Icon, List, MACROS, NumberField, Panel, Section, Segments, TextField } from '../kit/index.ts';
+import { Badge, Card, List, MACROS, MINORS, NumberField, Panel, Section, Segments, TextField } from '../kit/index.ts';
+import { Glyph } from '../targets/Overview.tsx';
 import { inputOfForm } from './add.ts';
 import { labelDoubt, type LabelForm } from './form.ts';
 import styles from './Label.module.css';
@@ -10,11 +11,6 @@ import styles from './Label.module.css';
 const BASES = (['g', 'ml'] as const).map((value) => ({ value, label: PER[value] }));
 /** Le champ laisse passer une valeur trop haute : foodProblem la dit. */
 const ANY = { min: 0, max: Infinity } as const;
-const REST = [
-  { key: 'fiber', label: 'Fibres' },
-  { key: 'sugars', label: 'Sucres' },
-  { key: 'salt', label: 'Sel' },
-] as const;
 
 export const formProblem = (form: LabelForm) => foodProblem(inputOfForm(form))?.text;
 
@@ -72,30 +68,18 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
       <List>
         <NumberField
           label="Calories"
-          leading={<Sign of="kcal" />}
+          leading={<Glyph of="kcal" />}
           unit="kcal"
           {...ANY}
           optional={optional('kcal')}
           value={values.kcal}
           onChange={(x) => setValue('kcal', x)}
         />
-        {MACROS.map(({ key, label }) => (
+        {[...MACROS, ...MINORS].map(({ key, label }) => (
           <NumberField
             key={key}
             label={label}
-            leading={<Sign of={key} />}
-            unit="g"
-            {...ANY}
-            optional={optional(key)}
-            value={values[key]}
-            onChange={(x) => setValue(key, x)}
-          />
-        ))}
-        {REST.map(({ key, label }) => (
-          <NumberField
-            key={key}
-            label={label}
-            leading={<Sign of={key} />}
+            leading={<Glyph of={key} />}
             unit="g"
             {...ANY}
             optional={optional(key)}
@@ -105,14 +89,5 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
         ))}
       </List>
     </>
-  );
-}
-
-/** Le pictogramme du nutriment, à sa couleur ; son nom est écrit à côté. */
-function Sign({ of }: { of: Nutrient }) {
-  return (
-    <span className={`${styles.icon} ${styles[of]}`} data-decor>
-      <Icon name={of === 'kcal' ? 'flame' : of} size={20} />
-    </span>
   );
 }

@@ -1,6 +1,7 @@
 import type { AiAnalysis, AiLine } from '../core/ai.ts';
 import { readAnalysis } from '../ai/answers.ts';
 import { CONTRACT_VERSION } from '../ai/contract.ts';
+import { tidyLines } from '../core/check.ts';
 import { sameFood, type Change } from '../core/diff.ts';
 import { candidates, nameKey, sure, toQuantity } from '../core/match.ts';
 import { prepare } from '../core/search.ts';
@@ -8,7 +9,6 @@ import { NUTRIENTS, type LineOrigin } from '../core/types.ts';
 import type { Db, SqlValue } from './db.ts';
 import { foodById, foodItems, recentFoodIds } from './foods.ts';
 import { absorbPortions, createEntry, nextPosition, removeEntries } from './journal.ts';
-import { readState } from './state.ts';
 
 /** Un appel plus vieux a été coupé avec l'appli (I12). */
 export const STALE = 120_000;
@@ -23,6 +23,10 @@ export interface AnalysisView {
   attempts: number;
   /** Phrase à montrer si elle a échoué, ou ce qui la fait attendre. */
   error: string | null;
+  /** Une photo en est à sa seconde lecture (I18). */
+  checking: boolean;
+  /** La seconde lecture est faite : c'est elle qui a rempli l'entrée. */
+  checked: boolean;
   answer: AiAnalysis | null;
 }
 
@@ -35,11 +39,13 @@ export interface Job {
   attempts: number;
   response: string | null;
   photo_file: string | null;
+  /** 1 : `response` est déjà la seconde lecture (I18). */
+  checked: 0 | 1;
 }
 
 const LAST = '(SELECT MAX(id) FROM analysis WHERE entry_id = ?1)';
 const NO_LINE = 'NOT EXISTS (SELECT 1 FROM entry_line WHERE entry_id = analysis.entry_id)';
-const JOB = 'a.id, a.entry_id, a.kind, a.input_text, a.attempts, a.response, e.photo_file FROM analysis a JOIN entry e ON e.id = a.entry_id';
+const JOB = 'a.id, a.entry_id, a.kind, a.input_text, a.attempts, a.response, a.checked, e.photo_file FROM analysis a JOIN entry e ON e.id = a.entry_id';
 
 // ------------------------------------------------------------- Demander
 
@@ -79,12 +85,15 @@ export async function cancelAnalysis(db: Db, entryId: number): Promise<void> {
 }
 
 export async function analysisOf(db: Db, entryId: number): Promise<AnalysisView | null> {
-  const row = await db.get<Omit<AnalysisView, 'answer'> & { response: string | null }>(
-    `SELECT id, kind, state, input_text AS text, attempts, error, response FROM analysis WHERE id = ${LAST}`,
+  const row = await db.get<Omit<AnalysisView, 'answer' | 'checking' | 'checked'> & { response: string | null; checked: 0 | 1 }>(
+    `SELECT id, kind, state, input_text AS text, attempts, error, response, checked FROM analysis WHERE id = ${LAST}`,
     [entryId],
   );
   if (!row) return null;
-  const { response, ...view } = row;
+  const { response, checked, ...rest } = row;
+  const reading = rest.state === 'running' || rest.state === 'answered';
+  const checking = reading && response !== null && (rest.state === 'running' || rest.error !== null || checked === 1);
+  const view = { ...rest, checking, checked: checked === 1 };
   const settled = view.state === 'answered' || view.state === 'done';
   return { ...view, answer: settled ? answerIn(response) : null };
 }
@@ -108,7 +117,9 @@ export async function approve(db: Db, entryId: number): Promise<void> {
 /** Coupée en plein appel, une analyse repart. À n'appeler que si aucun appel n'est en cours. */
 export async function recoverAnalyses(db: Db, now: string): Promise<void> {
   const stale = new Date(Date.parse(now) - STALE).toISOString();
-  await db.run("UPDATE analysis SET state = 'waiting' WHERE state = 'running' AND (started_at IS NULL OR started_at < ?)", [stale]);
+  await db.run("UPDATE analysis SET state = 'waiting' WHERE state = 'running' AND response IS NULL AND (started_at IS NULL OR started_at < ?)", [stale]);
+  // Coupée pendant sa seconde lecture, une photo garde la première : elle est déjà payée (I18).
+  await db.run("UPDATE analysis SET state = 'answered' WHERE state = 'running' AND response IS NOT NULL");
 }
 
 /** La plus ancienne demande prête à partir, marquée « running ». Une entrée déjà remplie n'attend plus rien. */
@@ -120,8 +131,8 @@ export const claimAnalysis = (db: Db, now: string): Promise<Job | null> =>
       [now],
     );
     if (!job) return null;
-    await tx.run("UPDATE analysis SET state = 'running', started_at = ?, attempts = attempts + 1, next_try_at = NULL, error = NULL WHERE id = ?", [now, job.id]);
-    return { ...job, attempts: job.attempts + 1 };
+    await tx.run("UPDATE analysis SET state = 'running', started_at = ?, attempts = attempts + 1, next_try_at = NULL, error = NULL, response = NULL, checked = 0 WHERE id = ?", [now, job.id]);
+    return { ...job, attempts: job.attempts + 1, response: null, checked: 0 };
   });
 
 /** Les réponses reçues dont la suite n'est pas faite. */
@@ -136,13 +147,27 @@ export async function nextWake(db: Db): Promise<number | null> {
   return times.length ? Math.min(...times) : null;
 }
 
-/** Range la réponse brute dès son arrivée (I13). Rend faux si l'entrée ou la demande est partie entre-temps. */
-export async function receiveAnswer(db: Db, id: number, { json, model }: { json: unknown; model: string }): Promise<boolean> {
+/** Range la réponse brute dès son arrivée (I13) ; `checked` : la seconde lecture remplace la première (I18). Rend faux si l'entrée ou la demande est partie entre-temps. */
+export async function receiveAnswer(db: Db, id: number, { json, model }: { json: unknown; model: string }, checked = false): Promise<boolean> {
   const { changes } = await db.run(
-    "UPDATE analysis SET state = 'answered', response = ?, model = ?, contract_version = ? WHERE id = ? AND state = 'running'",
-    [JSON.stringify(json ?? null), model, CONTRACT_VERSION, id],
+    "UPDATE analysis SET state = 'answered', error = NULL, response = ?, model = ?, contract_version = ?, checked = ? WHERE id = ? AND state = 'running'",
+    [JSON.stringify(json ?? null), model, CONTRACT_VERSION, Number(checked), id],
   );
   return changes > 0;
+}
+
+/** La seconde lecture part : la première reste rangée, « running » dit qu'un appel est en cours (I18). Rend faux si plus rien ne l'attend. */
+export async function startCheck(db: Db, id: number, now: string): Promise<boolean> {
+  const { changes } = await db.run(
+    `UPDATE analysis SET state = 'running', started_at = ?, error = NULL WHERE id = ? AND state = 'answered' AND ${NO_LINE}`,
+    [now, id],
+  );
+  return changes > 0;
+}
+
+/** La seconde lecture n'a rien donné : retour à la première. `error` : ce qui la fait attendre, null si on s'en passe. */
+export async function leaveCheck(db: Db, id: number, error: string | null): Promise<void> {
+  await db.run("UPDATE analysis SET state = 'answered', error = ? WHERE id = ? AND state = 'running'", [error, id]);
 }
 
 /** Remet à plus tard. `counted` : l'appel est parti ; sans réseau, l'essai ne compte pas. */
@@ -162,8 +187,10 @@ export const fillEntry = (db: Db, id: number, answer: AiAnalysis, foodIds: reado
   db.tx(async (tx) => {
     const { changes } = await tx.run(`UPDATE analysis SET state = 'done', error = NULL WHERE id = ? AND state = 'answered' AND ${NO_LINE}`, [id]);
     if (!changes) return;
-    const { entry_id } = (await tx.get<{ entry_id: number }>('SELECT entry_id FROM analysis WHERE id = ?', [id]))!;
-    for (const [rank, line] of answer.lignes.entries()) await writeLine(tx, entry_id, rank, line, foodIds[rank] ?? null);
+    const { entry_id, kind } = (await tx.get<{ entry_id: number; kind: Job['kind'] }>('SELECT entry_id, kind FROM analysis WHERE id = ?', [id]))!;
+    // Une phrase garde ses lignes comme elles ont été dites ; une photo passe les contrôles d'I18.
+    const lines = kind === 'photo' ? tidyLines(answer.lignes, foodIds) : answer.lignes.map((line, rank) => ({ line, rank, foodId: foodIds[rank] ?? null }));
+    for (const { rank, line, foodId } of lines) await writeLine(tx, entry_id, rank, line, foodId);
     // Une phrase est déjà le nom de son entrée (I4) ; une photo n'en a pas.
     await tx.run("UPDATE entry SET needs_review = 1, name = IIF(name = '', ?, name) WHERE id = ?", [answer.nom_entree, entry_id]);
   });
@@ -275,20 +302,10 @@ export async function knownChoice(db: Db, line: AiLine): Promise<number | null> 
 
 // ------------------------------------------------------- Photos (D12)
 
-/** app_state : la liste des photos de progression. Les images, elles, sont dans IndexedDB. */
-export const BODY_PHOTOS = 'body.photos';
-export interface BodyPhoto {
-  day: string;
-  file: string;
-}
-
-/** La plus ancienne d'abord. */
-export const readBodyPhotos = async (db: Db): Promise<BodyPhoto[]> => (await readState<BodyPhoto[]>(db, BODY_PHOTOS)) ?? [];
-
-/** Les photos encore citées, repas, recettes et progression : les autres s'effacent au lancement. */
+/** Les photos encore citées par une entrée ou une recette : les autres s'effacent au lancement. */
 export async function keptPhotos(db: Db): Promise<string[]> {
   const rows = await db.all<{ photo_file: string }>(
     'SELECT photo_file FROM entry WHERE photo_file IS NOT NULL UNION SELECT photo_file FROM recipe WHERE photo_file IS NOT NULL',
   );
-  return [...rows.map((row) => row.photo_file), ...(await readBodyPhotos(db)).map(({ file }) => file)];
+  return rows.map((row) => row.photo_file);
 }

@@ -3,7 +3,7 @@ import { addFood, openApp } from './app.ts';
 import { month, TODAY } from './decor.ts';
 import { saveTargets } from '../src/db/targets.ts';
 
-/** L'accueil au plus près du modèle (doc/plans/visuel.md) : les anneaux, la carte vide, les séances, les alignements. */
+/** L'accueil au plus près du modèle (doc/plans/visuel.md) : les anneaux, la carte vide, les deux pages, les alignements. */
 const now = `${TODAY}T14:10`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const main = (page: Page) => page.getByRole('main');
@@ -57,18 +57,21 @@ test('partie 6 un jour vide invite à noter : « Rien noté. » et « Noter un r
   await expect(page.locator('main [class*=plates]')).toHaveCSS('isolation', 'isolate');
 });
 
-test('S7, C20 une séance vaut ses calories brûlées partout ; ce qu’elle ajoute au budget se dit à côté', async ({ page }) => {
-  await openApp(page, { now, seed: month });
-  const run = button(page, /^Course à pied, 18:10, 40 minutes, 425\skilocalories, \+340\sau budget$/);
-  await expect(run).toContainText(/425\skcal/);
-  await expect(run).toContainText(/\+340\sau budget/);
-  const facts = main(page).getByRole('group', { name: 'Sport et eau' });
-  await expect(facts).toContainText('425');
-  await expect(facts).toContainText(/\+340\sau budget/);
-  await button(page, /^Page suivante/).click();
-  await button(page, 'Page suivante : Sport et eau').click();
-  await button(page, /^Modifier la séance, Course à pied, 40\smin$/).click();
-  await expect(page.getByRole('dialog', { name: 'Modifier la séance' })).toContainText(/425\s*kcal/);
+test('J25 deux pages, et plus rien du sport, de l’eau, de la série ni des jalons, même avec les données d’avant', async ({ page }) => {
+  await openApp(page, {
+    now,
+    seed: async (db) => {
+      await month(db);
+      await db.run("UPDATE target_period SET sport_mode = 'daily'");
+      await db.run("INSERT INTO workout (day, time, name, minutes, net_kcal) VALUES (?, '07:15', 'Padel', 60, 638)", [TODAY]);
+      await db.run('INSERT INTO water (day, ml) VALUES (?, 750)', [TODAY]);
+    },
+  });
+  await expect(button(page, /^1.961 − [\d\s]+$/)).toBeVisible();
+  await button(page, 'Page suivante : Fibres, sucres et sel').click();
+  await expect(button(page, 'Page suivante : Calories et macros')).toBeVisible();
+  await expect(main(page)).not.toContainText(/sport|padel|séance|\beau\b|litre|affilée|jalon/i);
+  await expect(main(page).getByRole('button', { name: /sport|séance|\beau\b|affilée|jalon/i })).toHaveCount(0);
 });
 
 test('J23, J19 les trois anneaux restent en ligne quand une carte dit « au moins »', async ({ page }) => {

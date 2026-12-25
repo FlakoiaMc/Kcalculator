@@ -1,13 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Week } from '../src/core/estimate.ts';
 import { weigh, writeBody, writeWeek } from '../src/db/body.ts';
 import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { applyProposal } from '../src/db/setups.ts';
 import { saveTargets, setRollover } from '../src/db/targets.ts';
-import { addWorkout } from '../src/db/workouts.ts';
-import { napOf } from '../src/ui/setups/sport.ts';
 import { openApp } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -24,14 +21,12 @@ const result = (page: Page) => page.getByRole('group', { name: 'Résultat' });
 const day = (page: Page, name: RegExp) => main(page).getByRole('button', { name }).first().click();
 const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-async function profile(db: Db, sport_mode: 'included' | 'daily' = 'included', weighed = START) {
+async function profile(db: Db, weighed = START) {
   await writeBody(db, { sex: 'male', birth: '1996-06-15', height: 180, body_fat: null, formula: 'mifflin' });
   await weigh(db, weighed, 80);
   const trace = { day: START, kg: 80, bmr: 1780, nap: 1.377, dej: 2451, protein_per_kg: 2.4, fat_per_kg: 0.9, floor: false };
-  return applyProposal(db, { target: CUT, goal: 'cut', delta: -0.2, sport_mode, trace, setupId: null }, CUT, START);
+  return applyProposal(db, { target: CUT, goal: 'cut', delta: -0.2, sport_mode: 'included', trace, setupId: null }, CUT, START);
 }
-const run = (db: Db, day: string) =>
-  addWorkout(db, { day, time: '07:15', activity_id: 'run', name: 'Course à pied', minutes: 60, met: 10, net_kcal: 637.8333 });
 async function plate(db: Db) {
   const food = await createFood(db, { ...NOTHING, name: 'Plat témoin', basis: 'g', kcal: 100, protein: 5, carbs: 11, fat: 4 });
   const mystery = await createFood(db, { ...NOTHING, name: 'Sauce mystère', basis: 'g', kcal: null, protein: null, carbs: null, fat: null });
@@ -71,7 +66,7 @@ test('C18 C8 recette : l’estimation donne 1 961, « Fermer » ne touche à rie
   await expect(main(page).getByText(/^80\s*kg$/).first(), 'C10 : le poids devient la pesée du jour').toBeVisible();
 });
 
-test('C8 C20 C21 sport, report puis setup changés aujourd’hui : hier garde son addition', async ({ page }) => {
+test('C8 C21 report puis setup changés aujourd’hui : hier garde son addition', async ({ page }) => {
   await openApp(page, {
     now,
     seed: async (db) => {
@@ -80,14 +75,11 @@ test('C8 C20 C21 sport, report puis setup changés aujourd’hui : hier garde so
       const eat = await plate(db);
       await eat(D22, 1500);
       await eat(YESTERDAY, 1590);
-      await run(db, YESTERDAY);
-      await run(db, TODAY);
     },
   });
   const yesterday = async () => {
     await day(page, /^mercredi 23 décembre/);
     await expect(button(page, /^1.961 − 1.590$/)).toBeVisible();
-    await expect(main(page).getByText(/déjà comptée/).first()).toBeVisible();
     await day(page, /^jeudi 24 décembre/);
   };
   await tab(page, 'Réglages');
@@ -96,13 +88,6 @@ test('C8 C20 C21 sport, report puis setup changés aujourd’hui : hier garde so
   await expect(button(page, /^1.961 \+ 200 report − 0$/)).toBeVisible();
   await yesterday();
   await button(page, /^1.961 \+ 200 report − 0$/).click();
-  await button(page, /^Setup/).click();
-  await page.getByRole('switch', { name: /contient déjà mon sport/ }).first().click();
-  await button(page, 'Retour').click();
-  await button(page, 'Retour').click();
-  await expect(button(page, /^1.961 \+ 510 sport \+ 200 report − 0$/)).toBeVisible();
-  await yesterday();
-  await button(page, /^1.961 \+ 510 sport \+ 200 report − 0$/).click();
   await button(page, /^Setup/).click();
   await button(page, /^Entretien, 2/).click();
   await button(page, 'Retour').click();
@@ -227,26 +212,18 @@ test('C10 S1 « Ajuster » non plus ne pèse pas ; un poids tapé, si', async ({
   await expect(main(page).getByText(/^79\s*kg$/).first()).toBeVisible();
 });
 
-test('C20 C22 « Refaire l’estimation » part du setup actif, pas de la saisie laissée', async ({ page }) => {
-  await openApp(page, {
-    now,
-    seed: async (db) => {
-      await profile(db, 'daily');
-      const week: Week = { hours: {}, mets: {}, sports: [{ id: 'run', hours: 3.5, pace: 6 }] };
-      await writeWeek(db, week);
-      await db.run("UPDATE setup SET estimate = json_set(estimate, '$.nap', ?)", [napOf(week, 'daily')]);
-    },
-  });
+test('C22 « Voir » part du setup actif et de la dernière pesée, pas de la saisie laissée', async ({ page }) => {
+  await openApp(page, { now, seed: async (db) => void (await profile(db), await weigh(db, TODAY, 74)) });
   await button(page, /^1.961 − 0$/).click();
   await button(page, 'Estimer mes calories').click();
   await page.getByRole('radio', { name: 'Prise de muscle', exact: true }).check();
   await field(page, 'Protéines').fill('3');
   await button(page, 'Fermer').click();
-  await button(page, /^Setup/).click();
-  await page.getByRole('switch', { name: /contient déjà mon sport/ }).first().click();
-  await button(page, 'Refaire l\'estimation').click();
+  await button(page, 'Retour').click();
+  await button(page, 'Voir').click();
   await expect(page.getByRole('radio', { name: 'Sèche', exact: true })).toBeChecked();
   await expect(field(page, 'Protéines')).toHaveValue('2,4');
+  await expect(field(page, 'Poids')).toHaveValue('74');
 });
 
 test('C11 les compteurs de l’estimation ont tous la même place et la même largeur', async ({ page }) => {
@@ -369,35 +346,20 @@ test('C4 Cibles ouverte depuis un jour passé dit qu’elle vaut dès aujourd’
   await expect(button(page, /^1.961 − 0$/)).toBeVisible(); // hier, inchangé
 });
 
-test('C20 setup fait à la main : la séance entre en entier ; estimé, selon l’écart du nouvel objectif, sans les sports de la semaine', async ({ page }) => {
+test('C13 un setup d’avant, « sport à part » : l’estimation compte maintenant les sports de la semaine', async ({ page }) => {
   await openApp(page, {
     now,
     seed: async (db) => {
-      await profile(db, 'included', START);
-      const { lastId } = await db.run("INSERT INTO setup (name, kcal, protein, carbs, fat) VALUES ('Vacances', 2450, 140, 324, 66)");
-      await db.run("UPDATE setup SET sport_mode = 'daily' WHERE id = ?", [lastId]);
+      await profile(db);
+      await db.run("UPDATE setup SET sport_mode = 'daily'");
       await writeWeek(db, { hours: {}, mets: {}, sports: [{ id: 'run', hours: 3.5, pace: 6 }] });
-      await run(db, TODAY);
-      await run(db, YESTERDAY);
     },
   });
   await button(page, /^1.961 − 0$/).click();
-  await button(page, /^Setup/).click();
-  await button(page, /^Vacances, 2/).click();
-  await button(page, 'Retour').click();
-  await button(page, 'Retour').click();
-  await expect(button(page, /^2.450 \+ 638 sport − 0$/)).toBeVisible();
-  await button(page, /^2.450 \+ 638 sport − 0$/).click();
   await button(page, 'Estimer mes calories').click();
-  await page.getByRole('radio', { name: 'Prise de muscle', exact: true }).check();
-  // 1 780 × 33,05 ÷ 24 × 1,1 = 2 696 ; P 144, L 88, G (2 696 − 576 − 792) ÷ 4 = 332. Séance : 1,1 × 637,83 = 702.
-  await expect.poll(async () => clean(await result(page).innerText())).toMatch(/2 696 kcal.*144 g.*332 g.*88 g/);
-  await button(page, 'Utiliser').click();
-  await button(page, 'Retour').click();
-  await expect(button(page, /^2.696 \+ 702 sport − 0$/)).toBeVisible();
-  await day(page, /^mercredi 23 décembre/);
-  await expect(button(page, /^1.961 − 0$/)).toBeVisible();
-  await expect(main(page).getByText(/déjà comptée/).first()).toBeVisible();
+  // Une demi-heure de course par jour, à 10 au lieu de 1,4 : 1 780 × (33,05 + 4,3) ÷ 24 × 0,8 = 2 216.
+  await expect.poll(async () => clean(await result(page).innerText())).toMatch(/2 216 kcal/);
+  await expect(page.getByRole('region', { name: 'Estimation' })).not.toContainText(/chaque séance/);
 });
 
 test('C17 C22 cible au plancher : la pesée suivante propose le nouveau plancher', async ({ page }) => {

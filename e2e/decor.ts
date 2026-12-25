@@ -1,12 +1,10 @@
-/** Un mois de vie dans l'appli, pour regarder les écrans pleins : repas variés, pesées, séances, eau, cibles. */
+/** Un mois de vie dans l'appli, pour regarder les écrans pleins : repas variés, pesées, cibles. */
 import type { Page } from '@playwright/test';
 import { addDays } from '../src/core/day.ts';
 import { weigh, writeBody } from '../src/db/body.ts';
 import type { Db } from '../src/db/db.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { applyProposal } from '../src/db/setups.ts';
-import { addWater } from '../src/db/water.ts';
-import { addWorkout } from '../src/db/workouts.ts';
 
 /** Le dernier jour du décor : le 24 décembre 2026, un jeudi. */
 export const TODAY = '2026-12-24';
@@ -41,7 +39,7 @@ export async function month(db: Db, days = 40): Promise<void> {
   for (let i = 0; i <= 12; i++) await weigh(db, addDays(TODAY, -84 + 7 * i), Math.round((84.6 - 0.36 * i + (i % 3) * 0.2) * 10) / 10);
   const target = { kcal: 1961, protein: 192, carbs: 136, fat: 72 };
   const trace = { day: '2026-10-01', kg: 84.6, bmr: 1780, nap: 1.377, dej: 2451, protein_per_kg: 2.4, fat_per_kg: 0.9, floor: false };
-  await applyProposal(db, { target, goal: 'cut', delta: -0.2, sport_mode: 'daily', trace, setupId: null }, target, '2026-10-01');
+  await applyProposal(db, { target, goal: 'cut', delta: -0.2, sport_mode: 'included', trace, setupId: null }, target, '2026-10-01');
   for (let back = days; back >= 0; back--) {
     const day = addDays(TODAY, -back);
     if (back % 23 === 20) continue;
@@ -53,8 +51,6 @@ export async function month(db: Db, days = 40): Promise<void> {
         if (food) await addFood(db, entry, food, { quantity: Math.round(grams * (1 + ((back * 7) % 5) / 12)), unit_label: 'g', unit_amount: 1 });
       }
     }
-    if (back % 4 === 0) await addWorkout(db, { day, time: '18:10', activity_id: 'run', name: 'Course à pied', minutes: 40, met: 10, net_kcal: 425 });
-    await addWater(db, day, back ? 1250 : 750);
   }
 }
 

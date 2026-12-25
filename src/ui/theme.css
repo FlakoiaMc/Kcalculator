@@ -18,7 +18,6 @@
   --fiber: #8b5cf6;
   --sugars: #f472b6;
   --salt: #94a3b8;
-  --water: #38bdf8;
   /* La piste d'un anneau : sa couleur, très pâle. */
   --protein-soft: #ffe9d9;
   --carbs-soft: #dbf5ec;
@@ -26,7 +25,6 @@
   --fiber-soft: #ece5fe;
   --sugars-soft: #fde8f2;
   --salt-soft: #e8ecf1;
-  --water-soft: #ddf3fe;
 
   /* Une carte se détache par son ombre ; en sombre, par un filet. */
   --radius: 24px;
@@ -56,7 +54,6 @@
     --fiber-soft: #33284f;
     --sugars-soft: #4a2638;
     --salt-soft: #2f363f;
-    --water-soft: #16384a;
     --glow: radial-gradient(130% 22rem at 50% -8rem, rgb(255 107 0 / 0.13), transparent);
   }
 }

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { dayTitle } from '../../core/day.ts';
 import { fmt, fmtGrams, fmtKcal, headline } from '../../core/format.ts';
 import {
-  Badge, BigNumber, Button, EmptyState, FloatingButton, List, MacroBar, MacroDots, MacroRow, Page, Ring, Row, Section,
-  WeekStrip,
+  Badge, Button, EmptyState, FloatingButton, Hero, List, MacroDots, MACROS, Page, Row, Section, StatCard, StatRow, WeekStrip,
 } from '../kit/index.ts';
 import { openSheet, push, setDay, useNav, type MenuAction } from '../nav.ts';
 import { toast } from '../toast.ts';
@@ -41,26 +40,29 @@ export function DemoHome() {
       floating={<FloatingButton label="Ajouter" onPress={() => openSheet({ name: 'add' })} />}
     >
       <WeekStrip day={day} today={today} onPick={setDay} />
-      <Ring
+      <Hero
+        {...headline({ budget, eaten, unknown: 0, mode })}
         ratio={eaten / budget}
-        foot={
-          <Button tone="quiet" onPress={() => push({ name: 'targets' })}>
-            {fmt(budget)} − {fmt(eaten)}
-          </Button>
-        }
+        onPress={() => setMode(mode === 'eaten' ? 'remaining' : 'eaten')}
       >
-        <BigNumber
-          {...headline({ budget, eaten, unknown: 0, mode })}
-          onPress={() => setMode(mode === 'eaten' ? 'remaining' : 'eaten')}
-        />
-      </Ring>
-      <MacroRow>
-        {(['protein', 'carbs', 'fat'] as const).map((macro) => (
-          <MacroBar key={macro} macro={macro} ratio={eaten ? EATEN[macro] / TARGET[macro] : 0}>
-            {mode === 'eaten' ? `${fmt(EATEN[macro])} / ${fmtGrams(TARGET[macro])}` : fmtGrams(TARGET[macro] - EATEN[macro])}
-          </MacroBar>
+        <Button onPress={() => push({ name: 'targets' })}>
+          {fmt(budget)} − {fmt(eaten)}
+        </Button>
+      </Hero>
+      <StatRow>
+        {MACROS.map(({ key, label }) => (
+          <StatCard
+            key={key}
+            label={label}
+            {...(mode === 'eaten'
+              ? { value: fmt(eaten && EATEN[key]), goal: `/ ${fmtGrams(TARGET[key])}` }
+              : { value: fmtGrams(TARGET[key] - (eaten && EATEN[key])) })}
+            ratio={eaten ? EATEN[key] / TARGET[key] : 0}
+            tone={key}
+            icon={key}
+          />
         ))}
-      </MacroRow>
+      </StatRow>
       {eaten === 0 ? (
         <EmptyState text="Rien noté.">
           <Button icon="copy" onPress={() => toast('3 entrées copiées', async () => {})}>

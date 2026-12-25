@@ -103,7 +103,7 @@ export function planOf(answers: Answers, body: Body, week: Week, today: string):
   const { proteinPerKg, fatPerKg } = goal;
   const input = fitMacros({
     ...{ body: known, kg, today, week: weekOf(answers, week), goal: goal.id },
-    ...{ proteinPerKg, fatPerKg, sportMode: 'included' as const },
+    ...{ proteinPerKg, fatPerKg },
   });
   const result = estimate(input);
   const lower = [
@@ -129,7 +129,7 @@ export async function finish(db: Db, given: Answers, plan: Plan, which: 'result'
       target,
       goal: input.goal,
       delta: GOALS.find(({ id }) => id === input.goal)!.delta,
-      sport_mode: input.sportMode,
+      sport_mode: 'included',
       trace: {
         ...{ day: today, kg: input.kg, bmr: result.bmr, nap: result.nap, dej: result.dej, floor: which === 'floor' },
         ...{ protein_per_kg: input.proteinPerKg, fat_per_kg: input.fatPerKg },

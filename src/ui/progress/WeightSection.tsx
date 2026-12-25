@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { addDays } from '../../core/day.ts';
-import { fmt } from '../../core/format.ts';
+import { fmt, signed } from '../../core/format.ts';
 import { Button, Icon, Panel, Segments } from '../kit/index.ts';
 import { push } from '../nav.ts';
-import { changes, goalShare, type Weighing } from '../../core/trends.ts';
+import { changes, type Weighing } from '../../core/trends.ts';
 import { WeightChart } from './WeightChart.tsx';
-import { signed } from './words.ts';
 import styles from './Progress.module.css';
 
 const RANGES = [
@@ -19,15 +18,16 @@ const openWeights = () => push({ name: 'weights' });
 interface WeightSectionProps {
   /** La plus ancienne d'abord. */
   list: readonly Weighing[];
+  /** La part du chemin vers le poids visé. */
+  share: number | null;
   goal: number | null;
   today: string;
 }
 
 /** « Courbe de poids » (S2), et ce qu'elle a bougé. */
-export function WeightSection({ list, goal, today }: WeightSectionProps) {
+export function WeightSection({ list, share, goal, today }: WeightSectionProps) {
   const [range, setRange] = useState(90);
   const shown = range ? list.filter(({ day }) => day >= addDays(today, -range)) : list;
-  const share = list.length && goal !== null ? goalShare(list[0]!.kg, list.at(-1)!.kg, goal) : null;
   return (
     <Panel className={styles.block}>
       <div className={styles.head}>

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { requestAnalysis } from '../src/db/analysis.ts';
 import type { Db } from '../src/db/db.ts';
 import { openApp } from './app.ts';
-import { fakeClaude, meal, nothing } from './claude.ts';
+import { fakeClaude, lostNetwork, meal, nothing } from './claude.ts';
 
 /** De la réponse de Claude aux lignes du journal, dans la vraie appli : la file, le rapprochement, les pannes. */
 
@@ -14,18 +14,18 @@ const RICE = { nom: 'riz blanc', etat: 'cuit', grammes: 150 } as const;
 const EGGS = { nom: 'œuf', etat: 'cru', quantite: 2, unite: 'piece', grammes: 110, origine: 'donnee' } as const;
 const card = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(name) }).first();
 
-test('I12 I4 phrase tapée réseau coupé, remplie à son retour', async ({ page, context }) => {
+test('I12 I4 phrase demandée sur un réseau sans débit, remplie à son retour', async ({ page }) => {
   const calls = await fakeClaude(page, () => meal(RICE, EGGS));
+  const networkBack = await lostNetwork(page);
   await openApp(page, { now, seed: async () => undefined });
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Chercher un aliment' }).fill('riz');
   await expect(page.getByRole('button', { name: /^Ajouter Riz/ }).first()).toBeVisible(); // Ciqual est prête
-  await context.setOffline(true);
   await page.getByRole('searchbox', { name: 'Chercher un aliment' }).fill('riz et deux œufs');
   await page.getByRole('button', { name: /Détailler avec l'IA/ }).click();
   await expect(page.getByText('En attente du réseau')).toBeVisible();
   expect(calls).toHaveLength(0);
-  await context.setOffline(false);
+  await networkBack();
   await expect(page.getByText('En attente du réseau')).toBeHidden();
   await expect(page.getByText(/≈/).first()).toBeVisible();
   expect(calls.map(({ usage, text }) => [usage, text])).toEqual([['analyse', 'riz et deux œufs']]);

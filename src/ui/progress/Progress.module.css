@@ -129,85 +129,21 @@
   opacity: 0.55;
 }
 
-/* Noir, blanc en sombre : l'orange reste à « Enregistrer ». */
-.ink {
+/* Au pied de sa carte, à hauteur de sa voisine. */
+.foot {
   display: grid;
   margin-top: auto;
 }
 
+/* « Compléter » tient entier dans une demi-carte de 320 px. */
+.foot > button {
+  padding-inline: 8px;
+}
+
+/* Noir, blanc en sombre : l'orange reste à « Enregistrer ». */
 .ink > button {
   background: var(--text);
   color: var(--bg);
-}
-
-/* -------------------------------------------------------------- Série */
-
-.streak {
-  align-items: center;
-  text-align: center;
-}
-
-.streak > .title {
-  align-self: flex-start;
-}
-
-.fire {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.fire svg {
-  display: block;
-  color: var(--accent);
-}
-
-.fire > span:last-child {
-  display: grid;
-}
-
-.week {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 16rem;
-}
-
-.week > li {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  font-size: min(0.6875rem, 15px);
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.tick {
-  display: grid;
-  place-items: center;
-  width: min(1rem, 26px);
-  height: min(1rem, 26px);
-  border: 1.5px solid var(--text-2);
-  border-radius: 50%;
-}
-
-.done > .tick {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.later > .tick {
-  border-color: var(--line);
-}
-
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 /* ------------------------------------------------------------ Pesées */

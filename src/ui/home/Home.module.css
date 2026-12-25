@@ -20,90 +20,6 @@
   text-align: left;
 }
 
-/* ------------------------------------------------------ Série de jours */
-
-.streak {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-}
-
-.streak > span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 13px 0 9px;
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  font-size: min(1rem, 22px);
-  font-weight: 800;
-}
-
-.streak svg {
-  color: var(--accent);
-}
-
-.streak:active {
-  opacity: 0.6;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-}
-
-/* ------------------------------------------------------- Sport et eau */
-
-.fact {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-
-.badge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--fill);
-}
-
-.badge[data-water] {
-  background: var(--water-soft);
-  color: var(--water);
-}
-
-.figures {
-  flex: 1 1 6rem;
-  min-width: 0;
-}
-
-.number {
-  min-height: 34px;
-  font-size: 1.625rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-button.number {
-  min-width: 64px;
-  min-height: 44px;
-}
-
-.input {
-  width: 100%;
-  min-height: 44px;
-  font-size: 1.625rem;
-  font-weight: 800;
-}
-
 .caption {
   font-size: 0.875rem;
   color: var(--text-2);
@@ -119,20 +35,6 @@ button.number {
 .choices > button {
   flex: 1 1 5rem;
   padding-inline: 8px;
-}
-
-.session {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* Dans un bouton, le dessin seul, sans son rond. */
-.session > [data-emoji] {
-  width: auto;
-  height: auto;
-  background: none;
-  font-size: 1.25rem;
 }
 
 /* -------------------------------------------------------- Cartes de repas */

@@ -1,23 +1,15 @@
 import { addDays, dayLong } from '../../core/day.ts';
-import { fmt, fmtGrams, fmtKcal, plural } from '../../core/format.ts';
+import { fmt, fmtGrams, fmtKcal, plural, signed } from '../../core/format.ts';
 import { roundTo } from '../../core/numbers.ts';
-import type { Averages, DayFact, Span } from '../../core/progress.ts';
+import type { DayFact, Span } from '../../core/progress.ts';
 import { eatenOf, isPartial, type Eaten } from '../../core/trends.ts';
 
 const NBSP = '\u00a0';
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 export const fmtKg = (kg: number) => `${fmt(kg, 1)}${NBSP}kg`;
-/** « +0,4 », « −1,2 », « 0 » : un écart se dit, il ne se juge pas. */
-export const signed = (x: number, maxDecimals = 0) => `${x > 0 ? '+' : ''}${fmt(x, maxDecimals)}`;
 export const daysText = (n: number) => `${fmt(n)}${NBSP}${plural(n, 'jour')}`;
 export const skippedText = (n: number) => `${daysText(n)} ${plural(n, 'laissé')} de côté`;
-
-/** « 2 100 kcal sur 2 jours ; 5 jours laissés de côté » (S3). */
-export function averageText({ kcal, days, skipped }: Averages): string {
-  const text = `${fmtKcal(kcal)} sur ${daysText(days)}`;
-  return skipped ? `${text}${NBSP}; ${skippedText(skipped)}` : text;
-}
 
 /** Les derniers jours finis, du plus ancien à hier (S3). */
 export const spanDays = (span: Span, today: string): string[] =>

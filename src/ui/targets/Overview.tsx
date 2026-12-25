@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { fmt, fmtGrams } from '../../core/format.ts';
+import { shares } from '../../core/shares.ts';
+import type { Nutrient } from '../../core/types.ts';
 import { cx, Icon, MacroIcons, MACROS, type Macro } from '../kit/index.ts';
 import styles from './Overview.module.css';
-import { shares } from './shares.ts';
 
 interface OverviewProps {
   /** null : pas encore connu, « ? ». */
@@ -52,7 +53,7 @@ export function MacroSplit({ macros }: { macros: Record<Macro, number | null> })
 }
 
 /** Le pictogramme d'un champ, dans un rond à sa couleur. */
-export function Glyph({ of }: { of: Macro | 'kcal' }) {
+export function Glyph({ of }: { of: Nutrient }) {
   return (
     <span className={cx(styles.glyph, styles[`${of}Glyph`])} data-decor>
       <Icon name={of === 'kcal' ? 'flame' : of} size={18} />

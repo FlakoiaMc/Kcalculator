@@ -3,7 +3,7 @@ import styles from './Gauge.module.css';
 import { Icon, type IconName } from './Icon.tsx';
 
 /** La couleur d'une mesure. `text` : les calories, en noir ou en blanc. */
-export type Tone = 'text' | 'accent' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugars' | 'salt' | 'water';
+export type Tone = 'text' | 'accent' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugars' | 'salt';
 
 interface GaugeProps {
   /** Fait ÷ visé. Au-delà de 1, l'anneau entier vaut ce qui est fait et une coupure marque la limite. null : rien à viser. */

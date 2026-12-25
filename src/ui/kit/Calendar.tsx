@@ -3,6 +3,7 @@ import { addDays, dayLong, monthGrid } from '../../core/day.ts';
 import { IconButton } from './Button.tsx';
 import { cx } from './cx.ts';
 import { Pager } from './Pager.tsx';
+import { LETTERS } from './WeekStrip.tsx';
 import styles from './Calendar.module.css';
 
 interface CalendarProps {
@@ -39,7 +40,7 @@ const monthTitle = (month: string) => `${dayLong(`${month}-02`, month).split(' '
 function Month({ month, selected, today, onPick }: CalendarProps & { month: string }) {
   return (
     <div className={styles.grid}>
-      {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((letter, i) => (
+      {LETTERS.map((letter, i) => (
         <span key={i} className={styles.letter} aria-hidden="true">
           {letter}
         </span>

@@ -8,7 +8,7 @@ import { openApp } from './app.ts';
 
 /**
  * Recette de l'étape 8 (PRD, parties 11, 13 et 17), par l'écran seul. Le profil est celui du PRD, en Sèche : 1 961 kcal.
- * Les nombres attendus sont ceux des exemples C20, C21 et S3.
+ * Les nombres attendus sont ceux des exemples C21 et S3.
  */
 const TODAY = '2026-12-24';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -35,28 +35,6 @@ async function plate(db: Db) {
     if (unknown) await addFood(db, entry, mystery, { quantity: 10, unit_label: 'g', unit_amount: 1 });
   };
 }
-
-test('étape 8 une course d’une heure à 6:00 ajoute 510 kcal si le sport n’est pas compris, rien s’il l’est', async ({ page }) => {
-  await openApp(page, { now: `${TODAY}T18:30`, seed: profile });
-  await button(page, 'Ajouter').click();
-  await button(page, 'Sport').click();
-  await page.getByRole('searchbox').fill('course');
-  await button(page, /^Course à pied/).first().click();
-  await page.getByRole('textbox', { name: /allure/i }).fill('6:00');
-  await page.getByRole('textbox', { name: /allure/i }).blur();
-  await expect(page.getByRole('dialog').getByText(/638\s*kcal/).first(), 'annoncé avant « Noter » (S6)').toBeVisible();
-  await button(page, 'Noter').click();
-  await expect(main(page).getByText(/déjà comptée/).first()).toBeVisible();
-  await expect(button(page, /^1.961 − 0$/), 'sport compris : la course ne change rien').toBeVisible();
-
-  await button(page, /^1.961 − 0$/).click();
-  await button(page, /^Setup/).click();
-  await page.getByRole('switch', { name: /contient déjà mon sport/ }).first().click();
-  await button(page, 'Retour').click();
-  await button(page, 'Retour').click();
-  await expect(button(page, /^1.961 \+ 510 sport − 0$/)).toBeVisible();
-  await expect(main(page).getByText(/^264\s*g$/), 'les glucides prennent la différence (C5)').toBeVisible();
-});
 
 test('étape 8 le report : hier il restait 371 kcal, plafond de 200', async ({ page }) => {
   await openApp(page, {
@@ -111,16 +89,4 @@ test('étape 8 une pesée par jour : la seconde remplace la première, « Annule
   await button(page, 'Annuler').click();
   await expect(main(page).getByText(/80,4/).first()).toBeVisible();
   await expect(main(page).getByText('Encore une pesée pour tracer la courbe.'), 'toujours une seule pesée ce jour').toBeVisible();
-});
-
-test('étape 8 25 puis 50 cl d’eau font 0,75 l, et le jour n’est pas « noté » pour autant', async ({ page }) => {
-  await openApp(page, { now: `${TODAY}T08:30`, seed: profile });
-  for (const amount of [/^25\s*cl/, /^50\s*cl/]) {
-    await button(page, 'Ajouter').click();
-    await button(page, amount).click();
-    if (await page.getByRole('dialog').count()) await button(page, 'Terminé').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-  }
-  await expect(main(page).getByText(/0,75\s*l/).first()).toBeVisible();
-  await expect(button(page, /^aujourd'hui, jeudi 24 décembre, rien noté|24 décembre.*rien/i).first()).toBeVisible();
 });

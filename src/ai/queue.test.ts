@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { AiAnalysis, AiLine } from '../core/ai.ts';
-import { analysisOf, cancelAnalysis, claimAnalysis, receiveAnswer, requestAnalysis, requestCorrection } from '../db/analysis.ts';
+import { analysisOf, cancelAnalysis, claimAnalysis, receiveAnswer, requestAnalysis, requestCorrection, startCheck } from '../db/analysis.ts';
 import type { Db } from '../db/db.ts';
 import { createFood } from '../db/foods.ts';
 import { entryView, removeEntry, restore, type Snapshot } from '../db/journal.ts';
@@ -9,8 +9,10 @@ import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
 import { prepare } from '../core/search.ts';
 import { foodItems } from '../db/foods.ts';
+import { writeState } from '../db/state.ts';
 import { connect } from '../ui/live.ts';
 import { AiError, type AiReason, type AiUsage } from './client.ts';
+import { AI_USE } from './options.ts';
 import { workQueue, type Tools } from './queue.ts';
 
 const line = (nom: string, rest: Partial<AiLine> = {}): AiLine => ({
@@ -54,6 +56,7 @@ const state = async (entry: number) => {
 const failure = (reason: AiReason, retryIn?: number) => new AiError(reason, `raison ${reason}`, retryIn);
 
 test('I12 une phrase puis une photo, l’une après l’autre ; une analyse réussie ne se relance pas (I13)', async () => {
+  await writeState(db, AI_USE, { check: false });
   const [text, photo] = [await request('du riz'), await request('sans sauce', 'a.jpg')];
   let together = 0;
   reply = async () => {
@@ -195,4 +198,112 @@ test('I12 supprimée pendant l’appel puis rendue : sa réponse, déjà payée,
   await request('un plat rendu'); // la même phrase, notée une autre fois, repart
   await workQueue(tools);
   assert.equal(calls.length, 2);
+});
+
+// ------------------------------------------------------------- La relecture d'une photo (I18)
+
+const usages = () => calls.map(({ usage }) => usage);
+const named = async (entry: number) => {
+  const { entry: { name }, lines } = (await entryView(db, entry))!;
+  return [name, ...lines.map((l) => `${l.name} ${l.quantity * l.unit_amount}`)];
+};
+
+test('I18 une photo se lit deux fois : même image, liste numérotée ; l’entrée se remplit une fois, sous le nom corrigé', async () => {
+  const entry = await request('sans sauce', 'a.jpg');
+  let seen: string[] | undefined;
+  reply = async (usage) => {
+    if (usage === 'photo') return answer(line('riz blanc'), line('zzz'), line('beurre doux'));
+    seen = await lines(entry);
+    return { ...answer(line('riz blanc', { ligne: 1, grammes: 180, quantite: 180 }), line('beurre demi-sel', { ligne: 3, grammes: 10, quantite: 10 })), nom_entree: 'Riz au beurre' };
+  };
+  await workQueue(tools);
+  assert.deepEqual(usages(), ['photo', 'check']);
+  assert.ok(calls[1]!.photo);
+  assert.match(calls[1]!.text!, /sans sauce/);
+  assert.match(calls[1]!.text!, /^1\. riz blanc .*Riz blanc, cuit$/m);
+  assert.deepEqual(seen, [], 'rien ne s’écrit avant la relecture');
+  assert.deepEqual(await named(entry), ['Riz au beurre', 'Riz blanc, cuit 180', 'Beurre demi-sel 10']);
+  assert.equal((await analysisOf(db, entry))!.checked, true);
+  await workQueue(tools);
+  assert.equal(calls.length, 2);
+});
+
+test('I18 seules les lignes nouvelles ou renommées se cherchent de nouveau', async () => {
+  const entry = await request('', 'a.jpg');
+  const [tart, rice] = [line('tarte'), line('riz blanc')];
+  reply = (usage, index) => (index === 0 ? answer(rice, tart) : usage === 'choice' ? { choix: [{ ligne: 2, candidat: 2 }] } : answer(line('beurre doux'), { ...tart, ligne: 2 }));
+  await workQueue(tools);
+  assert.deepEqual(usages(), ['photo', 'choice', 'check']); // la tarte ne se départage pas deux fois
+  const checked = calls[2]!.text!.match(/^2\. tarte.*aliment de la base : (.*)$/m)![1];
+  assert.deepEqual(await lines(entry), ['Beurre doux', checked]);
+});
+
+test('I18 la relecture échoue, refuse, se coupe ou ne voit rien : la première lecture sert', async () => {
+  const bad = [failure('refused'), failure('busy', 90), failure('bad_answer'), { statut: 'ok' }, answer({ ...line('riz'), kcal: 155 } as AiLine), { ...answer(), statut: 'illisible' }];
+  for (const second of bad) {
+    const entry = await request('', 'a.jpg');
+    calls = [];
+    reply = (usage) => (usage === 'photo' ? answer(line('riz blanc')) : second);
+    await workQueue(tools);
+    await workQueue(tools);
+    assert.deepEqual([usages(), await named(entry)], [['photo', 'check'], ['Repas', 'Riz blanc, cuit 100']]);
+    const view = (await analysisOf(db, entry))!;
+    assert.deepEqual([view.state, view.checked, view.error], ['done', false, null]);
+  }
+});
+
+test('I18 sans réseau entre les deux lectures : elle attend, puis reprend à la relecture', async () => {
+  const [entry, next] = [await request('', 'a.jpg'), await request('du riz')];
+  reply = (usage) => (usage === 'photo' ? answer(line('riz blanc')) : failure('offline'));
+  assert.equal(await workQueue(tools), true);
+  assert.deepEqual([usages(), await lines(entry)], [['photo', 'check'], []]);
+  const view = (await analysisOf(db, entry))!;
+  assert.deepEqual([view.state, view.error, view.checked], ['answered', 'raison offline', false]);
+  reply = () => answer(line('riz blanc', { ligne: 1 }));
+  await workQueue(tools);
+  assert.deepEqual(usages(), ['photo', 'check', 'check', 'text']);
+  assert.deepEqual([await lines(entry), await lines(next)], [['Riz blanc, cuit'], ['Riz blanc, cuit']]);
+});
+
+test('I18 tuée pendant la relecture, elle la reprend sans repayer la première lecture', async () => {
+  const entry = await request('', 'a.jpg');
+  const job = (await claimAnalysis(db, now))!;
+  await receiveAnswer(db, job.id, { json: answer(line('riz blanc')), model: 'essai' });
+  await startCheck(db, job.id, now);
+  assert.equal((await analysisOf(db, entry))!.checking, true);
+  reply = () => answer(line('riz blanc', { ligne: 1, grammes: 120, quantite: 120 }));
+  await workQueue(tools);
+  assert.deepEqual([usages(), await named(entry)], [['check'], ['Repas', 'Riz blanc, cuit 120']]);
+});
+
+test('I18 option éteinte : une seule lecture ; doublons réunis et poids nuls retirés quand même', async () => {
+  await writeState(db, AI_USE, { check: false });
+  const entry = await request('', 'a.jpg');
+  reply = () => answer(line('riz blanc'), line('beurre doux', { grammes: 0, quantite: 0 }), line('riz blanc', { grammes: 50, quantite: 50 }));
+  await workQueue(tools);
+  assert.deepEqual([usages(), await named(entry)], [['photo'], ['Repas', 'Riz blanc, cuit 150']]);
+  assert.equal((await analysisOf(db, entry))!.checked, false);
+});
+
+test('I18 saisie à la main pendant la relecture : sa réponse se jette', async () => {
+  const entry = await request('', 'a.jpg');
+  reply = async (usage) => {
+    if (usage === 'check') await cancelAnalysis(db, entry);
+    return answer(line('riz blanc', { ligne: usage === 'check' ? 1 : 0 }));
+  };
+  await workQueue(tools);
+  assert.deepEqual([(await state(entry))[0], await lines(entry)], ['cancelled', []]);
+});
+
+test('I12 I18 supprimée pendant la relecture puis rendue : aucune des deux lectures ne se repaie', async () => {
+  const entry = await request('gardée', 'a.jpg');
+  let before: Snapshot;
+  reply = async (usage) => {
+    if (usage === 'check') before = await removeEntry(db, entry);
+    return answer(line('riz blanc', { ligne: usage === 'check' ? 1 : 0 }));
+  };
+  await workQueue(tools);
+  await restore(db, before!);
+  await workQueue(tools);
+  assert.deepEqual([usages(), await lines(entry)], [['photo', 'check'], ['Riz blanc, cuit']]);
 });

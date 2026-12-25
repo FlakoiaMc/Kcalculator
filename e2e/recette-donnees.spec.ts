@@ -1,7 +1,6 @@
 /** Recette, parties 14 à 16 : la sauvegarde complète, les saisies interrompues, tout écran sans réseau. */
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { BODY_PHOTOS } from '../src/db/analysis.ts';
 import { writeState } from '../src/db/state.ts';
 import type { Db } from '../src/db/db.ts';
 import { createFood, setUserUnit } from '../src/db/foods.ts';
@@ -18,9 +17,11 @@ import { month, plate, TODAY } from './decor.ts';
 const noOff = (page: Page) => page.route(/openfoodfacts\.org/, (route) => route.abort());
 const now = `${TODAY}T12:40`;
 const KEY = 'sk-ant-essai-secret';
+/** Une image d'un point : assez pour demander l'analyse d'une photo. */
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
-/** Le + flottant : la carte du sport a aussi son bouton « Ajouter ». */
+/** Le + flottant. */
 const plus = (page: Page) => page.locator('button[aria-label="Ajouter"]');
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 
@@ -51,7 +52,10 @@ export async function everything(db: Db): Promise<void> {
     [entry],
   );
   await writeState(db, 'goalWeight.essai', 75);
-  await writeState(db, BODY_PHOTOS, [{ day: '2026-10-01', file: 'ancien-iphone.jpg' }]);
+  // Ce que notait une version d'avant : plus rien ne s'en sert, tout s'importe quand même.
+  await db.run("INSERT INTO water (day, ml) VALUES ('2026-12-23', 1250)");
+  await db.run("INSERT INTO workout (day, time, name, minutes, net_kcal) VALUES ('2026-12-23', '18:10', 'Course à pied', 40, 425)");
+  await writeState(db, 'body.photos', [{ day: '2026-10-01', file: 'ancien-iphone.jpg' }]);
 }
 
 async function dump(bytes: Buffer, path: string) {
@@ -63,7 +67,7 @@ async function dump(bytes: Buffer, path: string) {
   for (const { name } of tables) {
     const rows = await db.all<Record<string, unknown>>(`SELECT * FROM "${name}"`);
     all[name] = rows
-      .filter(({ key }) => name !== 'app_state' || !/^(export|draft)\.|^body\.photos$/.test(String(key)))
+      .filter(({ key }) => name !== 'app_state' || !/^(export|draft)\./.test(String(key)))
       .map(({ updated_at, ...row }) => JSON.stringify(name === 'app_state' ? row : { ...row, updated_at }))
       .sort();
   }
@@ -106,7 +110,7 @@ test('D6 D7 une base qui contient de tout passe d’un iPhone à l’autre sans 
   await noOff(fresh);
   await openApp(fresh, {
     now,
-    seed: async (db) => writeState(db, BODY_PHOTOS, [{ day: '2026-12-01', file: 'ici.jpg' }]),
+    seed: async () => {},
   });
   await tab(fresh, 'Réglages');
   const picking = fresh.waitForEvent('filechooser');
@@ -117,9 +121,6 @@ test('D6 D7 une base qui contient de tout passe d’un iPhone à l’autre sans 
   await fresh.waitForTimeout(1500);
   const after = await dump(await exported(fresh), info.outputPath('apres.db'));
   for (const table of Object.keys(before)) expect(after[table], table).toEqual(before[table]);
-  const states = openNode(info.outputPath('apres.db'));
-  expect((await states.get<{ value: string }>('SELECT value FROM app_state WHERE key = ?', [BODY_PHOTOS]))!.value).toContain('ici.jpg');
-  await states.close();
   for (const page of [old, fresh]) await tab(page, 'Accueil');
   // Sans sa photo, restée sur l'ancien iPhone, le repas montre ses aliments en dessins : seule différence permise.
   const text = async (page: Page) => (await page.getByRole('main').innerText()).replace(/\p{Extended_Pictographic}\n/gu, '');
@@ -138,7 +139,7 @@ const stored = (page: Page) =>
     return asking.result as string[];
   });
 
-test('D7 D12 base disparue, sauvegarde importée : les photos de progression encore sur l’iPhone restent', async ({ page }) => {
+test('D7 D12 base disparue, sauvegarde importée : la photo d’un repas reste, celles de progression s’effacent', async ({ page }) => {
   await noOff(page);
   await openApp(page, { now, seed: everything });
   await plate(page); // range aussi une image de repas
@@ -154,7 +155,7 @@ test('D7 D12 base disparue, sauvegarde importée : les photos de progression enc
   await page.reload();
   await plus(page).waitFor();
   await page.waitForTimeout(1000);
-  expect(await stored(page)).toEqual(['ancien-iphone.jpg', 'plat.jpg']);
+  expect(await stored(page), 'plus citée, effacée au lancement').toEqual(['plat.jpg']);
 
   await page.route('**/vide.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
   await page.goto('./vide.html');
@@ -165,9 +166,7 @@ test('D7 D12 base disparue, sauvegarde importée : les photos de progression enc
   await (await picking).setFiles({ name: 'a.db', mimeType: 'application/octet-stream', buffer: file });
   await plus(page).waitFor();
   await page.waitForTimeout(1500);
-  expect(await stored(page)).toEqual(['ancien-iphone.jpg', 'plat.jpg']);
-  await tab(page, 'Progrès');
-  await expect(button(page, /^Voir la photo/)).toBeVisible();
+  expect(await stored(page)).toEqual(['plat.jpg']);
 });
 
 test('D4 une phrase de correction interrompue : la feuille se rouvre avec elle', async ({ page }) => {
@@ -342,9 +341,13 @@ test.describe('réseau coupé', () => {
       await dialog.or(page.getByRole('region')).getByRole('textbox').last().fill('4006381333931');
       await page.keyboard.press('Enter');
     });
-    await open('phrase', async () => (await type('deux œufs et du pain grillé'), button(page, /^Détailler avec l.IA/).click()));
+    await open('phrase', async () => (await type('deux œufs et du pain grillé'), await button(page, 'Lire la phrase').click(), button(page, "C'est bon").waitFor())); // A16
+    await open('photo', async () => {
+      await plus(page).click();
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page, 'Photothèque').click()]);
+      await chooser.setFiles({ name: 'repas.png', mimeType: 'image/png', buffer: Buffer.from(PIXEL, 'base64') });
+    });
     await open('repas en attente', () => page.getByRole('main').getByRole('button', { name: /attente/ }).last().click());
-    await open('sport', async () => (await plus(page).click(), button(page, 'Sport').click()));
     await open('portion', async () => (await type('chili du'), dialog.getByRole('button', { name: /^Chili du/ }).first().click()));
     await open('fiche', () => menu('granola', 'Granola maison', /^Modifier/));
     await open('recette', () => menu('chili du', 'Chili du dimanche', /^(Ouvrir|Modifier)/));
@@ -352,8 +355,6 @@ test.describe('réseau coupé', () => {
     await open('score', () => button(page, /^Score/).click());
     await open('progrès', () => tab(page, 'Progrès'));
     await open('pesées', async () => (await tab(page, 'Progrès'), button(page, /^Visé|^Choisir un poids visé/).click()));
-    await open('jalons', async () => (await tab(page, 'Progrès'), button(page, /^Jalons/).click()));
-    await open('photos', async () => (await tab(page, 'Progrès'), button(page, /^Voir la photo|^Comparer/).click()));
     await open('réglages', () => tab(page, 'Réglages'));
     await open('vérifier la clé', async () => (await tab(page, 'Réglages'), await button(page, 'Vérifier').click(), page.getByText('Pas de réseau.').waitFor()));
     for (const name of [/^Cibles/, /^Mon objectif/, /^Mon corps/, /^Sources/]) await open(String(name), async () => (await tab(page, 'Réglages'), button(page, name).click()));

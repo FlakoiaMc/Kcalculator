@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { AiLabel } from '../src/core/ai.ts';
 import { addFood, openApp } from './app.ts';
-import { fakeClaude, meal, nothing, type ClaudeCall } from './claude.ts';
+import { fakeClaude, lostNetwork, meal, nothing, type ClaudeCall } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
 /** Recette de la partie 10, vue de l'écran : pannes, attentes, réponses piégées. */
@@ -475,15 +475,15 @@ test('I14 pendant l’attente d’une correction, une ligne retirée et une ajou
   await expect(entry(page)).toContainText('Lait demi');
 });
 
-test('I12 la clé retirée pendant qu’un repas attend : la carte le dit au retour du réseau', async ({ page, context }) => {
+test('I12 la clé retirée pendant qu’un repas attend : la carte le dit au retour du réseau', async ({ page }) => {
   await fakeClaude(page, with1(() => RICE));
+  const networkBack = await lostNetwork(page);
   await openApp(page, { now, seed });
   await expect(button(page, 'Ajouter')).toBeVisible();
-  await context.setOffline(true);
   await detail(page, 'plat de mamie');
   await expect(card(page, 'plat de mamie')).toContainText('En attente du réseau');
   await page.evaluate(() => localStorage.removeItem('kcal.key'));
-  await context.setOffline(false);
+  await networkBack();
   await page.waitForTimeout(800);
   await card(page, 'plat de mamie').getByRole('button').first().click();
   await page.waitForTimeout(400);

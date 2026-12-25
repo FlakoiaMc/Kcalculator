@@ -6,7 +6,6 @@ import { fitMacros } from './fit.ts';
 const input = (kg: number, height = 175): EstimateInput => ({
   body: { sex: 'male', birth: '1996-01-01', height, body_fat: null, formula: 'mifflin' },
   ...{ kg, today: '2026-12-24', week: { hours: {}, mets: {}, sports: [] }, goal: 'cut', proteinPerKg: 2.4, fatPerKg: 0.9 },
-  sportMode: 'included',
 });
 
 test('C2 C16 160 kg en sèche : les protéines baissent d’un cran, les calories et les lipides ne bougent pas', () => {

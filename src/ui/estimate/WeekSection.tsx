@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ACTIVITIES, DAY_LINES, LEISURE_MET, PACE } from '../../core/activities.ts';
-import type { SportMode, Week, WeekSport } from '../../core/estimate.ts';
+import type { Week, WeekSport } from '../../core/estimate.ts';
 import { fmt } from '../../core/format.ts';
 import { ActionRow, IconButton, List, NumberField, Row, SearchField, Section, Stepper, StepperField } from '../kit/index.ts';
 import { snap, stepBy } from './choice.ts';
@@ -24,12 +24,11 @@ interface WeekSectionProps {
   week: Week;
   /** Heures restantes, calculées. */
   leisure: number;
-  sportMode: SportMode;
   onChange: (week: Week) => void;
 }
 
 /** La semaine type, ses sports et ses MET (C11, C12). */
-export function WeekSection({ week, leisure, sportMode, onChange }: WeekSectionProps) {
+export function WeekSection({ week, leisure, onChange }: WeekSectionProps) {
   const [advanced, setAdvanced] = useState(false);
   const setMet = (id: string, usual: number, met: number) => {
     const { [id]: _, ...others } = week.mets;
@@ -56,14 +55,7 @@ export function WeekSection({ week, leisure, sportMode, onChange }: WeekSectionP
         </div>
       </Section>
       <Section title="Sports" aside="heures par semaine">
-        <div className={styles.stack}>
-          <Sports sports={week.sports} onChange={(sports) => onChange({ ...week, sports })} />
-          {sportMode === 'daily' && (
-            <p className={styles.help}>
-              Ces sports n'entrent pas dans ce calcul : ton setup ajoute chaque séance le jour où tu la notes.
-            </p>
-          )}
-        </div>
+        <Sports sports={week.sports} onChange={(sports) => onChange({ ...week, sports })} />
       </Section>
       <div className={styles.stack}>
         <List>

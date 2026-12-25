@@ -68,7 +68,7 @@ test('C3 les champs de l’écran Cibles reçoivent ces mêmes bornes', () => {
 test('C5 les glucides du jour prennent la différence', () => {
   assert.equal(carbsFor(1961, 192, 72), 136); // C19
   assert.equal(carbsFor(1718, 204, 77), 52); // C17
-  assert.equal(carbsFor(2471, 192, 72), 264); // C20 : 510 kcal de sport
+  assert.equal(carbsFor(2471, 192, 72), 264); // 510 kcal de plus, toutes en glucides
   assert.equal(carbsFor(2161, 192, 72), 186); // C21 : 200 kcal de report
 });
 

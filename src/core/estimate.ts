@@ -26,6 +26,7 @@ export interface Week {
   sports: WeekSport[];
 }
 
+/** La colonne sport_mode de la base. Sans effet : la cible contient toujours le sport de la semaine type. */
 export type SportMode = 'included' | 'daily';
 
 export interface EstimateInput {
@@ -36,7 +37,6 @@ export interface EstimateInput {
   goal: GoalId;
   proteinPerKg: number;
   fatPerKg: number;
-  sportMode: SportMode;
 }
 
 export interface Estimate {
@@ -101,13 +101,13 @@ function split(kcal: number, protein: number, fat: number, bmr: number) {
 
 /** Portage de moteur-corrige.mjs (C13). Suppose le corps complet : `missing` ne rend rien. `activities` : les MET d'origine, pour les essais (S8). */
 export function estimate(input: EstimateInput, activities: readonly Activity[] = ACTIVITIES): Estimate {
-  const { body, kg, today, week, goal, proteinPerKg, fatPerKg, sportMode } = input;
+  const { body, kg, today, week, goal, proteinPerKg, fatPerKg } = input;
   const bmr = bmrOf(body, kg, today);
   const lines = DAY_LINES.map((line) => ({
     hours: week.hours[line.id] ?? line.hours,
     met: week.mets[line.id] ?? line.met,
   }));
-  const sports = sportMode === 'included' ? week.sports : [];
+  const { sports } = week;
   const busy = sum(lines, (l) => l.hours) + sum(sports, (s) => s.hours) / 7;
   const leisure = Math.max(0, 24 - busy);
   const sportMet = sum(sports, (s) => s.hours * metOf(s.id, s.pace, activities)) / 7;

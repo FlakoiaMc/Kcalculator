@@ -66,7 +66,7 @@ test('C10 la dernière pesée jusqu’au jour demandé, compris', async () => {
   assert.deepEqual([await on('2026-12-19'), await on('2026-12-23'), await on('2026-12-24')], [undefined, 81, 80]);
 });
 
-test('S6 avant la première pesée, c’est elle qui vaut ; ensuite, la dernière', async () => {
+test('C17 avant la première pesée, c’est elle qui vaut ; ensuite, la dernière', async () => {
   const db = await fresh();
   assert.equal(await weighingFor(db, '2026-12-24'), null);
   await weigh(db, '2026-12-20', 81);

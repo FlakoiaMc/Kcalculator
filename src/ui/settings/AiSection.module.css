@@ -13,7 +13,7 @@
 }
 
 .name {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -55,4 +55,24 @@
 
 .after {
   margin-top: 10px;
+}
+
+/* Sans clé ni dépense, la carte ne montre rien : pas de vide à sa place. */
+.after:empty {
+  display: none;
+}
+
+.uses {
+  container-type: inline-size;
+}
+
+.icon {
+  flex: none;
+}
+
+/* Texte très grand : la place va aux mots. */
+@container (max-width: 11rem) {
+  .icon {
+    display: none;
+  }
 }

@@ -43,7 +43,7 @@ export async function lastWeighing(db: Db, day: string): Promise<{ day: string; 
   return row ?? null;
 }
 
-/** Celle qui vaut pour ce jour ; avant la toute première, c'est elle : la séance d'hier se calcule quand même (S6). */
+/** Celle qui vaut pour ce jour ; avant la toute première, c'est elle : le métabolisme d'hier se calcule quand même (C17). */
 export async function weighingFor(db: Db, day: string): Promise<{ day: string; kg: number } | null> {
   const last = await lastWeighing(db, day);
   return last ?? (await db.get<{ day: string; kg: number }>('SELECT day, kg FROM weighing ORDER BY day LIMIT 1')) ?? null;

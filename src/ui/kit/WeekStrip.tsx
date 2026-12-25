@@ -1,10 +1,11 @@
 import { addDays, dayLong, weekOf } from '../../core/day.ts';
-import { dayStatusLabel, type DayStatus } from './Badge.tsx';
+import type { DayStatus } from '../../core/progress.ts';
+import { dayStatusLabel } from './Badge.tsx';
 import { cx } from './cx.ts';
 import { Pager } from './Pager.tsx';
 import styles from './WeekStrip.module.css';
 
-const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+export const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 export interface DayRing {
   status: DayStatus;

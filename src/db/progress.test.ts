@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { netKcal } from '../core/budget.ts';
 import { addDays } from '../core/day.ts';
 import { DAY_LINES } from '../core/activities.ts';
 import type { Body, Week } from '../core/estimate.ts';
+import { inspect, replaceAll } from './backup.ts';
 import { weigh, writeBody, writeWeek } from './body.ts';
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
@@ -13,7 +13,6 @@ import { openNode } from './node.ts';
 import { budgetsOf, dayFacts, recalculated, weighings } from './progress.ts';
 import { activeSetup, applyProposal, type Proposal } from './setups.ts';
 import { budgetOn, saveTargets, setRollover } from './targets.ts';
-import { addWorkout } from './workouts.ts';
 
 const [D1, D2, D3, D4, D5] = ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'];
 const CUT = { kcal: 1961, protein: 192, carbs: 136, fat: 72 };
@@ -32,17 +31,12 @@ const fresh = async () => {
     await addFood(db, entry, plate, { quantity: kcal, unit_label: 'assiette', unit_amount: 1 });
     if (unknown) await addFood(db, entry, mystery, { quantity: 10, unit_label: 'g', unit_amount: 1 });
   };
-  const run = (day: string) =>
-    addWorkout(db, {
-      ...{ day, time: '18:00', activity_id: 'run', name: 'Course à pied' },
-      ...{ minutes: 60, met: 10, net_kcal: netKcal(1780, 60, 10) },
-    });
-  return { db, eat, run };
+  return { db, eat };
 };
 
-/** La Sèche du PRD, sport compté chaque jour. */
+/** La Sèche du PRD. */
 const TRACE = { day: D1, kg: 80, bmr: 1780, nap: 1.377, dej: 2451.2, protein_per_kg: 2.4, fat_per_kg: 0.9, floor: false };
-const DAILY: Proposal = { target: CUT, goal: 'cut', delta: -0.2, sport_mode: 'daily', trace: TRACE, setupId: null };
+const CUTTING: Proposal = { target: CUT, goal: 'cut', delta: -0.2, sport_mode: 'included', trace: TRACE, setupId: null };
 
 /** Note le SQL demandé, sans rien changer. */
 const listen = (db: Db, asked: string[]): Db => ({
@@ -51,15 +45,14 @@ const listen = (db: Db, asked: string[]): Db => ({
   get: (sql, params) => (asked.push(sql), db.get(sql, params)),
 });
 
-test('C20, C21 scénario de référence, étape 9 : sport et report', async () => {
-  const { db, eat, run } = await fresh();
-  await applyProposal(db, DAILY, CUT, D1);
+test('C21 scénario de référence, étape 9 : le report', async () => {
+  const { db, eat } = await fresh();
+  await applyProposal(db, CUTTING, CUT, D1);
   await setRollover(db, 200, D1);
-  await run(D1);
   const budget = async (day: string) => (await budgetOn(db, day))!;
   const first = await budget(D1);
-  assert.deepEqual([first.kcal, first.sport, first.carbs], [2471, 510, 264]);
-  await eat(D1, 2100);
+  assert.deepEqual([first.kcal, first.carbs], [1961, 136]);
+  await eat(D1, 1590);
   const next = await budget(D2);
   assert.deepEqual([next.report, next.kcal, next.carbs], [200, 2161, 186]);
   await eat(D2, 2011);
@@ -71,21 +64,18 @@ test('C20, C21 scénario de référence, étape 9 : sport et report', async () =
   assert.equal((await budget(D5)).report, 0, 'après un jour incomplet');
 });
 
-test('S3 les faits d’un jour : total, entrées, attente, inconnues et sport ; un jour sans entrée n’en a pas', async () => {
-  const { db, eat, run } = await fresh();
+test('S3 les faits d’un jour : total, entrées, attente et inconnues ; un jour sans entrée n’en a pas', async () => {
+  const { db, eat } = await fresh();
   await eat(D1, 500);
   await eat(D2, 900, true);
   await createEntry(db, { day: D2, time: '20:00' });
-  await run(D2);
-  await run(D2);
-  await run(D3);
   await eat(D4, 700);
   const facts = await dayFacts(db, D1, D3);
   assert.deepEqual(
-    facts.map(({ day, entries, pending, kcal, kcal_unknown, net_kcal }) => [day, entries, pending, kcal, kcal_unknown, Math.round(net_kcal)]),
+    facts.map(({ day, entries, pending, kcal, kcal_unknown }) => [day, entries, pending, kcal, kcal_unknown]),
     [
-      [D1, 1, 0, 500, 0, 0],
-      [D2, 2, 1, 900, 1, 1276],
+      [D1, 1, 0, 500, 0],
+      [D2, 2, 1, 900, 1],
     ],
   );
 });
@@ -120,12 +110,11 @@ test('C21 la chaîne ne passe pas sous le jour où le report s’est allumé', a
   assert.deepEqual([...(await budgetsOf(db, [])).keys()], []);
 });
 
-test('partie 16 le budget ne parcourt jamais tout le journal, report et sport allumés', async () => {
-  const { db, eat, run } = await fresh();
-  await applyProposal(db, DAILY, CUT, D1);
+test('partie 16 le budget ne parcourt jamais tout le journal, report allumé', async () => {
+  const { db, eat } = await fresh();
+  await applyProposal(db, CUTTING, CUT, D1);
   await setRollover(db, 200, D1);
   await eat(D1, 1000);
-  await run(D1);
   const plans: string[] = [];
   const explain: Db['all'] = async (sql, params) => {
     const plan = await db.all<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, params);
@@ -134,7 +123,7 @@ test('partie 16 le budget ne parcourt jamais tout le journal, report et sport al
   };
   await budgetsOf({ ...db, all: explain, get: async (sql, params) => (await explain<any>(sql, params))[0] }, [D2]);
   assert.ok(plans.length);
-  assert.deepEqual(plans.filter((detail) => /^SCAN (e|l|w|entry|entry_line|workout|target_period)\b(?!.*INDEX)/.test(detail)), []);
+  assert.deepEqual(plans.filter((detail) => /^SCAN (e|l|entry|entry_line|target_period)\b(?!.*INDEX)/.test(detail)), []);
 });
 
 test('S2 toutes les pesées, la plus ancienne d’abord', async () => {
@@ -146,7 +135,7 @@ test('S2 toutes les pesées, la plus ancienne d’abord', async () => {
 
 const MAN: Body = { sex: 'male', birth: '1996-06-15', height: 180, body_fat: null, formula: 'mifflin' };
 const WEEK: Week = { hours: Object.fromEntries(DAY_LINES.map((l) => [l.id, l.hours])), mets: {}, sports: [] };
-const estimated = async (proposal: Proposal = DAILY) => {
+const estimated = async (proposal: Proposal = CUTTING) => {
   const { db } = await fresh();
   await writeBody(db, MAN);
   await applyProposal(db, proposal, proposal.target, D1);
@@ -163,7 +152,7 @@ test('C22 une pesée qui déplace la cible d’au moins 50 kcal en propose une n
   const proposal = (await recalculated(db, D3))!;
   assert.deepEqual(proposal.target, { kcal: 1906, protein: 180, carbs: 144, fat: 68 });
   const { trace, target, ...rest } = proposal;
-  assert.deepEqual(rest, { goal: 'cut', delta: -0.2, sport_mode: 'daily', setupId: before!.id });
+  assert.deepEqual(rest, { goal: 'cut', delta: -0.2, sport_mode: 'included', setupId: before!.id });
   assert.deepEqual([trace.day, trace.kg, trace.bmr, trace.protein_per_kg, trace.floor], [D3, 75, 1730, 2.4, false]);
   assert.deepEqual(await activeSetup(db), before);
   await applyProposal(db, proposal, target, D3);
@@ -190,10 +179,35 @@ test('C22 rien pour un setup ajusté ou fait à la main, sans cible, ni avec un 
 
 test('C22 une cible prise au plancher y reste : métabolisme de base arrondi au-dessus', async () => {
   const floor = { kcal: 1780, protein: 192, carbs: 91, fat: 72 };
-  const proposal = { ...DAILY, goal: 'cut-aggressive', delta: -0.25, target: floor, trace: { ...TRACE, floor: true } } as const;
+  const proposal = { ...CUTTING, goal: 'cut-aggressive', delta: -0.25, target: floor, trace: { ...TRACE, floor: true } } as const;
   const db = await estimated(proposal);
   await writeWeek(db, { ...WEEK, hours: { ...WEEK.hours, sleep: 14, work: 2 } });
   await weigh(db, D2, 70);
   const { target, trace } = (await recalculated(db, D2))!;
   assert.deepEqual([target.kcal, trace.floor], [1680, true]);
+});
+
+/** Une base d'avant la revue : un setup réglé sur « chaque séance s'ajoute », et des séances. */
+const old = async () => {
+  const { db, eat } = await fresh();
+  await applyProposal(db, { ...CUTTING, sport_mode: 'daily' }, CUT, D1);
+  await db.run("INSERT INTO workout (day, time, name, minutes, net_kcal) VALUES (?, '18:00', 'Padel', 60, 638), (?, '18:00', 'Padel', 60, 638)", [D1, D2]);
+  await eat(D1, 1590);
+  return db;
+};
+
+test('C21 les séances d’avant la revue ne changent plus aucun budget', async () => {
+  const db = await old();
+  const all = await budgetsOf(db, [D1, D2]);
+  assert.deepEqual([D1, D2].map((day) => all.get(day)!.kcal), [1961, 1961]);
+  assert.deepEqual((await dayFacts(db, D1, D2)).map(({ day }) => day), [D1]);
+});
+
+test('D7 une vieille sauvegarde avec des séances s’importe toujours', async () => {
+  const from = await old();
+  const { db } = await fresh();
+  await inspect(from, db);
+  await replaceAll(db, from);
+  assert.equal((await db.all('SELECT id FROM workout')).length, 2);
+  assert.equal((await budgetOn(db, D2))!.kcal, 1961);
 });

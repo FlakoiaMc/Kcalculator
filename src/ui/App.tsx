@@ -28,9 +28,6 @@ import { CopySheet } from './screens/CopySheet.tsx';
 import { PortionSheet } from './screens/PortionSheet.tsx';
 import { RecipeScreen } from './screens/RecipeScreen.tsx';
 import { Progress } from './screens/Progress.tsx';
-import { WorkoutSheet } from './screens/WorkoutSheet.tsx';
-import { BadgesScreen } from './screens/BadgesScreen.tsx';
-import { BodyPhotosScreen } from './screens/BodyPhotosScreen.tsx';
 import { ScoreSheet } from './screens/ScoreSheet.tsx';
 import { WeightsScreen } from './screens/WeightsScreen.tsx';
 import { WelcomeScreen } from './screens/WelcomeScreen.tsx';
@@ -61,10 +58,6 @@ function renderLayer(layer: Layer): ReactNode {
         return <SetupsScreen />;
       case 'weights':
         return <WeightsScreen />;
-      case 'badges':
-        return <BadgesScreen />;
-      case 'bodyPhotos':
-        return <BodyPhotosScreen />;
       case 'welcome':
         return <WelcomeScreen {...screen} />;
       case 'recipe':
@@ -89,8 +82,6 @@ function renderLayer(layer: Layer): ReactNode {
       return <ConfirmSheet {...sheet} />;
     case 'calendar':
       return <CalendarSheet {...sheet} />;
-    case 'workout':
-      return <WorkoutSheet {...sheet} />;
     case 'score':
       return <ScoreSheet {...sheet} />;
     case 'copy':

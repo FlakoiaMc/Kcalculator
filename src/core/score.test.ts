@@ -5,7 +5,7 @@ import { totals } from './nutrition.ts';
 import { dayScore, lowestPart, scoreGaps, type ScorePart } from './score.ts';
 import type { Totals } from './types.ts';
 
-const budget: Budget = { kcal: 2000, protein: 100, carbs: 260, fat: 62, base: 2000, sport: 0, report: 0 };
+const budget: Budget = { kcal: 2000, protein: 100, carbs: 260, fat: 62, base: 2000, report: 0 };
 const full: Totals = { ...totals([]), kcal: 2000, protein: 100, carbs: 260, fat: 62, fiber: 30, sugars: 60, salt: 4 };
 const points = (key: ScorePart['key'], change: Partial<Totals>) =>
   dayScore({ ...full, ...change }, budget, 0)!.parts.find((part) => part.key === key)!.points;

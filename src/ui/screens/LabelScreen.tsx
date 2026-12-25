@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { hasKey, useHasKey } from '../../ai/key.ts';
 import { AnswerError, readLabel } from '../../ai/answers.ts';
 import { AiError, aiMessage, ask } from '../../ai/client.ts';
 import { reducePhoto } from '../../ai/image.ts';
@@ -15,9 +16,10 @@ import { fillForm, type LabelForm } from '../label/form.ts';
 import { Form, formProblem } from '../label/Form.tsx';
 import { heldPhoto, holdPhoto } from '../label/photo.ts';
 import { currentDb } from '../live.ts';
-import { back } from '../nav.ts';
+import { back, goTab } from '../nav.ts';
 
 const OFFLINE = "Pas de réseau. Recopie les valeurs de l'étiquette.";
+const NO_KEY = "Sans clé Claude, l'étiquette se recopie à la main.";
 const CUT = 'Lecture interrompue.';
 const UNREADABLE = "Le tableau ne se lit pas. Reprends-le de plus près, bien à plat.";
 
@@ -39,6 +41,7 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
   const [cut, setCut] = useState(false);
   /** Gardée après la lecture : la fiche se compare à l'étiquette. */
   const [seen, setSeen] = useState<Blob>();
+  const keyed = useHasKey();
 
   useEffect(() => holdPhoto(), []);
 
@@ -55,7 +58,8 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
 
   useEffect(() => {
     if (!photo) {
-      if (!form && !navigator.onLine) void typeByHand(OFFLINE);
+      if (!form && !hasKey()) void typeByHand();
+      else if (!form && !navigator.onLine) void typeByHand(OFFLINE);
       return;
     }
     if (cut) return;
@@ -118,6 +122,16 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
         }
       >
         {seen && <Snapshot photo={seen} />}
+        {!keyed && (
+          <>
+            <p className={`${styles.about} ${styles.quiet}`} role="status">
+              {NO_KEY}
+            </p>
+            <Button wide icon="key" onPress={() => goTab('settings')}>
+              Ajouter une clé
+            </Button>
+          </>
+        )}
         <Form form={form} note={note} onChange={setForm} />
       </Screen>
     );

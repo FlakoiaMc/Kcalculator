@@ -3,7 +3,7 @@ import { useHasKey } from '../../ai/key.ts';
 import { GOALS } from '../../core/activities.ts';
 import { dayOf } from '../../core/day.ts';
 import { ageOn, BODY_LIMITS } from '../../core/estimate.ts';
-import { fmt, fmtGrams, fmtKcal } from '../../core/format.ts';
+import { fmt, fmtGrams, fmtKcal, signed } from '../../core/format.ts';
 import { roundTo } from '../../core/numbers.ts';
 import type { Db } from '../../db/db.ts';
 import { ignoreDoubleTap } from '../kit/press.ts';
@@ -11,6 +11,7 @@ import { Button, List, MACROS, Panel, Row, StatCard, StatRow } from '../kit/inde
 import { useLayer } from '../layer.ts';
 import { write } from '../live.ts';
 import { push, useNav } from '../nav.ts';
+import { signedPercent } from '../setups/GoalTile.tsx';
 import { floorText } from '../targets/floor.ts';
 import { problem } from '../targets/form.ts';
 import { toast } from '../toast.ts';
@@ -45,7 +46,7 @@ const SESSIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((value) => ({ value, label: String
 const AIMS = GOALS.map(({ id, label, delta }) => ({
   value: id,
   label,
-  aside: `${delta > 0 ? '+' : ''}${fmt(delta * 100)}\u00a0%`,
+  aside: signedPercent(delta),
 }));
 
 /** Une question du parcours du premier lancement ; la dernière est le plan. Rien n'y est obligatoire pour noter (partie 3, règle 7). */
@@ -123,7 +124,7 @@ export function WelcomeScreen({ step }: { step: number }) {
 }
 
 /** « −5 kg », « +2,5 kg ». */
-const gap = (kg: number) => `${kg > 0 ? '+' : ''}${fmt(roundTo(kg, 1), 1)}\u00a0kg`;
+const gap = (kg: number) => `${signed(roundTo(kg, 1), 1)}\u00a0kg`;
 
 interface QuestionProps {
   name: Exclude<Step, 'plan'>;

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { GOALS } from '../../core/activities.ts';
-import { readWeek } from '../../db/body.ts';
 import { activeSetup, listSetups } from '../../db/setups.ts';
 import { useDraft } from '../drafts.ts';
 import { EmptyState, List, Screen, SearchField, Section } from '../kit/index.ts';
@@ -15,7 +14,7 @@ import styles from '../setups/Setups.module.css';
 
 /** Les setups, l'actif en tête, puis les six objectifs (C7 à C9). */
 export function SetupsScreen() {
-  const found = useLive(async (db) => ({ all: await listSetups(db), active: (await activeSetup(db))?.id, week: await readWeek(db) }), []);
+  const found = useLive(async (db) => ({ all: await listSetups(db), active: (await activeSetup(db))?.id }), []);
   const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useDraft<{ id: number; name: string } | null>('draft.setup', null);
   if (!found) return <Screen title="Setups">{null}</Screen>;
@@ -42,7 +41,6 @@ export function SetupsScreen() {
                 key={setup.id}
                 setup={setup}
                 active={setup.id === found.active}
-                week={found.week}
                 onRename={() => setRenaming({ id: setup.id, name: setup.name })}
               />
             ),

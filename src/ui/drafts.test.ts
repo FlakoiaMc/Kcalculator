@@ -3,6 +3,7 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import type { Db } from '../db/db.ts';
 import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
+import { writeState } from '../db/state.ts';
 import { clearDraft, draftOf, forgetDrafts, restoreDrafts, saveDraft } from './drafts.ts';
 import { connect } from './live.ts';
 import { openSheet, push, setDay, useNav } from './nav.ts';
@@ -50,14 +51,14 @@ test('D4 deux saisies l’une sur l’autre reviennent ensemble', async () => {
   assert.deepEqual(draftOf('draft.food'), { name: 'Quinoua maison' });
 });
 
-test('D4 une séance interrompue rouvre sa feuille ; un menu, lui, ne se rouvre pas', async () => {
-  openSheet({ name: 'workout', day: '2026-12-20' });
-  saveDraft('draft.workout', { minutes: 45 });
+test('D4 une correction interrompue rouvre sa feuille ; un menu, lui, ne se rouvre pas', async () => {
+  openSheet({ name: 'correction', entryId: 7 });
+  saveDraft('draft.correction', { text: 'sans beurre' });
   await settle();
   await relaunch();
-  assert.deepEqual(open(), [{ name: 'workout', day: '2026-12-20' }]);
-  assert.deepEqual(draftOf('draft.workout'), { minutes: 45 });
-  clearDraft('draft.workout');
+  assert.deepEqual(open(), [{ name: 'correction', entryId: 7 }]);
+  assert.deepEqual(draftOf('draft.correction'), { text: 'sans beurre' });
+  clearDraft('draft.correction');
   openSheet({ name: 'menu', title: 'Repas', actions: [] });
   saveDraft('draft.search', 'riz');
   await settle();
@@ -141,5 +142,14 @@ test('D4 après un écran planté, aucun brouillon ne le fait replanter à la r�
   forgetDrafts();
   await settle();
   assert.equal(draftOf('draft.food'), undefined);
+  assert.equal(await rows(), 0);
+});
+
+test('D4 une saisie laissée sur un écran retiré depuis s’oublie, sans rouvrir un écran vide', async () => {
+  const layers = [{ id: 1, kind: 'sheet', sheet: { name: 'workout', day: '2026-12-24' } }];
+  await writeState(db, 'draft.workout', { value: { minutes: 45 }, layers, day: '2026-12-24', leftOn: '2026-12-24' });
+  await relaunch();
+  await settle();
+  assert.deepEqual(open(), []);
   assert.equal(await rows(), 0);
 });

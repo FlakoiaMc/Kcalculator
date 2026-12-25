@@ -16,7 +16,7 @@
   display: none;
 }
 
-/* Trois tuiles de front ; deux, puis une, quand le texte grandit. */
+/* Trois tuiles de front, la photo sur deux ; puis deux, puis une, quand le texte grandit. Les cinq remplissent toujours leurs lignes. */
 .ways {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(28%, 5rem), 1fr));
@@ -47,10 +47,6 @@
   opacity: 0.6;
 }
 
-.tile[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--text);
-}
-
 .round {
   display: grid;
   place-items: center;
@@ -61,6 +57,7 @@
 }
 
 .dark {
+  grid-column: span 2;
   background: var(--text);
   color: var(--bg);
 }
@@ -73,38 +70,33 @@
 @container (max-width: 10.4rem) {
   .tile {
     flex-direction: row;
+    grid-column: auto;
     gap: 14px;
     padding-inline: 12px;
   }
 }
 
-.help {
-  grid-column: 1 / -1;
-  padding: 0 4px;
-  color: var(--text-2);
+.phrase {
+  display: block;
+  width: 100%;
+  min-height: 6.5rem;
+  max-height: 12rem;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--fill);
+  resize: none;
+  /* Là où Safari le sait, le champ grandit avec la phrase. */
+  field-sizing: content;
 }
 
-.water {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.water > button {
-  flex: 1 1 auto;
-  padding-inline: 10px;
-}
-
-.drop {
+.describe {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--water-soft);
-  color: var(--water);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.describe > p {
+  color: var(--text-2);
 }
 
 /* « Mes aliments » tient sur la ligne des trois autres. */
@@ -165,10 +157,3 @@
   gap: 16px;
 }
 
-.sum {
-  margin-bottom: 12px;
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}

@@ -12,6 +12,7 @@ import { OffError, type OnlineHit } from '../../off/client.ts';
 import { lookup, type Lookup } from '../../off/lookup.ts';
 import { showError } from '../errors.ts';
 import { writeFoods } from '../foods.ts';
+import { DOUBLE_TAP } from '../kit/press.ts';
 import { write } from '../live.ts';
 import { back, closeSheet, openSheet, push, useNav, type Layer, type Sheet } from '../nav.ts';
 import { openPack } from '../pack.ts';
@@ -34,7 +35,6 @@ export const useField = create<{ cleared: number; focused: number }>()(() => ({ 
 const clearSearch = () => useField.setState(({ cleared }) => ({ cleared: cleared + 1 }));
 const focusSearch = () => useField.setState(({ focused }) => ({ focused: focused + 1 }));
 
-const DOUBLE_TAP = 400;
 let lockedUntil = 0;
 
 /** La liste vient de changer sous le doigt : un second toucher aussitôt n'ajoute rien. Taper une lettre la rouvre. */

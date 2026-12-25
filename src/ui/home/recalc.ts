@@ -1,12 +1,8 @@
+import type { Weighing } from '../../core/trends.ts';
 import { lastWeighing } from '../../db/body.ts';
 import type { Db } from '../../db/db.ts';
 import { recalculated } from '../../db/progress.ts';
 import { readState } from '../../db/state.ts';
-
-export interface Weighing {
-  day: string;
-  kg: number;
-}
 
 /** app_state : la pesée pour laquelle « Plus tard » a été touché. */
 export const LATER = 'recalc.later';

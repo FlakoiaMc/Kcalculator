@@ -9,7 +9,7 @@ import { openApp } from './app.ts';
 import { month as life } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
-/** Progrès (S1 à S5), sur un décor de plusieurs semaines. */
+/** Progrès (S1 à S4), sur un décor de plusieurs semaines. */
 const TODAY = '2026-12-24';
 const NOW = `${TODAY}T18:30`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -56,8 +56,7 @@ test('S1, S2 sans pesée : les cartes et leur action, « Peser », le champ vide
   await open(page);
   await expect(main(page).getByText('Encore une pesée pour tracer la courbe.')).toBeVisible();
   await expect(main(page).getByText('Il manque : taille, poids.')).toBeVisible();
-  await expect(main(page).getByText(/^0 jour d'affilée$/)).toBeVisible();
-  await expect(button(page, 'Noter un repas')).toHaveCount(2);
+  await expect(button(page, 'Noter un repas')).toHaveCount(1);
   await checkScreen(page, 'progres-vide');
   await scrollTo(page, 'Calories par jour');
   await checkScreen(page, 'progres-vide-bas');
@@ -141,7 +140,7 @@ test('S2 la courbe, son tableau, sa bulle, le chemin vers le poids visé, les va
   await expect(page.getByRole('heading', { name: 'Pesées' })).toBeVisible();
 });
 
-test('S3, S4, S5 trois jours : moyenne, écart, jours de côté, diagramme et série', async ({ page }) => {
+test('S3, S4 trois jours : moyenne, écart, jours de côté et diagramme', async ({ page }) => {
   await open(page, async (db) => {
     const eat = await plate(db);
     await saveTargets(db, { kcal: 1961, protein: 192, carbs: 136, fat: 72 }, '2026-12-22');
@@ -157,12 +156,6 @@ test('S3, S4, S5 trois jours : moyenne, écart, jours de côté, diagramme et s�
   await expect(eaten(page).getByRole('row', { name: /^lundi 21 décembre au moins 900\s*kcal 1.961\s*kcal au moins 45\s*g/ })).toBeAttached();
   await expect(eaten(page).getByRole('row', { name: /^dimanche 20 décembre rien noté 1.961\s*kcal \? \? \?$/ })).toBeAttached();
   await expect(macros(page)).toHaveText(/105\s*gProtéinescible 192\s*g231\s*gGlucidescible 136\s*g84\s*gLipidescible 72\s*g/);
-  await expect(main(page).getByText(/^3 jours d'affilée$/)).toBeVisible();
-  await expect(main(page).getByText(/^4\s*jours en tout$/)).toBeVisible();
-  const week = page.getByRole('list', { name: 'Cette semaine' });
-  await expect(week.getByText(/, noté$/)).toHaveCount(3);
-  await expect(week.getByText('jeudi 24 décembre, rien noté')).toBeAttached();
-  await expect(week.getByText(/, à venir$/)).toHaveCount(3);
 
   await expect(page.locator('[class*=marks]').last(), 'S4 la lettre de chaque jour').toHaveText('JVSDLMM');
   await calories(page).getByRole('radio', { name: /^30/ }).check({ force: true });
@@ -194,6 +187,16 @@ test('S2, S3, S4 un mois plein : l’écran', async ({ page }) => {
   await expect(eaten(page).getByRole('row'), 'S4 une barre par semaine').toHaveCount(14);
   await page.locator('[class*=plot]').last().click({ position: { x: 250, y: 120 } });
   await checkScreen(page, 'progres-trimestre');
-  await scrollTo(page, 'IMC');
-  await checkScreen(page, 'progres-bas');
+});
+
+test('S1, S2 poids et IMC côte à côte ; ni série, ni jalons, ni photos de progression', async ({ page }) => {
+  await open(page, life);
+  const box = async (name: string) => (await page.getByRole('heading', { name, exact: true }).boundingBox())!;
+  const [weight, bmi] = [await box('Poids'), await box('IMC')];
+  expect(bmi.y).toBeCloseTo(weight.y, 0);
+  expect(bmi.x).toBeGreaterThan(weight.x + weight.width);
+  await expect(main(page)).not.toContainText(/affilée|jalon|progression/i);
+  await expect(main(page).getByRole('heading', { level: 2 })).toHaveText(['Poids', 'IMC', 'Courbe de poids', 'Calories par jour']);
+  await button(page, /^Taille : 180\s*cm, modifier$/).click();
+  await expect(page.getByRole('textbox', { name: 'Taille' })).toHaveValue('180');
 });

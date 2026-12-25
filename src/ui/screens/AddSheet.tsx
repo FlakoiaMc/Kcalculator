@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { addDays } from '../../core/day.ts';
 import { fmtKcal, plural } from '../../core/format.ts';
 import { copyable, entryView } from '../../db/journal.ts';
@@ -6,6 +7,7 @@ import { recipeView } from '../../db/recipes.ts';
 import { unlock, useField } from '../add/add.ts';
 import styles from '../add/Add.module.css';
 import { Alternatives } from '../add/Alternatives.tsx';
+import { Describe, DescribeAction } from '../add/Describe.tsx';
 import { ActionList } from '../add/FoodRow.tsx';
 import { Results } from '../add/Results.tsx';
 import { Ways } from '../add/Ways.tsx';
@@ -13,11 +15,12 @@ import { useDraft } from '../drafts.ts';
 import { sumText } from '../home/amounts.ts';
 import { copyYesterday } from '../journal.ts';
 import { Button, SearchField, Sheet } from '../kit/index.ts';
+import { ignoreDoubleTap } from '../kit/press.ts';
 import { useLayer } from '../layer.ts';
 import { useLive } from '../live.ts';
 import { closeSheet, push, useNav } from '../nav.ts';
 
-const PHRASE = '2 œufs et une tranche de pain';
+const PHRASE = '2 œufs, 150 g de riz et une tomate';
 
 /**
  * La feuille d'ajout (partie 6). `entryId` : l'entrée que les aliments rejoignent, retenue dès le premier (J5).
@@ -39,13 +42,42 @@ export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: numbe
     const last = useNav.getState().layers.findLast((layer) => layer.kind === 'sheet' && layer.sheet.name === 'add');
     if (last && last.id !== id) return; // une autre feuille d'ajout la couvre
     if (clear) setQuery('');
-    head.current!.querySelector('input')!.focus(); // dans le geste, sinon iOS range le clavier
+    head.current!.querySelector('input')?.focus(); // dans le geste, sinon iOS range le clavier
   });
   useEffect(() => useField.subscribe((now, before) => onField(now.cleared !== before.cleared)), []);
   useLayoutEffect(() => {
     head.current!.closest('[role=dialog]')!.querySelector('[data-scroll]')!.scrollTop = 0;
   }, [asked]);
 
+  // Dans le geste, sinon iOS n'ouvre pas le clavier. Ce qui est déjà tapé suit d'un champ à l'autre.
+  const describe = (next: boolean) => {
+    ignoreDoubleTap(); // « Décrire » et « Revenir à la recherche » se remplacent sous le doigt
+    flushSync(() => setDescribing(next));
+    head.current!.querySelector<HTMLElement>('input, textarea')!.focus();
+  };
+
+  if (describing)
+    return (
+      <Sheet
+        title="Décrire"
+        full
+        header={
+          <div ref={head}>
+            <h2 className={styles.title}>Décris ton repas</h2>
+            <textarea
+              className={styles.phrase}
+              aria-label="Décris ton repas"
+              placeholder={PHRASE}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        }
+        footer={<DescribeAction query={query} />}
+      >
+        <Describe onSearch={() => describe(false)} />
+      </Sheet>
+    );
   return (
     <Sheet
       title={title}
@@ -59,7 +91,6 @@ export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: numbe
               unlock();
               setQuery(text);
             }}
-            hint={describing ? PHRASE : undefined}
             autoFocus
           />
         </div>
@@ -87,11 +118,7 @@ export function AddSheet({ entryId, replaceLineId, recipeId }: { entryId?: numbe
       )}
       {!query && !recipeId && (
         <Ways
-          describing={describing}
-          onDescribe={() => {
-            setDescribing(!describing);
-            head.current!.querySelector('input')!.focus(); // dans le geste, sinon iOS n'ouvre pas le clavier
-          }}
+          onDescribe={() => describe(true)}
           {...(entryId && { entryId })} {...(replaceLineId && { replaceLineId })}
         />
       )}

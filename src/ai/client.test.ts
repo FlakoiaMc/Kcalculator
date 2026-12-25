@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
+import { priceOf } from '../core/pricing.ts';
 import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
 import { writeState } from '../db/state.ts';
 import { connect, currentDb } from '../ui/live.ts';
+import { startSpending } from '../ui/spending.ts';
 import { AnswerError } from './answers.ts';
-import { AiError, aiMessage, ask, checkKey, type AiAnswer } from './client.ts';
+import { AiError, aiMessage, ask, checkKey, MODELS, trackSpending, type AiAnswer, type Spent } from './client.ts';
 import { ANALYSIS, CHOICE, LABEL } from './contract.ts';
 
 const KEY = 'sk-ant-api03-Secret_123';
@@ -288,4 +290,41 @@ test('I12 chaque échec a sa phrase, celles du PRD mot pour mot', async () => {
   assert.equal(await said(good('')), "L'analyse n'a pas abouti.");
   assert.equal(aiMessage(new AnswerError('lignes.0 (unrecognized_keys)')), "L'analyse n'a pas abouti.");
   assert.equal(aiMessage(new Error('technique')), "L'analyse n'a pas abouti.");
+});
+
+test('I19 chaque réponse dit son usage, son modèle et ses jetons, relances et cache compris ; un refus HTTP ne compte pas', async () => {
+  const seen: Spent[] = [];
+  trackSpending((spent) => seen.push(spent));
+  try {
+    const usage = { input_tokens: 10, cache_creation_input_tokens: 5, cache_read_input_tokens: 2, output_tokens: 7 };
+    await play(choose, fail(500), good('{', { stop_reason: 'max_tokens', usage }), good(undefined, { usage: { input_tokens: 3, output_tokens: 1 } }));
+    await play(() => checkKey(KEY), good(undefined, { usage: { input_tokens: 9, output_tokens: 1 } }));
+  } finally {
+    trackSpending(() => {});
+  }
+  assert.deepEqual(seen, [
+    { purpose: 'choice', model: 'claude-rendu', input: 17, output: 7 },
+    { purpose: 'choice', model: 'claude-rendu', input: 3, output: 1 },
+    { purpose: 'key', model: 'claude-rendu', input: 9, output: 1 },
+  ]);
+  assert.ok(!JSON.stringify(seen).includes(KEY));
+});
+
+test('I19 chaque modèle au choix a son tarif', () => {
+  for (const model of Object.keys(MODELS)) assert.notEqual(priceOf(model, 1, 1), null, model);
+});
+
+test('I19 l’appel s’écrit sans la clé ni le texte ; une écriture ratée ne casse pas l’analyse', async () => {
+  startSpending();
+  try {
+    const reply = good(undefined, { model: 'claude-haiku-5-5', usage: { input_tokens: 1_000_000, output_tokens: 0 } });
+    await play(choose, reply);
+    const rows = await currentDb().all<{ usd: number }>('SELECT * FROM ai_call');
+    assert.deepEqual(rows.map(({ usd }) => usd), [0.1]);
+    assert.doesNotMatch(JSON.stringify(rows), /sk-ant|riz/);
+    await currentDb().script('DROP TABLE ai_call');
+    assert.deepEqual((await play(choose, reply)).value?.json, { choix: [] });
+  } finally {
+    trackSpending(() => {});
+  }
 });
