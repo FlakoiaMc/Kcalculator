@@ -124,10 +124,3 @@ export function emojiOf(name: string): string | null {
   }
   return null;
 }
-
-/** Jusqu'à quatre dessins pour un repas, sans doublon, le plus calorique d'abord. */
-export function emojisOf(lines: readonly { name: string; amounts: { kcal: number | null } }[]): string[] {
-  const sorted = [...lines].sort((a, b) => (b.amounts.kcal ?? 0) - (a.amounts.kcal ?? 0));
-  const found = sorted.flatMap(({ name }) => emojiOf(name) ?? []);
-  return [...new Set(found)].slice(0, 4);
-}

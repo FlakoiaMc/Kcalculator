@@ -4,7 +4,7 @@ import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -17,6 +17,8 @@ const LABEL: AiLabel = {
   ...{ proteines: 10, glucides: 30, lipides: 10, sucres: 12, fibres: null, sel: 0.5 },
 };
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+/** Par rôle : la feuille qui s'en va n'en a plus. */
+const field = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 const value = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 const line = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) });
 
@@ -43,7 +45,7 @@ const scanned = async (db: Db, target: { entryId?: number; replaceLineId?: numbe
 test('I15 une étiquette en cinq gestes : lue, acceptée, ajoutée', async ({ page }) => {
   const calls = await fakeClaude(page, () => LABEL);
   await openApp(page, { now, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await shoot(page, 'Étiquette');
   await expect(value(page, 'Nom')).toHaveValue('Barre céréales');
   await expect(value(page, 'Calories')).toHaveValue('250');
@@ -60,7 +62,7 @@ test('I15 une étiquette en cinq gestes : lue, acceptée, ajoutée', async ({ pa
 test('I15 des kilojoules pris pour des calories se corrigent avant d’accepter', async ({ page }) => {
   await fakeClaude(page, () => ({ ...LABEL, kcal: 1046, kj: 250 }));
   await openApp(page, { now, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await shoot(page, 'Étiquette');
   await expect(page.getByText(/ce sont sans doute des kilojoules/)).toBeVisible();
   await checkScreen(page, 'etiquette-kilojoules');
@@ -85,8 +87,8 @@ test('I15 un produit connu est corrigé, pas doublé', async ({ page }) => {
   await expect(value(page, 'Fibres')).toHaveValue('7');
   await button(page, 'Ajouter').click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await button(page, 'Ajouter').click();
-  await page.getByLabel('Chercher un aliment').fill('barre');
+  await plus(page).click();
+  await field(page).fill('barre');
   await expect(button(page, 'Ajouter Ma barre')).toHaveCount(1);
   await expect(page.getByRole('dialog').getByText(/250.kcal pour 100.g/)).toBeVisible();
 });
@@ -94,7 +96,7 @@ test('I15 un produit connu est corrigé, pas doublé', async ({ page }) => {
 test('I15 un produit d’Open Food Facts se corrige et prend la place d’une ligne', async ({ page }) => {
   await fakeClaude(page, () => ({ ...LABEL, base: '100ml' }));
   const seed = async (db: Db) => {
-    const sql = "INSERT INTO food (source, source_code, name, brand, kcal, fiber) VALUES ('off', ?, 'Boisson', 'Marque test', 400, 7)";
+    const sql = "INSERT INTO food (source, source_code, name, brand, kcal, fiber, parts_at) VALUES ('off', ?, 'Boisson', 'Marque test', 400, 7, '2026-12-20T12:00:00Z')";
     const { lastId } = await db.run(sql, [CODE]);
     const entryId = await createEntry(db, { day: DAY, time: '12:30' });
     const lineId = await addFood(db, entryId, lastId, { quantity: 200, unit_label: 'g', unit_amount: 1 });
@@ -137,12 +139,12 @@ test('I15 « Annuler » pendant la lecture revient à la feuille ; illisible, la
     index ? { ...LABEL, statut: 'illisible', kcal: null } : new Promise<object>((resolve) => (answer = resolve)),
   );
   await openApp(page, { now, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await shoot(page, 'Étiquette');
   await expect(page.getByText("Lecture de l'étiquette…")).toBeVisible();
   await checkScreen(page, 'etiquette-lecture');
   await button(page, 'Annuler').click();
-  await expect(page.getByLabel('Chercher un aliment')).toBeVisible();
+  await expect(field(page)).toBeVisible();
   answer(LABEL);
   await shoot(page, 'Étiquette');
   await expect(page.getByText(/^Le tableau ne se lit pas/)).toBeVisible();
@@ -153,7 +155,7 @@ test('I15 « Annuler » pendant la lecture revient à la feuille ; illisible, la
 test('I15 sans clé, la saisie à la main dit pourquoi et mène à « Ajouter une clé »', async ({ page }) => {
   const calls = await fakeClaude(page, () => LABEL, { key: null });
   await openApp(page, { now, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Étiquette').click();
   await expect(page.getByText("Sans clé Claude, l'étiquette se recopie à la main.")).toBeVisible();
   await checkScreen(page, 'etiquette-sans-cle');

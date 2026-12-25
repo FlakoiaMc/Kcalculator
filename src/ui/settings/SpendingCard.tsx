@@ -13,6 +13,7 @@ import progress from '../progress/Progress.module.css';
 import { kcalScale, type Scale } from '../progress/scale.ts';
 import { capital, daysText, shortDay } from '../progress/words.ts';
 import ai from './AiSection.module.css';
+import shared from './settings.module.css';
 import styles from './SpendingCard.module.css';
 
 const SPANS = [7, 30, 90].map((value) => ({ value, label: `${value}\u00a0j` }));
@@ -22,6 +23,9 @@ const PURPOSES: readonly [purpose: string, one: string, many: string][] = [
   ['check', 'vérification', 'vérifications'],
   ['text', 'phrase', 'phrases'],
   ['label', 'étiquette', 'étiquettes'],
+  ['fridge', 'frigo', 'frigos'],
+  ['translation', 'traduction', 'traductions'],
+  ['link', 'lien', 'liens'],
   ['choice', 'choix dans la base', 'choix dans la base'],
   ['key', 'essai de la clé', 'essais de la clé'],
 ];
@@ -45,29 +49,27 @@ export function SpendingCard() {
   const [, atLeast, amount] = /^(au moins )?(.*)$/.exec(usdText(total))!;
   return (
     <section aria-labelledby={title}>
-      <Panel className={cx(progress.block, styles.card)}>
-        <h2 id={title} className={progress.title}>
+      <Panel className={styles.card!}>
+        <h2 id={title} className={styles.title}>
           Dépense Claude
         </h2>
         {read.any ? (
           <>
-            <p>
-              {atLeast && <span className={progress.tiny}>{atLeast}</span>}
-              <span className={cx(progress.huge, styles.amount)}>{amount}</span>
-              <span className={cx(progress.tiny, progress.under)}>
-                sur {daysText(span)}, {callsText(total.calls)}
-              </span>
+            <p className={shared.quiet}>
+              {atLeast}
+              <span className={styles.amount}>{amount}</span>
+              sur {daysText(span)}, {callsText(total.calls)}
             </p>
             {total.calls > 0 && <Bars key={span} days={days} today={today} />}
             <Segments label="Période de la dépense" options={SPANS} value={span} onChange={setSpan} />
-            <p className={progress.tiny}>Compté par l'appli à chaque réponse. La facture d'Anthropic fait foi.</p>
+            <p className={shared.quiet}>Compté par l'appli à chaque réponse. La facture d'Anthropic fait foi.</p>
             <a className={ai.go} href="https://platform.claude.com/spending/billing" target="_blank" rel="noreferrer">
               Voir la facture
               <Icon name="next" size={18} />
             </a>
           </>
         ) : (
-          <p className={progress.quiet}>Rien encore{'\u00a0'}: chaque réponse de Claude s'ajoutera ici.</p>
+          <p className={shared.quiet}>Rien encore{'\u00a0'}: chaque réponse de Claude s'ajoutera ici.</p>
         )}
       </Panel>
     </section>
@@ -88,7 +90,7 @@ function Bars({ days, today }: { days: readonly SpendingDay[]; today: string }) 
   const shown = picked === null ? undefined : days[picked];
   return (
     <div>
-      <p className={cx(progress.tiny, styles.unit)}>Par jour, en {perUsd === 100 ? 'centimes de dollar' : 'dollars'}</p>
+      <p className={cx(shared.quiet, styles.unit)}>Par jour, en {perUsd === 100 ? 'centimes de dollar' : 'dollars'}</p>
       <Chart
         scale={scale}
         marks={days.length === 7 ? days.map(({ day }) => capital(dayLong(day, today))[0]!) : [shortDay(days[0]!.day, today), "aujourd'hui"]}

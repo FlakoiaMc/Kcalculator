@@ -1,0 +1,90 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "statut",
+    "message",
+    "titre",
+    "portions",
+    "portions_estimees",
+    "minutes",
+    "ingredients"
+  ],
+  "properties": {
+    "statut": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "pas_de_recette",
+        "illisible"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "description": "Si statut n'est pas ok : une phrase courte pour l'utilisateur. Sinon, chaîne vide."
+    },
+    "titre": {
+      "type": "string",
+      "description": "Nom du plat en français."
+    },
+    "portions": {
+      "type": "number",
+      "description": "Nombre de portions de la page ; à défaut, ton estimation."
+    },
+    "portions_estimees": {
+      "type": "boolean",
+      "description": "Vrai si la page ne dit pas les portions."
+    },
+    "minutes": {
+      "type": "integer",
+      "description": "Préparation et cuisson, en minutes. 0 si la page ne le dit pas."
+    },
+    "ingredients": {
+      "type": "array",
+      "description": "Tous les ingrédients, dans l'ordre de la page.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nom",
+          "termes",
+          "etat",
+          "quantite",
+          "grammes"
+        ],
+        "properties": {
+          "nom": {
+            "type": "string",
+            "description": "Nom générique en français, comme dans une table de composition."
+          },
+          "termes": {
+            "type": "array",
+            "description": "1 à 3 synonymes ou noms plus larges, pour la recherche.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "cru",
+              "cuit",
+              "frit",
+              "sec",
+              "liquide",
+              "inconnu"
+            ]
+          },
+          "quantite": {
+            "type": "string",
+            "description": "La quantité telle que la page l'écrit : « 2 gousses », « 1 boîte ». Chaîne vide si elle n'en donne pas."
+          },
+          "grammes": {
+            "type": "number",
+            "description": "Poids pour toute la recette, partie comestible, avant cuisson."
+          }
+        }
+      }
+    }
+  }
+}

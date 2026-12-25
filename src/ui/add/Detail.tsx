@@ -9,13 +9,13 @@ export const enough = (query: string) => (query.match(/\p{L}/gu)?.length ?? 0) >
 export const isPhrase = (query: string) => (query.match(/[\p{L}\p{N}]+/gu)?.length ?? 0) > 1;
 
 /**
- * « Détailler avec l'IA », dès trois lettres (I4) : en tête pour une phrase, sinon sous les résultats. Sans Claude, une phrase
- * se lit sur l'iPhone (A16) ; un nom seul, la recherche y a déjà répondu.
+ * « Détailler avec Claude », dès trois lettres (I4) : en tête pour une phrase, sinon après les plats, ou sous les résultats (A18). Sans
+ * Claude, une phrase se lit sur l'iPhone (A16) ; un nom seul, la recherche y a déjà répondu.
  */
 export function Detail({ query }: { query: string }) {
   const { on } = useAiText();
   if (!enough(query)) return null;
-  if (on) return <ActionList label="Détailler avec l'IA" icon="spark" onPress={() => void analyseText(query)} />;
+  if (on) return <ActionList label="Détailler avec Claude" icon="spark" onPress={() => void analyseText(query)} />;
   return isPhrase(query) && <ActionList label="Lire la phrase" icon="edit" onPress={() => void readPhrase(query)} />;
 }
 

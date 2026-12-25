@@ -1,6 +1,6 @@
 /** Ajouter, résultats, repas, scanner : les écrans pleins, à regarder. npm run planche -- lot5 */
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { month, plate, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   test.setTimeout(60_000);
   await openApp(page, { now: `${TODAY}T14:10`, seed: month });
 });
-const add = (page: Page) => page.locator('button[aria-label="Ajouter"]').click();
+const add = (page: Page) => plus(page).click();
 
 test('A11 un résultat dit son état une fois à l’œil, et son nom entier à VoiceOver', async ({ page }) => {
   await add(page);
@@ -24,7 +24,7 @@ test('A11 un résultat dit son état une fois à l’œil, et son nom entier à 
       .map((span) => span.textContent!.trim())
       .join(' '),
   );
-  await expect.poll(seen).toMatch(/^\s*Riz blanc cuit sans sel ajouté \d/);
+  await expect.poll(seen).toMatch(/^\P{L}*Riz blanc cuit sans sel ajouté \d/u); // son dessin d'abord
   await expect(button(page, 'Plus : Riz blanc, cuit, sans sel ajouté')).toBeVisible();
   await checkScreen(page, 'lot5-resultats');
   await search(page).fill('poulet');
@@ -32,10 +32,10 @@ test('A11 un résultat dit son état une fois à l’œil, et son nom entier à 
   await checkScreen(page, 'lot5-resultats-2');
 });
 
-test('J4 A11 un repas : ses portions sur toute la largeur, ses lignes sans état en double', async ({ page }) => {
+test('J3 A11 un repas : sa photo, ma part sur toute la largeur, ses lignes sans état en double', async ({ page }) => {
   await plate(page);
   await button(page, /^Poulet, riz/).first().click();
-  await expect(page.getByText('Portions', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ma part', { exact: true })).toBeVisible();
   await checkScreen(page, 'lot5-repas');
   await page.getByRole('button', { name: /^Riz blanc, cuit, sans sel ajouté/ }).click();
   await page.waitForTimeout(500);

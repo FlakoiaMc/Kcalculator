@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { requestAnalysis } from '../src/db/analysis.ts';
 import type { Db } from '../src/db/db.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude, lostNetwork, meal, nothing } from './claude.ts';
 
 /** De la réponse de Claude aux lignes du journal, dans la vraie appli : la file, le rapprochement, les pannes. */
@@ -18,11 +18,11 @@ test('I12 I4 phrase demandée sur un réseau sans débit, remplie à son retour'
   const calls = await fakeClaude(page, () => meal(RICE, EGGS));
   const networkBack = await lostNetwork(page);
   await openApp(page, { now, seed: async () => undefined });
-  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await plus(page).click();
   await page.getByRole('searchbox', { name: 'Chercher un aliment' }).fill('riz');
   await expect(page.getByRole('button', { name: /^Ajouter Riz/ }).first()).toBeVisible(); // Ciqual est prête
   await page.getByRole('searchbox', { name: 'Chercher un aliment' }).fill('riz et deux œufs');
-  await page.getByRole('button', { name: /Détailler avec l'IA/ }).click();
+  await page.getByRole('button', { name: 'Détailler avec Claude' }).click();
   await expect(page.getByText('En attente du réseau')).toBeVisible();
   expect(calls).toHaveLength(0);
   await networkBack();

@@ -21,6 +21,23 @@ const NEVER: Record<string, RegExp> = {
   'une adresse e-mail': /\b[\w.+-]+@(?!example\.|users\.noreply\.github\.com|anthropic\.com)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i,
 };
 
+test('aucune photo de TheMealDB dans le dépôt : ses conditions n’en permettent pas la copie', () => {
+  // Les maquettes en montrent : ces images-là restent sur le PC (doc/specs/v2/maquettes/LISEZMOI.md, « Crédits »).
+  const folder = 'doc/specs/v2/maquettes/';
+  const shown = ['Accueil-depasse', 'Accueil-reperes', 'Jauge-reste', 'Jauge-soir', 'Jauge-trop', 'Main', 'Recettes-envies', 'Recherche'];
+  const pictures = git(['ls-files', '-co', '--exclude-standard', '-z', folder], root).split('\0').filter((file) => file.endsWith('.webp'));
+  const wrong = pictures.filter(
+    (file) =>
+      /images\/aliments\/|images\/plats\/moussaka|planche-/.test(file) ||
+      (file.startsWith(`${folder}captures/`) && !shown.some((name) => file.endsWith(`/${name}.webp`))),
+  );
+  assert.deepEqual(wrong, []);
+});
+
+test('le suivi des demandes reste sur le PC : il parle de l’utilisateur, et le dépôt est public', () => {
+  assert.equal(git(['ls-files', '-co', '--exclude-standard', 'doc/specs/v2/suivi.md'], root), '');
+});
+
 test('règle 7 : le dépôt ne contient ni clé, ni chemin personnel, ni adresse', () => {
   assert.ok(files.length > 100, 'la liste des fichiers est vide : cet essai ne verrait rien');
   const found = files.flatMap((file) => {

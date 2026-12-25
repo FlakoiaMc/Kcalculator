@@ -1,4 +1,5 @@
 import type { Db } from './db.ts';
+import { MIGRATION_3 } from './migration-3.ts';
 import { SCHEMA } from './schema.ts';
 
 /** Un changement de schéma. Numérotés à la suite, jamais modifiés une fois publiés (D1). */
@@ -7,7 +8,7 @@ export interface Migration {
   sql: string;
 }
 
-const MIGRATIONS: readonly Migration[] = [
+export const MIGRATIONS: readonly Migration[] = [
   {
     to: 2,
     // Un appel à Claude, au tarif du jour, figé comme les valeurs d'une ligne ; et la relecture d'une photo.
@@ -24,6 +25,12 @@ CREATE TABLE ai_call (
 ) STRICT;
 CREATE INDEX ai_call_day ON ai_call (day);
 ALTER TABLE analysis ADD COLUMN checked INTEGER NOT NULL DEFAULT 0 CHECK (checked IN (0, 1))`,
+  },
+  {
+    to: 3,
+    // D14, puis la masse grasse d'une pesée, demandée pendant la construction (S25).
+    sql: `${MIGRATION_3}
+ALTER TABLE weighing ADD COLUMN body_fat REAL CHECK (body_fat BETWEEN 3 AND 60)`,
   },
 ];
 

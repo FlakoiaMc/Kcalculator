@@ -29,7 +29,7 @@ test('P3 un code se lit à l’adresse du PRD, l’appli se nomme', async () => 
   const [{ origin, pathname, searchParams: query }] = calls as [URL];
   assert.equal(origin + pathname, `https://world.openfoodfacts.org/api/v3.6/product/${CODE}.json`);
   assert.deepEqual([query.get('cc'), query.get('lc'), query.get('app_name'), query.get('app_version')], ['fr', 'fr', 'KCalculator', '1.0']);
-  assert.match(query.get('fields')!, /^code,.*product_quantity_unit,.*serving_quantity,.*nutrition$/);
+  assert.match(query.get('fields')!, /^code,.*product_quantity_unit,.*serving_quantity,.*nutrition,ingredients,categories_tags,food_groups_tags,image_front_small_url$/);
 });
 
 test('P3 produit inconnu : HTTP 404 ou « failure »', async () => {

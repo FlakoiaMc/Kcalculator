@@ -22,7 +22,7 @@ export function Stepper({ id, label, value, onChange, step, ...limits }: Stepper
       <IconButton
         label={name}
         icon={icon}
-        tone="fill"
+        tone="raised"
         disabled={next === null}
         onPress={() => next !== null && change(next)}
       />

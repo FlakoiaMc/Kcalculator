@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Db } from '../src/db/db.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { photoOf } from './codes.ts';
 import { checkScreen } from './ecran.ts';
 import { simulateOff } from './off.ts';
@@ -17,7 +17,7 @@ const inPanel = (page: Page, name: string) => panel(page).getByRole('button', { 
 
 async function openScanner(page: Page) {
   await openApp(page, { now: `${DAY}T12:30`, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await expect(page.getByText("Pas d'accès à la caméra.")).toBeVisible();
 }
@@ -34,6 +34,25 @@ test('P1 caméra refusée ou absente : la phrase, et les deux autres voies', asy
   await expect(button(page, 'Prendre le code en photo')).toBeVisible();
   await expect(button(page, 'Taper le code')).toBeVisible();
   await checkScreen(page, 'scanner-refusee');
+});
+
+test('E3 le scanner est sombre d’un bord à l’autre ; « Retour » y est un rond blanc dont le chevron se voit', async ({ page }) => {
+  await openScanner(page);
+  const colours = await button(page, 'Retour').evaluate((back) => ({
+    screen: getComputedStyle(back.closest('section')!).backgroundColor,
+    title: getComputedStyle(back.nextElementSibling!).color,
+    round: getComputedStyle(back, '::before').backgroundColor,
+    chevron: getComputedStyle(back.querySelector('svg')!).color,
+  }));
+  const [ink, cream, white] = ['rgb(38, 34, 46)', 'rgb(250, 247, 242)', 'rgb(255, 255, 255)'];
+  expect(colours).toEqual({ screen: ink, title: cream, round: white, chevron: ink });
+});
+
+test('E2 le scanner garde sa disposition : les commandes en bas, sous le pouce, sans filet sous la barre', async ({ page }) => {
+  await openScanner(page);
+  const { y, height } = (await button(page, 'Taper le code').boundingBox())!;
+  expect(y + height).toBeGreaterThan(800); // l'écran en fait 844
+  await expect(page.locator('section > header')).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('P1 P2 une photo donne un code à 13, 12 ou 8 chiffres', async ({ page }) => {
@@ -95,7 +114,7 @@ test('P7 produit inconnu : créer garde le code, choisir rend la recherche, plus
   await button(page, 'Code-barres').click();
   await typeCode(page, UNKNOWN);
   await inPanel(page, 'Choisir un aliment').click();
-  await expect(page.getByLabel('Chercher un aliment')).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Chercher un aliment' })).toBeVisible();
   await button(page, 'Code-barres').click();
   await typeCode(page, UNKNOWN);
   await inPanel(page, 'Plus tard').click();
@@ -155,10 +174,10 @@ test.describe('installée', () => {
     page.on('response', (response) => loaded.push(response.url()));
     await page.evaluate(async () => void (await navigator.serviceWorker.ready));
     await page.reload();
-    await expect(button(page, 'Ajouter')).toBeVisible();
+    await expect(plus(page)).toBeVisible();
     expect(loaded.filter((url) => url.includes('zxing'))).toEqual([]);
     await page.context().setOffline(true);
-    await button(page, 'Ajouter').click();
+    await plus(page).click();
     await button(page, 'Code-barres').click();
     await photo(page, SKYR);
     await expect(panel(page)).toContainText('Pas de réseau. Produit noté, valeurs à venir.');
@@ -170,12 +189,13 @@ test('P3 P5 un produit déjà lu se retrouve sans appel ; ses kilojoules se corr
   const asked = await simulateOff(page);
   const seed = async (db: Db) => {
     await db.run(
-      "INSERT INTO food (source, source_code, name, brand, kcal, protein, carbs, fat, quality_note) VALUES ('off', ?, 'Barre', 'Marque test', 1046, 10, 30, 10, 'kcal semble être en kJ')",
+      `INSERT INTO food (source, source_code, name, brand, kcal, protein, carbs, fat, quality_note, parts_at)
+       VALUES ('off', ?, 'Barre', 'Marque test', 1046, 10, 30, 10, 'kcal semble être en kJ', '2026-12-20T12:00:00Z')`,
       [SKYR],
     );
   };
   await openApp(page, { now: `${DAY}T12:30`, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await typeCode(page, SKYR);
   await expect(panel(page)).toContainText('valeurs douteuses');

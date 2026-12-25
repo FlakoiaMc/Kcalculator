@@ -8,7 +8,7 @@ import { connect, currentDb } from '../ui/live.ts';
 import { startSpending } from '../ui/spending.ts';
 import { AnswerError } from './answers.ts';
 import { AiError, aiMessage, ask, checkKey, MODELS, trackSpending, type AiAnswer, type Spent } from './client.ts';
-import { ANALYSIS, CHOICE, LABEL } from './contract.ts';
+import { ANALYSIS, CHOICE, FRIDGE, LABEL, LINK, TRANSLATION } from './contract.ts';
 
 const KEY = 'sk-ant-api03-Secret_123';
 
@@ -127,6 +127,47 @@ test('I2 chaque usage a ses consignes et son modèle ; app_state « ai.model » 
   assert.deepEqual(await seen(), [haiku, haiku, haiku, haiku]);
   await writeState(currentDb(), 'ai.model', { photo: 'inconnu', text: sonnet });
   assert.deepEqual(await seen(), [sonnet, sonnet, sonnet, sonnet]);
+});
+
+test('I20 le frigo part avec ses photos numérotées, au modèle et à l’effort d’une photo', async () => {
+  await play(() => ask('fridge', { photos: [new Blob(['a']), new Blob(['b'])] }), good('{}'));
+  const { model, max_tokens, system, output_config, messages, tools } = calls[0]!.body;
+  assert.deepEqual([model, max_tokens, system, output_config.effort, tools], ['claude-sonnet-5-6', 8000, FRIDGE.system, 'medium', undefined]);
+  assert.deepEqual(messages[0].content.map(({ type, text }: { type: string; text?: string }) => text ?? type), ['Photo 1 :', 'image', 'Photo 2 :', 'image']);
+});
+
+test('I21 une traduction part seule, au modèle du texte', async () => {
+  await play(() => ask('translation', { text: 'Fry the onions.' }), good('{"etapes":[]}'));
+  const { model, max_tokens, system, output_config, tools } = calls[0]!.body;
+  assert.deepEqual([model, max_tokens, system, output_config.effort, tools], ['claude-haiku-5-5', 4000, TRANSLATION.system, 'low', undefined]);
+});
+
+test('I22 un lien part avec web_fetch, une lecture au plus ; la réponse est le dernier bloc de texte', async () => {
+  const lu = { type: 'web_fetch_tool_result', tool_use_id: 'x', content: { type: 'web_fetch_result', url: 'https://a.fr' } };
+  const content = [{ type: 'text', text: 'Je lis la page.' }, lu, { type: 'text', text: '{"statut":"ok"}' }];
+  const { value } = await play(() => ask('link', { text: 'https://a.fr' }), good('', { content }));
+  assert.deepEqual(value, { json: { statut: 'ok' }, model: 'claude-rendu' });
+  const { model, system, tools } = calls[0]!.body;
+  assert.deepEqual([model, system], ['claude-haiku-5-5', LINK.system]);
+  assert.deepEqual(tools, [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 30_000 }]);
+});
+
+test('I22 une page que web_fetch ne lit pas : la réponse dit pourquoi', async () => {
+  const content = [
+    { type: 'web_fetch_tool_result', tool_use_id: 'x', content: { type: 'web_fetch_tool_result_error', error_code: 'url_not_allowed' } },
+    { type: 'text', text: '{"statut":"pas_de_recette"}' },
+  ];
+  assert.equal((await play(() => ask('link', { text: 'x' }), good('', { content }))).value!.unread, 'url_not_allowed');
+});
+
+test('I22 le serveur rend la main au milieu : la même conversation reprend, une fois', async () => {
+  const half = [{ type: 'server_tool_use', id: 'x', name: 'web_fetch', input: {} }];
+  const pause = good('', { content: half, stop_reason: 'pause_turn' });
+  assert.deepEqual((await play(() => ask('link', { text: 'x' }), pause, good('{}'))).value!.json, {});
+  assert.deepEqual(calls[1]!.body.messages[1], { role: 'assistant', content: half });
+  calls = [];
+  assert.equal((await play(() => ask('link', { text: 'x' }), pause)).error!.reason, 'bad_answer');
+  assert.equal(calls.length, 2);
 });
 
 test('I12 pas de réseau : rien ne part, ou l’appel coupé ne compte pas comme un essai', async () => {

@@ -15,6 +15,15 @@ const usePackState = create<PackState>()(() => ({ state: 'loading', products: 0 
 /** Pour Réglages. */
 export const usePack = (): PackState => usePackState();
 export const packNow = (): PackState => usePackState.getState();
+/** Joue `job` une fois le pack là, tout de suite s'il l'est déjà : ce qui se télécharge ensuite passe après lui. */
+export function whenPackReady(job: () => void): void {
+  if (packNow().state === 'ready') return job();
+  const stop = usePackState.subscribe(({ state }) => {
+    if (state !== 'ready') return;
+    stop();
+    job();
+  });
+}
 
 // ------------------------------------------------------------- Rangement
 

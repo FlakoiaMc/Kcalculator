@@ -3,13 +3,19 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: min(4rem, 84px);
+  width: min(3.0588rem, 72px);
   aspect-ratio: 1;
-  color: var(--tone);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--on-tone);
+}
+
+.small {
+  width: min(2.2353rem, 56px);
 }
 
 .large {
-  width: min(6.8rem, 148px);
+  width: min(5rem, 112px);
 }
 
 .gauge > svg:first-child {
@@ -21,25 +27,33 @@
 
 .gauge > svg > circle {
   fill: none;
-  stroke-width: 9;
-  stroke-linecap: round;
+  stroke-width: 10;
   transition: stroke-dasharray 0.6s var(--ease);
 }
 
+/* Ce qui reste est vide (E4) : le bord blanc du rond, sans couleur. */
 .gauge > svg > .track {
-  stroke: var(--soft, var(--fill));
+  stroke: var(--card);
 }
 
-/* Rien à viser : des pointillés, pas un anneau vide qui dirait zéro. */
+/* Rien à viser, ou valeur inconnue : l'anneau est vide et cerné. */
 .gauge > svg > .free {
-  stroke-width: 5;
-  stroke-dasharray: 0.1 4.9;
-  stroke: var(--line);
+  stroke: var(--empty);
+}
+
+.gauge > svg > .edge {
+  stroke: var(--empty-line);
+  stroke-width: 1.7;
 }
 
 .gauge > svg > .arc {
   stroke: var(--tone);
+  stroke-linecap: round;
   animation: fill 1s cubic-bezier(0.22, 1, 0.36, 1) var(--gauge-delay, 0s) backwards;
+}
+
+.gauge > svg > .cut {
+  stroke-linecap: butt;
 }
 
 /* L'arc naît vide et se remplit ; ensuite, la transition suit chaque changement. */
@@ -54,11 +68,8 @@
   }
 }
 
-.gauge > svg > .limit {
-  stroke: var(--card);
-  stroke-width: 11;
-  stroke-linecap: butt;
-  /* La coupure se montre une fois l'anneau plein. */
+/* La part en trop se montre une fois l'anneau plein. */
+.gauge > svg > .over {
   animation: appear 0.3s calc(0.6s + var(--gauge-delay, 0s)) backwards;
 }
 
@@ -68,40 +79,27 @@
   }
 }
 
-.text {
-  --tone: var(--text);
-}
-
-.accent {
-  --tone: var(--accent);
-}
-
+/* Une couleur, un sens (E3) : le fond, le plein, le texte sur le fond. */
 .protein {
+  --tile: var(--protein-tile);
   --tone: var(--protein);
-  --soft: var(--protein-soft);
+  --on-tone: var(--protein-text);
 }
 
 .carbs {
+  --tile: var(--carbs-tile);
   --tone: var(--carbs);
-  --soft: var(--carbs-soft);
+  --on-tone: var(--carbs-text);
 }
 
 .fat {
+  --tile: var(--fat-tile);
   --tone: var(--fat);
-  --soft: var(--fat-soft);
+  --on-tone: var(--fat-text);
 }
 
-.fiber {
-  --tone: var(--fiber);
-  --soft: var(--fiber-soft);
-}
-
-.sugars {
-  --tone: var(--sugars);
-  --soft: var(--sugars-soft);
-}
-
-.salt {
-  --tone: var(--salt);
-  --soft: var(--salt-soft);
+.guide {
+  --tile: var(--guide-tile);
+  --tone: var(--guide);
+  --on-tone: var(--guide-text);
 }

@@ -49,17 +49,17 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
   const { replacing, saving, onAdd } = actions;
   const pending = (more: boolean) => onAdd((tx, entryId) => addPending(tx, entryId, code), `Produit ${code}`, more);
   const create = (
-    <Button wide onPress={() => createWithCode(layerId, code)}>
+    <Button tone="card" wide onPress={() => createWithCode(layerId, code)}>
       Créer
     </Button>
   );
   const label = (
-    <Button wide icon="label" onPress={() => readLabel(layerId, code)}>
+    <Button tone="card" wide icon="label" onPress={() => readLabel(layerId, code)}>
       Lire l'étiquette
     </Button>
   );
   const choose = (
-    <Button wide onPress={() => chooseFood(layerId)}>
+    <Button tone="card" wide onPress={() => chooseFood(layerId)}>
       Choisir un aliment
     </Button>
   );
@@ -76,7 +76,7 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
   };
   // Une ligne qui a des valeurs les garde : un produit à venir ne la remplace pas.
   const later = (!replacing || empty) && (
-    <Button wide disabled={saving || waiting} onPress={() => (replacing ? void wait() : pending(false))}>
+    <Button tone="card" wide disabled={saving || waiting} onPress={() => (replacing ? void wait() : pending(false))}>
       Plus tard
     </Button>
   );
@@ -102,7 +102,7 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
     case 'busy':
       return (
         <Message code={code} text={`Trop de recherches d'un coup. Réessaie dans ${answer.retryIn} s.`}>
-          <Button wide onPress={() => setAttempt(attempt + 1)}>
+          <Button tone="card" wide onPress={() => setAttempt(attempt + 1)}>
             Réessayer
           </Button>
           {later}
@@ -121,7 +121,7 @@ export function Result({ code, layerId, ...actions }: ResultProps) {
         );
       return (
         <Message code={code} text="Pas de réseau. Produit noté, valeurs à venir.">
-          <Button wide disabled={saving} onPress={() => pending(true)}>
+          <Button tone="card" wide disabled={saving} onPress={() => pending(true)}>
             Et un autre
           </Button>
           <Button tone="primary" wide disabled={saving} onPress={() => pending(false)}>

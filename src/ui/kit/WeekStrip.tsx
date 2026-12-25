@@ -16,7 +16,7 @@ interface WeekStripProps {
   day: string;
   today: string;
   onPick: (day: string) => void;
-  /** L'anneau de chaque jour (J24) : son état, et mangé ÷ budget. Rien tant que le jour n'est pas lu. */
+  /** L'état de chaque jour, et mangé ÷ budget, pour son anneau (J24). Rien tant que le jour n'est pas lu. */
   ringOf?: (day: string) => DayRing | undefined;
 }
 
@@ -29,18 +29,20 @@ export function WeekStrip({ day, today, onPick, ringOf }: WeekStripProps) {
           {weekOf(addDays(day, 7 * offset)).map((date, i) => {
             const ring = ringOf?.(date);
             const name = dayLong(date, today);
+            const coming = date > today; // ni anneau, ni jugement : on dit seulement s'il est déjà noté (J24)
+            const says = ring && (coming && ring.status !== 'empty' ? 'déjà noté' : dayStatusLabel(ring.status));
             return (
               <button
                 key={date}
                 type="button"
-                className={cx(styles.day, date === today && styles.today)}
-                aria-label={ring ? `${name}, ${dayStatusLabel(ring.status)}` : name}
+                className={cx(styles.day, date === today && styles.today, coming && styles.future)}
+                aria-label={says ? `${name}, ${says}` : name}
                 aria-pressed={date === day}
                 onClick={() => onPick(date)}
               >
                 <span className={styles.letter}>{LETTERS[i]}</span>
                 <span className={styles.number}>
-                  {ring && <Halo {...ring} future={date > today} />}
+                  {ring && !coming && <Halo {...ring} />}
                   {Number(date.slice(8))}
                 </span>
               </button>
@@ -52,18 +54,15 @@ export function WeekStrip({ day, today, onPick, ringOf }: WeekStripProps) {
   );
 }
 
-/** Couleur et forme : l'état se lit aussi sans voir les couleurs. Pointillé, rien noté ; plein, dans le budget ; coupé, au-dessus. */
-function Halo({ status, ratio, future }: DayRing & { future: boolean }) {
-  if (future && status === 'empty') return null; // demain n'est pas « rien noté »
-  const share = status === 'under' ? Math.max(4, Math.min(ratio, 0.96) * 100) : status === 'over' ? 91 : 100;
+/** Couleur et forme : l'état se lit aussi sans voir les couleurs. Vide et cerné, rien noté ; plein, dans le budget ; hachuré, au-dessus (J24). */
+function Halo({ status, ratio }: DayRing) {
+  const share = status === 'under' ? Math.max(4, Math.min(ratio, 0.96) * 100) : 100;
+  const circle = { cx: 16, cy: 16, r: 14, pathLength: 100 };
   return (
-    <svg className={cx(styles.halo, styles[status])} viewBox="0 0 34 34" aria-hidden="true">
-      {status === 'under' && <circle className={styles.rest} cx={17} cy={17} r={15.5} />}
-      <circle
-        {...{ cx: 17, cy: 17, r: 15.5, pathLength: 100 }}
-        strokeDasharray={status === 'empty' ? '2.6 3.65' : `${share} 100`}
-        transform={`rotate(${status === 'over' ? -74 : -90} 17 17)`}
-      />
+    <svg className={cx(styles.halo, styles[status])} viewBox="0 0 32 32" aria-hidden="true">
+      {status === 'under' && <circle className={styles.rest} {...circle} />}
+      {/* Dix traits et leurs vides font le tour juste. */}
+      <circle {...circle} strokeDasharray={status === 'over' ? '6.2 3.8' : `${share} 100`} transform="rotate(-90 16 16)" />
     </svg>
   );
 }

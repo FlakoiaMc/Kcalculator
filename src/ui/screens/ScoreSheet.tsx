@@ -2,12 +2,12 @@ import { dayTitle } from '../../core/day.ts';
 import { dayScore, scoreGaps } from '../../core/score.ts';
 import { dayView } from '../../db/journal.ts';
 import { budgetOn } from '../../db/targets.ts';
-import { Button, Icon, List, Panel, Row, Sheet } from '../kit/index.ts';
+import { Button, Icon, Line, List, Panel, Row, Sheet } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { push, useNav } from '../nav.ts';
-import { Bar, PartIcon } from '../score/Bar.tsx';
 import styles from '../score/Score.module.css';
 import { gapTexts, partText, RULES } from '../score/words.ts';
+import { Glyph, toneOf } from '../targets/Overview.tsx';
 
 /** D'où vient le score d'un jour : chaque part et ses points ; les règles, repliées dessous. Aucun conseil. */
 export function ScoreSheet({ day }: { day: string }) {
@@ -29,7 +29,7 @@ export function ScoreSheet({ day }: { day: string }) {
           {result?.score ?? '?'}
           <span className={styles.of}> / 100</span>
         </div>
-        {result && <Bar ratio={result.score / 100} />}
+        {result && <Line ratio={result.score / 100} tone="guide" />}
         {gapTexts(gaps, pending).map((text) => (
           <p key={text}>{text}</p>
         ))}
@@ -40,12 +40,12 @@ export function ScoreSheet({ day }: { day: string }) {
           {result.parts.map((part) => (
             <Row
               key={part.key}
-              leading={<PartIcon part={part.key} />}
+              leading={<Glyph of={part.key} />}
               title={part.label}
               value={part.unknown ? '?' : `${part.points} / ${part.of}`}
               detail={part.unknown ? 'Des valeurs manquent : cette part ne compte pas.' : partText(part)}
             >
-              {!part.unknown && <Bar ratio={part.points / part.of} part={part.key} />}
+              {!part.unknown && <Line ratio={part.points / part.of} tone={toneOf(part.key)} />}
             </Row>
           ))}
         </List>

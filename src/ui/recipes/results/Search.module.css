@@ -1,0 +1,56 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* En très grand texte, le bouton passe dessous plutôt que de couper l'exemple du champ. */
+.field {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.field input {
+  font-size: clamp(16px, 0.9412rem, 6vw);
+}
+
+.filters {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--fill);
+  transition: transform 0.2s var(--ease);
+}
+
+.filters:active {
+  transform: scale(0.96);
+}
+
+.on {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Blanc et non orange : l'orange de l'écran est au + (E3). */
+.count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: 0 0 0 1.5px var(--text);
+  color: var(--text);
+  font: var(--t-small);
+  font-size: min(0.7059rem, 13px);
+  font-weight: 800;
+}

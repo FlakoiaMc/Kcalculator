@@ -1,6 +1,6 @@
 import { dayOf } from '../../core/day.ts';
 import { activateSetup, deleteSetup, duplicateSetup, type Setup } from '../../db/setups.ts';
-import { Badge, cx, IconButton } from '../kit/index.ts';
+import { cx, IconButton, Tag } from '../kit/index.ts';
 import { DOUBLE_TAP } from '../kit/press.ts';
 import { useLongPress } from '../kit/useLongPress.ts';
 import { write } from '../live.ts';
@@ -61,7 +61,9 @@ export function SetupRow({ setup, active, onRename }: SetupRowProps) {
         {active && (
           <>
             {' '}
-            <Badge icon="check">Actif</Badge>
+            <Tag tone="sage" icon="check" small>
+              Actif
+            </Tag>
           </>
         )}
       </span>

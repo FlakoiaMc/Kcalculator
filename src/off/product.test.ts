@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { NUTRIENTS } from '../core/types.ts';
+import { MOUSSAKA, offAnswer } from './dishes.fixture.ts';
 import { readProduct } from './product.ts';
 
 /** Un essai par piège de la partie 9. fixtures/ : vraies réponses du 24 décembre 2026 ; un cas plus rare en part, modifié. */
@@ -23,12 +24,32 @@ const MACROS = { 'energy-kcal': g(100, 'kcal'), proteins: g(5), carbohydrates: g
 const nutrients = (product: Json) => product.nutrition.aggregated_set.nutrients;
 const valuesOf = (product: ReturnType<typeof readProduct>) => NUTRIENTS.map((n) => product![n]);
 
+test('P3 un nom tout en capitales se lit en minuscules', () => {
+  assert.equal(biscuit((product) => (product.product_name_fr = 'SÉSAME ET FIGUE'))!.name, 'Sésame et figue');
+});
+
 test('P3 un produit se lit : nom, marque, valeurs, sans anomalie', () => {
   const { units, ...product } = biscuit()!;
   assert.deepEqual(product, {
     ...{ code: CODE, name: 'Sésame', brand: 'Gerblé', basis: 'g', quality_note: null },
     ...{ kcal: 467, protein: 10, carbs: 64, fat: 18, fiber: 4.6, sugars: 17, salt: 0.38 },
+    ...{ family: null, image_url: null, is_dish: 0, ingredients: [] },
   });
+});
+
+test('P3 A19 S17 un produit dit aussi sa photo, sa famille et s’il est un plat préparé ; un champ abîmé ne perd rien', () => {
+  const image_front_small_url = 'https://images.openfoodfacts.org/images/products/330/274/004/4786/front_fr.1123.200.jpg';
+  const more = { image_front_small_url, categories_tags: ['en:meals', 'en:moussaka'], food_groups_tags: ['en:composite-foods'] };
+  const { image_url, is_dish, family } = biscuit((p) => Object.assign(p, more))!;
+  assert.deepEqual([image_url, is_dish, family], [image_front_small_url, 1, 'dish']);
+  const broken = biscuit((p) => Object.assign(p, { image_front_small_url: 'javascript:x', categories_tags: 'en:meals', food_groups_tags: null, ingredients: 5 }))!;
+  assert.deepEqual([broken.name, broken.image_url, broken.is_dish, broken.family, broken.ingredients], ['Sésame', null, 0, null, []]);
+});
+
+test('P3 P13 un plat préparé rend aussi sa liste d’ingrédients, ses pourcentages et ses codes Ciqual', () => {
+  const { ingredients } = readProduct(offAnswer(MOUSSAKA), MOUSSAKA)!;
+  assert.deepEqual(ingredients![0], { name: 'Aubergines', code: '20053', estimate: 20.5, written: 21, parts: [] });
+  assert.deepEqual([ingredients!.length, ingredients![2]!.parts.length], [20, 3]);
 });
 
 test('P3 trouvé, avec ou sans avertissement ; inconnu ; réponse illisible', () => {

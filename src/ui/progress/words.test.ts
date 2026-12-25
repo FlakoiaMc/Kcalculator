@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { signed } from '../../core/format.ts';
 import type { DayFact } from '../../core/progress.ts';
-import { byMonth, daysText, eatenText, macroIn, shortDay, skippedText, spanDays, stepText } from './words.ts';
+import { byMonth, datesText, daysText, eatenText, macroIn, shortDay, skippedText, spanDays, stepText } from './words.ts';
 
 const plain = (text: string) => text.replace(/[\u202f\u00a0]/g, ' ');
 const fact = (part: Partial<DayFact>) => ({ day: '2026-12-23', entries: 1, pending: 0, kcal_unknown: 0, kcal: 2000, ...part }) as DayFact;
@@ -36,6 +36,15 @@ test('S3 la période : les derniers jours finis, sans aujourd’hui, passage d�
   assert.deepEqual([days.length, days[0], days[6]], [7, '2026-12-27', '2027-01-02']);
   assert.equal(plain(shortDay('2026-12-01', '2026-12-24')), '1er déc.');
   assert.equal(plain(shortDay('2025-05-12', '2026-12-24')), '12 mai 2025');
+});
+
+test('S16 la période s’écrit en dates : le mois et l’année ne se répètent pas', () => {
+  const said = (from: string, to: string, today = '2026-12-25') => plain(datesText(from, to, today));
+  assert.equal(said('2026-12-18', '2026-12-24'), '18 au 24 décembre');
+  assert.equal(said('2026-11-25', '2026-12-24'), '25 novembre au 24 décembre');
+  assert.equal(said('2026-10-01', '2026-10-07', '2026-10-08'), '1er au 7 octobre');
+  assert.equal(said('2026-12-29', '2027-01-04', '2027-01-05'), '29 décembre 2026 au 4 janvier');
+  assert.equal(said('2026-12-25', '2026-12-31', '2027-01-01'), '25 au 31 décembre 2026');
 });
 
 test('S1 les pesées par mois, la plus récente d’abord, chacune face à la précédente', () => {

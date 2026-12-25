@@ -1,4 +1,3 @@
-import { timeOf } from '../../core/day.ts';
 import { draftOf, inputOf } from '../../core/foodForm.ts';
 import { NUTRIENTS, type FoodInput, type Values } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
@@ -7,7 +6,7 @@ import { addFood, changeFood, createEntry } from '../../db/journal.ts';
 import { correctFood, foodByBarcode } from '../../db/products.ts';
 import { bornEntry } from '../add/add.ts';
 import { writeFoods } from '../foods.ts';
-import { back, closeSheet, push, useNav } from '../nav.ts';
+import { back, closeSheet, moment, push, useNav } from '../nav.ts';
 import { blankForm, type LabelForm } from './form.ts';
 
 /** La fiche de départ : celle du produit scanné si on le connaît, sinon une fiche vide. */
@@ -28,10 +27,10 @@ async function writeCard(tx: Db, form: LabelForm, barcode: string | undefined): 
   if (!known) return createFood(tx, { ...inputOfForm(form), barcode });
   if (known.source === 'personal') {
     const { food, units } = (await foodById(tx, known.id))!;
-    const { unit } = inputOf(draftOf(food, units));
+    const { unit, family } = inputOf(draftOf(food, units));
     // « 1 tranche = 1 pièce » ne veut plus rien dire sur une fiche pour 100 g.
     const kept = food.basis === 'piece' && basis !== 'piece' ? null : unit;
-    await updateFood(tx, known.id, { ...inputOfForm(form), unit: kept });
+    await updateFood(tx, known.id, { ...inputOfForm(form), unit: kept, family });
   } else {
     const read = Object.fromEntries(NUTRIENTS.flatMap((key) => (values[key] === null ? [] : [[key, values[key]]])));
     await correctFood(tx, known.id, read as Partial<Values>);
@@ -44,13 +43,12 @@ export async function addLabel(
   form: LabelForm,
   { entryId, replaceLineId, barcode }: { entryId?: number; replaceLineId?: number; barcode?: string },
 ): Promise<void> {
-  const { day } = useNav.getState();
-  const time = timeOf(new Date());
+  const when = moment();
   const known = entryId ?? (await bornEntry());
   await writeFoods(async (tx) => {
     const foodId = await writeCard(tx, form, barcode);
     if (replaceLineId) return changeFood(tx, replaceLineId, foodId);
-    const id = known ?? (await createEntry(tx, { day, time }));
+    const id = known ?? (await createEntry(tx, when));
     await addFood(tx, id, foodId, (await quantitiesToAdd(tx, [foodId])).get(foodId)!);
   });
   const { layers } = useNav.getState();

@@ -20,7 +20,7 @@ test('P10 un produit complet : première marque, base, valeurs au centième, por
   assert.deepEqual(kept[0], {
     code: '3017620422003', name: 'Nutella', brand: 'Ferrero', basis: 'g',
     kcal: 539, protein: 6.3, carbs: 57.5, fat: 30.9, fiber: null, sugars: 56.3, salt: 0.11,
-    serving: 15, content: 400, scans: 900,
+    serving: 15, content: 400, image: null, dish: 0, family: null, scans: 900,
   });
 });
 
@@ -74,4 +74,19 @@ test('P10 base : unité du contenu, sinon de la portion, sinon boisson, sinon 10
 test('P10 une colonne disparue de l’export arrête tout', async () => {
   const data = Buffer.from(bytes.toString().replace('\tunique_scans_n\t', '\tscans\t'));
   await assert.rejects(readExport(stream(data), 50), /unique_scans_n/);
+});
+
+test('P10 S17 chaque produit garde la fin de l’adresse de sa photo, s’il est un plat préparé, et sa famille', async () => {
+  const [header = '', nutella = ''] = bytes.toString().split('\n');
+  const names = header.trimEnd().split('\t');
+  const row = (cells: Record<string, string>) => nutella.split('\t').map((old, i) => cells[names[i]!] ?? old).join('\t');
+  const read = async (cells: Record<string, string>) => {
+    const { products } = await readExport(stream(Buffer.from(`${header}\n${row(cells)}\n`)), 1);
+    const { image, dish, family } = products[0]!;
+    return [image, dish, family];
+  };
+  const front = 'https://images.openfoodfacts.org/images/products/301/762/042/2003/front_fr.633.200.jpg';
+  assert.deepEqual(await read({ image_small_url: front, categories_tags: 'en:meals,en:pasta-dishes', food_groups_tags: 'en:composite-foods' }), ['front_fr.633', 1, 'dish']);
+  // L'appli refait l'adresse depuis le code : rangée ailleurs, elle ne se garde pas.
+  assert.deepEqual(await read({ image_small_url: front.replace('301/762', '301/763') }), [null, 0, null]);
 });

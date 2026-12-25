@@ -1,16 +1,19 @@
 .card {
   overflow: hidden;
-  margin-inline: var(--list-bleed, 0);
-  border-radius: var(--list-radius, var(--radius));
+  border-radius: var(--radius-card);
   background: var(--card);
-  box-shadow: var(--list-shadow, var(--shadow));
+  box-shadow: var(--shadow-card);
 }
 
 .padded {
   padding: 18px;
 }
 
-/* Un filet entre deux rangées, Row ou champ : il part du texte, pas du bord. */
+/* Un filet entre deux rangées, Row, champ ou rangée écrite à la main : il part du texte, pas du bord. */
+.card > li {
+  position: relative;
+}
+
 .card > li:not(:last-child)::after {
   content: '';
   position: absolute;
@@ -25,16 +28,17 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 12px;
-  padding: 0 var(--heading-inset, 4px) 10px;
+  padding: 0 0 10px;
 }
 
 .heading > h2 {
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
 }
 
 .aside {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -85,8 +89,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--fill);
 }
@@ -110,13 +114,9 @@
 .title {
   flex: 1 1 7.5rem;
   min-width: 0;
-  line-height: 1.3;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   overflow-wrap: anywhere;
-}
-
-/* Avec une image ou une icône, le nom est un titre : même graisse qu'une carte de repas. */
-.leading + .body .title {
-  font-weight: 600;
 }
 
 .tags {
@@ -126,12 +126,14 @@
 .value {
   flex: none;
   max-width: 100%;
-  font-weight: 600;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
 }
 
 .detail {
   margin-top: 3px;
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -154,11 +156,10 @@
 
 .action {
   width: 100%;
-  font-weight: 600;
 }
 
 .action .value {
-  font-weight: 400;
+  font: var(--t-quiet);
   color: var(--text-2);
 }
 
@@ -167,8 +168,9 @@
   inset: 0 0 0 auto;
   background: var(--text);
   color: var(--bg);
-  font-size: min(0.875rem, 17px);
-  font-weight: 600;
+  font: var(--t-quiet);
+  font-size: min(0.7647rem, 17px);
+  font-weight: 800;
   text-align: center;
 }
 

@@ -1,7 +1,10 @@
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
-import { dayOf } from '../core/day.ts';
+import { dayOf, timeOf } from '../core/day.ts';
 import type { GoalId } from '../core/activities.ts';
+import { mealAt, timeIn } from '../core/meal.ts';
+import type { Span } from '../core/progress.ts';
+import type { Section } from '../core/types.ts';
 import type { Proposal } from '../db/setups.ts';
 import type { IconName } from './kit/Icon.tsx';
 import { ignoreDoubleTap, watchTaps } from './kit/press.ts';
@@ -10,7 +13,7 @@ import { ignoreDoubleTap, watchTaps } from './kit/press.ts';
  * La pile d'écrans (partie 6). L'adresse ne change jamais : chaque écran ou feuille ajoute une page à l'histoire,
  * pour que le geste retour d'iOS le retire.
  */
-export type Tab = 'home' | 'progress' | 'settings';
+export type Tab = 'home' | 'recipes' | 'analysis' | 'settings';
 
 export type Screen =
   | { name: 'entry'; entryId: number; lineId?: number }
@@ -33,7 +36,26 @@ export type Screen =
    * `fresh` : repart du setup actif et de la dernière pesée, sans la saisie laissée par « Fermer » (C22).
    */
   | { name: 'estimate'; goal?: GoalId; forNew?: boolean; fresh?: boolean }
-  | { name: 'sources' };
+  | { name: 'sources' }
+  /**
+   * La fiche d'une recette (R11) : 'mealdb:53006' ou 'recipe:12'. `section` : où « Ajouter » la note, sinon celle du moment.
+   * `adapted` : ouverte sur sa version low FODMAP (R17).
+   */
+  | { name: 'dish'; ref: string; section?: Section; adapted?: boolean }
+  /** Les recettes trouvées (R19 à R21). La recherche et les filtres vivent dans recipes/choice.ts : la feuille Filtres les partage. */
+  | { name: 'results' }
+  /** « Mes recettes », les étoilées comprises (R12). */
+  | { name: 'mine' }
+  /** « Coller un lien » (R13). */
+  | { name: 'link' }
+  /** Le frigo photographié et ses cadres (F1 à F3). */
+  | { name: 'fridge' }
+  /** « Dans mon frigo », et les placards (F4, F5). */
+  | { name: 'stock' }
+  /** « Avec mon frigo » : les recettes faisables (F6). */
+  | { name: 'feasible' }
+  /** Les neuf repères et les pistes d'une période d'Analyse (S22, S23). */
+  | { name: 'markers'; span: Span };
 
 export interface MenuAction {
   label: string;
@@ -44,9 +66,10 @@ export interface MenuAction {
 export type Sheet =
   /**
    * `entryId` : l'entrée à compléter. Dès qu'elle naît, rappelle openSheet avec elle : la feuille la retient (J5).
+   * `section` : où naîtra l'entrée, choisie en tête de la feuille (J31) ; absente quand on complète une entrée déjà là.
    * `replaceLineId` : la ligne dont on change l'aliment (J13).
    */
-  | { name: 'add'; entryId?: number; replaceLineId?: number; recipeId?: number }
+  | { name: 'add'; section?: Section; entryId?: number; replaceLineId?: number; recipeId?: number }
   /** D'où vient le score du jour. */
   | { name: 'score'; day: string }
   /** « Copier vers… » (J22). `title` : ce qui se copie. */
@@ -57,6 +80,10 @@ export type Sheet =
   | { name: 'confirm'; title: string; text?: string; action: string; run: () => void }
   /** Corriger une entrée d'une phrase (I14). */
   | { name: 'correction'; entryId: number }
+  /** Les filtres des recettes (R20). */
+  | { name: 'filters' }
+  /** Le contrôle low FODMAP d'une recette, ingrédient par ingrédient (R16) ; sans recette, les aliments toujours écartés, à modifier. */
+  | { name: 'fodmap'; ref?: string; adapted?: boolean }
   | { name: 'calendar'; day: string; pick: (day: string) => void };
 
 export type Layer = { id: number } & ({ kind: 'screen'; screen: Screen } | { kind: 'sheet'; sheet: Sheet });
@@ -90,6 +117,7 @@ const keyOf = (screen: Screen) =>
     'foodId' in screen && screen.foodId,
     'recipeId' in screen && screen.recipeId,
     'step' in screen && screen.step,
+    'ref' in screen && screen.ref,
   ].join();
 
 /** Pousse un écran, ou met à jour celui du dessus si c'est le même : un double toucher ne l'ouvre qu'une fois. */
@@ -197,5 +225,20 @@ export function startNav(target: Window): () => void {
 /** Ouverte depuis l'accueil, la feuille d'ajout restée là pendant la nuit ne complète plus l'entrée d'hier. */
 function forNewDay(layer: Layer, index: number): Layer {
   const adding = index === 0 && layer.kind === 'sheet' && layer.sheet.name === 'add';
-  return adding ? { ...layer, sheet: { name: 'add' } } : layer;
+  return adding ? { ...layer, sheet: { name: 'add', section: sectionNow() } } : layer;
+}
+
+/** La section du moment (J31, J34). */
+export const sectionNow = (): Section => mealAt(timeOf(new Date()));
+
+/** La feuille d'ajout la plus haute, couverte ou non : ce qui naît du scanner, d'une étiquette ou d'une photo lui appartient. */
+export const addLayer = () =>
+  useNav.getState().layers.findLast(
+    (layer): layer is Layer & { kind: 'sheet'; sheet: Extract<Sheet, { name: 'add' }> } => layer.kind === 'sheet' && layer.sheet.name === 'add',
+  );
+
+/** Où et quand naît une entrée : le jour affiché, dans la section choisie en tête de la feuille, à son heure (J6, J31). */
+export function moment(section = addLayer()?.sheet.section): { day: string; time: string } {
+  const now = timeOf(new Date());
+  return { day: useNav.getState().day, time: section ? timeIn(section, now) : now };
 }

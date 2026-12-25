@@ -18,6 +18,6 @@ export const entryMenu = (view: EntryView): MenuAction[] => [
   {
     label: 'Enregistrer comme recette',
     icon: 'recipe',
-    run: () => void saveAsRecipe(view.entry.id, view.title).catch(() => {}), // write() a déjà montré l'erreur
+    run: () => void saveAsRecipe(view.entry.id).catch(() => {}), // write() a déjà montré l'erreur
   },
 ];

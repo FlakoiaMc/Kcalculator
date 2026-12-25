@@ -1,5 +1,4 @@
 .text {
-  padding-bottom: 20px;
   color: var(--text-2);
   overflow-wrap: anywhere;
 }

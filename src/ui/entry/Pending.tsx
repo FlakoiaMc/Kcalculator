@@ -47,7 +47,7 @@ export function Pending({ entry, analysis }: { entry: Entry; analysis: AnalysisV
           Reprendre
         </Button>
       )}
-      <Button wide icon="edit" onPress={byHand}>
+      <Button tone="card" wide icon="edit" onPress={byHand}>
         Saisir à la main
       </Button>
     </>

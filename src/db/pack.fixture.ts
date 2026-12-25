@@ -8,7 +8,7 @@ export async function smallPack(products: Record<string, SqlValue>[], version: s
   await pack.script(`
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE product (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, brand TEXT, basis TEXT NOT NULL,
-      kcal REAL, protein REAL, carbs REAL, fat REAL, fiber REAL, sugars REAL, salt REAL, serving REAL, content REAL);
+      kcal REAL, protein REAL, carbs REAL, fat REAL, fiber REAL, sugars REAL, salt REAL, serving REAL, content REAL, image TEXT, dish INTEGER NOT NULL DEFAULT 0, family TEXT);
     CREATE VIRTUAL TABLE product_search USING fts5(stems, content='', detail=none);
     BEGIN;`);
   await pack.run("INSERT INTO meta VALUES ('version', ?)", [version]);

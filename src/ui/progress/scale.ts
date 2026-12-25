@@ -1,3 +1,5 @@
+import type { Shares } from '../../core/trends.ts';
+
 export interface Scale {
   min: number;
   max: number;
@@ -32,4 +34,17 @@ export function weightScale(values: readonly number[]): Scale {
   if (min === low) min -= step;
   if (max === high) max += step;
   return { min, max, ticks: steps(min, max, step) };
+}
+
+/** De bas en haut. */
+const STACK = ['fat', 'carbs', 'protein', 'rest'] as const;
+
+/**
+ * Les morceaux d'une barre, de bas en haut, en parts de sa hauteur. `fit` : budget ÷ mangé. Ce qui dépasse est `over` (E4) et n'est la faute
+ * d'aucune macro : elles se partagent ce qui tient dans le budget, et aucune ne disparaît (S15).
+ */
+export function pieces(shares: Shares, fit: number): { key: (typeof STACK)[number] | 'over'; size: number }[] {
+  const kept = Math.min(fit, 1);
+  const parts = STACK.map((key) => ({ key, size: shares[key] * kept })).filter(({ size }) => size > 0.005);
+  return kept < 1 ? [...parts, { key: 'over', size: 1 - kept }] : parts;
 }

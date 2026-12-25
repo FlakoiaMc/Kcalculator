@@ -5,7 +5,7 @@ import { diffLines } from './diff.ts';
 import type { EntryLine } from './types.ts';
 
 const current = (position: number, name: string, quantity: number, rest: Partial<EntryLine> = {}): EntryLine => ({
-  ...{ id: 10 + position, entry_id: 1, position, food_id: 1, barcode: null, name, quantity, unit_label: 'g', unit_amount: 1 },
+  ...{ id: 10 + position, entry_id: 1, position, food_id: 1, barcode: null, from_food_id: null, name, quantity, unit_label: 'g', unit_amount: 1 },
   ...{ basis: 'g', origin: 'seen', kcal: 1, protein: 1, carbs: 1, fat: 1, fiber: 1, sugars: 1, salt: 1 },
   ...rest,
 });

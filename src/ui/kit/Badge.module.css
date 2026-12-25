@@ -5,10 +5,10 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  padding: 1px 7px;
-  border-radius: 7px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 9px;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   line-height: 1.4;
   vertical-align: 0.08em;
 }
@@ -26,4 +26,28 @@
 
 .cru {
   box-shadow: inset 0 0 0 1px var(--text-2);
+}
+
+/* Une catégorie, une section, un état : le pastel et son texte (partie 6). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: 14px;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  background: var(--tone);
+  color: var(--on-tone);
+}
+
+.small {
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font: var(--t-small);
+  font-weight: 700;
 }

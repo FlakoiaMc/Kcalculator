@@ -6,7 +6,7 @@ import { useLive } from './live.ts';
 import { goTab, openSheet } from './nav.ts';
 
 /** Ce que Claude ferait. Une phrase décrite n'y est pas : sans clé, l'appli la lit elle-même (A16). */
-const JOBS = { photo: 'analyser une photo', text: 'reprendre cette phrase', correction: "corriger d'une phrase" };
+const JOBS = { photo: 'analyser une photo', text: 'reprendre cette phrase', correction: "corriger d'une phrase", detail: 'détailler un plat' };
 
 /** Sans clé, le dit et mène à Réglages : rien n'est mis en attente. Rend vrai si l'appel peut partir. */
 export function needsKey(job: keyof typeof JOBS = 'photo'): boolean {

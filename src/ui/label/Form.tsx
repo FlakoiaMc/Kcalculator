@@ -52,7 +52,7 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
       {online ? (
         <div className={styles.about}>
           <p className={styles.name}>{name}</p>
-          {known.brand && <p>{known.brand}</p>}
+          {known.brand && <p className={styles.quiet}>{known.brand}</p>}
           <p className={styles.quiet}>Valeurs pour {PER[basis]}</p>
         </div>
       ) : (

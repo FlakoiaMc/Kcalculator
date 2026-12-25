@@ -1,11 +1,11 @@
 import { readState } from '../db/state.ts';
 import { currentDb } from '../ui/live.ts';
 import { CHECK } from './check.ts';
-import { ANALYSIS, CHOICE, LABEL } from './contract.ts';
+import { ANALYSIS, CHOICE, FRIDGE, LABEL, LINK, TRANSLATION } from './contract.ts';
 import { readKey } from './key.ts';
 
 /** Tout appel à Claude passe par ici (I2). Les relances du tableau d'erreurs y sont faites, sauf l'attente du réseau. */
-export type AiUsage = 'photo' | 'check' | 'text' | 'choice' | 'label';
+export type AiUsage = 'photo' | 'check' | 'text' | 'choice' | 'label' | 'fridge' | 'translation' | 'link';
 
 export type AiReason =
   | 'offline' // pas de réseau, appli passée derrière ou appel annulé : ne compte pas comme un essai
@@ -45,16 +45,18 @@ export class AiError extends Error {
 export const aiMessage = (error: unknown): string => (error instanceof AiError ? error.message : FAILED);
 
 export interface AiAnswer {
-  /** Le JSON rendu, pas encore contrôlé : readAnalysis, readChoice ou readLabel s'en chargent. */
+  /** Le JSON rendu, pas encore contrôlé : readAnalysis, readChoice, readLabel, readFridge, readSteps ou readLink s'en chargent. */
   json: unknown;
   model: string;
+  /** Pourquoi web_fetch n'a pas lu la page (I22) : « url_not_allowed », « url_not_accessible »… */
+  unread?: string;
 }
 
 // ------------------------------------------------------------------ Modèles
 
 export const MODELS = { 'claude-opus-5-6': 'Opus 5.6', 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-haiku-5-5': 'Haiku 5.5' } as const;
 export type Model = keyof typeof MODELS;
-/** Deux réglages pour cinq usages : la relecture et l'étiquette suivent la photo, le choix dans la base suit le texte. */
+/** Deux réglages pour huit usages (I2) : « Photo, frigo et étiquette », relecture comprise, et « Texte, traduction et lien », avec le choix dans la base. */
 export type AiModels = Record<'photo' | 'text', Model>;
 
 /** app_state 'ai.model'. Ce qui manque, ou n'est pas connu, prend le modèle du PRD. */
@@ -63,15 +65,23 @@ export function modelsFrom(stored: Partial<Record<keyof AiModels, string>> | und
   return { photo: known(stored?.photo, 'claude-sonnet-5-6'), text: known(stored?.text, 'claude-haiku-5-5') };
 }
 
-const CONTRACTS = { photo: ANALYSIS, check: CHECK, text: ANALYSIS, choice: CHOICE, label: LABEL };
+const CONTRACTS = {
+  ...{ photo: ANALYSIS, check: CHECK, text: ANALYSIS, choice: CHOICE, label: LABEL },
+  ...{ fridge: FRIDGE, translation: TRANSLATION, link: LINK },
+};
+/** Seul un lien va chercher une page : une fois, et pas plus qu'une longue recette (I22). */
+const WEB_FETCH = { type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 1, max_content_tokens: 30_000 };
 /** Une photo demande de regarder et de peser : elle a droit à plus de réflexion, donc à plus de place et de temps. */
-const EFFORT = { photo: 'medium', check: 'medium', text: 'low', choice: 'low', label: 'low' } as const;
+const EFFORT = {
+  ...{ photo: 'medium', check: 'medium', text: 'low', choice: 'low', label: 'low' },
+  ...{ fridge: 'medium', translation: 'low', link: 'low' },
+} as const;
 /** Les attentes avant chaque relance, en secondes. La relecture n'en a qu'une : la première lecture, déjà là, attend derrière elle (I18). */
 const USUAL_DELAYS = [5, 20];
 const CHECK_DELAYS = [5];
 /** Ces deux appels ont un repli : rien à temps, on s'en passe (I7, I18). */
 const hasFallback = (usage: AiUsage) => usage === 'check' || usage === 'choice';
-const usesPhotoModel = (usage: AiUsage) => usage === 'photo' || usage === 'check' || usage === 'label';
+const usesPhotoModel = (usage: AiUsage) => ['photo', 'check', 'label', 'fridge'].includes(usage);
 
 // ------------------------------------------------------------------ Dépense
 
@@ -195,17 +205,29 @@ function wait(seconds: number, stop: AbortSignal): Promise<void> {
 
 // ------------------------------------------------------------------ Les deux demandes
 
+interface Asked {
+  text?: string;
+  photo?: Blob;
+  /** Plusieurs, numérotées à partir de 1 (I20). */
+  photos?: readonly Blob[];
+}
+
 /** Lève AiError, et rien d'autre. `signal` annulé : 'offline'. */
-export async function ask(usage: AiUsage, { text, photo }: { text?: string; photo?: Blob }, signal?: AbortSignal): Promise<AiAnswer> {
+export async function ask(usage: AiUsage, { text, photo, photos = photo ? [photo] : [] }: Asked, signal?: AbortSignal): Promise<AiAnswer> {
   const key = readKey();
   if (!key) throw new AiError('no_key');
   const { system, schema } = CONTRACTS[usage];
   const models = modelsFrom(await readState(currentDb(), 'ai.model'));
   const model = models[usesPhotoModel(usage) ? 'photo' : 'text'];
+  const images = await Promise.all(photos.map(base64));
   const content = [
-    ...(photo ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await base64(photo) } }] : []),
+    ...images.flatMap((data, i) => [
+      ...(images.length > 1 ? [{ type: 'text', text: `Photo ${i + 1} :` }] : []),
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } },
+    ]),
     ...(text?.trim() ? [{ type: 'text', text }] : []),
   ];
+  const messages: { role: string; content: unknown }[] = [{ role: 'user', content }];
 
   return whileOpen(signal, async (stop) => {
     const delays = [...(usage === 'check' ? CHECK_DELAYS : USUAL_DELAYS)];
@@ -218,7 +240,8 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
       const response = await post(key, {
         ...{ model, max_tokens, system },
         output_config: { effort: EFFORT[usage], format: { type: 'json_schema', schema } },
-        messages: [{ role: 'user', content }],
+        ...(usage === 'link' && { tools: [WEB_FETCH] }),
+        messages,
       }, stop, thinks ? PHOTO_TIMEOUT : TIMEOUT);
       if (response === 'timeout' || response.status !== 200) {
         const { error, retry } = response === 'timeout' ? { error: new AiError('busy'), retry: !hasFallback(usage) } : failure(response);
@@ -232,12 +255,20 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
       const reason = response.json?.stop_reason;
       if (reason === 'max_tokens' && max_tokens === first) max_tokens = 2 * first;
       else if (reason === 'schema_enforcement_failed' && !enforced) enforced = true;
-      else return { json: read(response.json), model: response.json.model ?? model };
+      // Le serveur a rendu la main au milieu de sa lecture : la même conversation reprend où elle en était, une fois.
+      else if (usage === 'link' && reason === 'pause_turn' && messages.length === 1) messages.push({ role: 'assistant', content: response.json.content });
+      else return { json: read(response.json), model: response.json.model ?? model, ...unread(response.json) };
     }
   });
 }
 
-/** Le dernier bloc de texte : un raisonnement peut le précéder. */
+/** L'erreur de web_fetch, s'il en a rendu une : la réponse arrive quand même, sous « pas_de_recette » (I22). */
+function unread(message: any): { unread?: string } {
+  const failed = message.content?.find((block: any) => block?.type === 'web_fetch_tool_result' && block.content?.error_code);
+  return failed ? { unread: String(failed.content.error_code) } : {};
+}
+
+/** Le dernier bloc de texte : un raisonnement ou la lecture d'une page peuvent le précéder. */
 function read(message: any): unknown {
   if (message?.stop_reason === 'refusal') throw new AiError('refused');
   if (message?.stop_reason !== 'end_turn') throw new AiError('bad_answer');

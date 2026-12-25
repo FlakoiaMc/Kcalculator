@@ -1,19 +1,31 @@
 /* Isolée : la bulle passe sur la carte, pas sur la barre d'onglets. */
 .card {
   isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   overflow-wrap: anywhere;
 }
 
-/* « < 0,01 $ » tient sur une ligne, même en grand texte sur le plus petit iPhone. */
-.card .amount {
-  font-size: min(3rem, 14vw);
-  white-space: nowrap;
+.title {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
 }
 
-/* Une seule grandeur, une seule encre : l'orange reste à l'action de l'écran. */
+/* Le total, seul sur sa ligne. « < 0,01 $ » y tient, même en grand texte sur le plus petit iPhone. */
+.amount {
+  display: block;
+  font: var(--t-big);
+  font-size: min(2.8235rem, 14vw);
+  letter-spacing: var(--t-big-tracking);
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* Le gris des repères : l'orange reste à l'action de l'écran, une autre couleur aurait déjà un sens (E3). */
 .usd {
   width: 100%;
-  background: var(--text);
+  background: var(--guide);
 }
 
 /* Une dépense infime reste une barre. */

@@ -1,22 +1,29 @@
 .text {
   display: grid;
   gap: 10px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   overflow-wrap: anywhere;
 }
 
 .quiet {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
 .version {
-  font-size: 0.8125rem;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   color: var(--text-2);
 }
 
 .link {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--size-touch);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -26,16 +33,22 @@
   margin-bottom: -10px;
 }
 
+/* Le texte des licences, tel qu'il est dans le fichier. */
+.licences {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* La carte de tête : elle s'enfonce au toucher, comme sur l'accueil. */
 .targets {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: 100%;
-  padding: 18px 20px;
-  border-radius: var(--radius);
+  padding: 18px;
+  border-radius: var(--radius-card);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   transition: transform 0.2s var(--ease);
 }
 
@@ -47,9 +60,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
 }
 
 .head > span {
@@ -58,15 +70,15 @@
 }
 
 .choose {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font: var(--t-title);
+  letter-spacing: var(--t-title-tracking);
 }
 
 .detail {
   display: grid;
   gap: 8px;
-  font-size: 0.9375rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -79,11 +91,11 @@
 
 .toggle > button {
   padding-left: 12px;
-  font-weight: 600;
 }
 
 .why {
   padding: 0 16px 14px;
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }

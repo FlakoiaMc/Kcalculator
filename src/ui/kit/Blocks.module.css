@@ -1,0 +1,116 @@
+/* La jauge du jour, et la même à plat (partie 6, Composants). */
+.arc {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 326px;
+  margin-inline: auto;
+}
+
+.arc > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.arc path {
+  fill: var(--block);
+  stroke: var(--block);
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+
+/* Au centre de l'arc : sous les blocs du haut, au-dessus de l'addition. Ce qui n'y tient pas descend, et ne monte jamais sur les blocs (E5). */
+.center {
+  --under: 13.5cqi;
+  position: absolute;
+  inset: var(--under) 0 auto;
+  /* La cible de l'addition dépasse sa pastille de 6 px. */
+  min-height: calc(100% - var(--under) + 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.band {
+  display: flex;
+  gap: 3px;
+}
+
+.band > span {
+  flex: 1 1 0;
+  height: 13px;
+  border-radius: 5.4px;
+  background: var(--block);
+}
+
+.band > .empty,
+.swatch.empty,
+.line {
+  border: 1.7px solid var(--empty-line);
+}
+
+.band > .over,
+.swatch.over {
+  background: var(--over);
+}
+
+.swatch {
+  flex: none;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--block);
+}
+
+.morning {
+  --block: var(--morning);
+}
+
+.noon {
+  --block: var(--noon);
+}
+
+.evening {
+  --block: var(--evening);
+}
+
+.guide {
+  --block: var(--guide);
+}
+
+.empty {
+  --block: var(--empty);
+}
+
+.edge {
+  --block: var(--empty-line);
+}
+
+/* Une macro en mode réduit : ce qui est mangé, puis du vide ; au-delà de la cible, des hachures. */
+.line {
+  position: relative;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--empty);
+  overflow: hidden;
+}
+
+.line > span {
+  position: absolute;
+  inset: -2px auto -2px -2px;
+  border-radius: 5px;
+  background: var(--tone);
+  transition: width 0.6s var(--ease);
+}
+
+.line.over {
+  border: 0;
+  background: var(--over);
+}
+
+.line.over > span {
+  inset: 0 auto 0 0;
+}

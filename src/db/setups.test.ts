@@ -122,7 +122,7 @@ test('C18 « Utiliser » crée le setup au nom de l’objectif, garde la trace, 
       ...{ sport_mode: 'daily', delta: -0.2, rollover_cap: 0 },
     },
   ]);
-  assert.deepEqual(await db.all('SELECT * FROM weighing'), [{ day: TODAY, kg: 80 }]);
+  assert.deepEqual(await db.all('SELECT day, kg FROM weighing'), [{ day: TODAY, kg: 80 }]);
   await applyProposal(db, PROPOSAL, CUT, TODAY);
   assert.equal((await activeSetup(db))!.name, 'Sèche 2');
 });

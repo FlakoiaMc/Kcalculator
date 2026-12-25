@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { carbsFor, excess, link, TARGET_LIMITS, withinBounds } from './targets.ts';
+import { carbsFor, excess, link, TARGET_LIMITS } from './targets.ts';
 import type { Target } from './types.ts';
 
 const BASE: Target = Object.freeze({ kcal: 2000, protein: 150, carbs: 193, fat: 70 });
@@ -49,15 +49,6 @@ test('C2 l’excès se dit en calories et en grammes, arrondis au-dessus', () =>
 test('C2 pas d’excès tant que protéines et lipides tiennent dans les calories', () => {
   assert.equal(excess(BASE), null);
   assert.equal(excess({ kcal: 1230, protein: 150, carbs: 0, fat: 70 }), null);
-});
-
-test('C3 800 à 10 000 kcal, 0 à 1 000 g par macro, nombres entiers', () => {
-  const ok = (change: Partial<Target>) => withinBounds({ ...BASE, ...change });
-  assert.deepEqual([799, 800, 10000, 10001].map((kcal) => ok({ kcal })), [false, true, true, false]);
-  for (const macro of ['protein', 'carbs', 'fat'])
-    assert.deepEqual([-1, 0, 1000, 1001].map((g) => ok({ [macro]: g })), [false, true, true, false], macro);
-  assert.equal(ok({ kcal: 1999.5 }), false);
-  assert.equal(ok({ fat: Number.NaN }), false);
 });
 
 test('C3 les champs de l’écran Cibles reçoivent ces mêmes bornes', () => {

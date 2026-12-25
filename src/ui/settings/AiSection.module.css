@@ -2,6 +2,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   overflow-wrap: anywhere;
 }
 
@@ -13,16 +15,15 @@
 }
 
 .name {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .input {
   width: 100%;
-  min-height: 52px;
-  padding: 0 16px;
-  border-radius: 16px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
   background: var(--fill);
 }
 
@@ -43,8 +44,9 @@
   gap: 12px;
   min-height: 48px;
   border-top: 1px solid var(--line);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   color: inherit;
-  font-weight: 600;
   text-decoration: none;
 }
 
@@ -54,7 +56,7 @@
 }
 
 .after {
-  margin-top: 10px;
+  margin-top: var(--size-gap);
 }
 
 /* Sans clé ni dépense, la carte ne montre rien : pas de vide à sa place. */

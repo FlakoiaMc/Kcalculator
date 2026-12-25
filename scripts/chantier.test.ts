@@ -33,6 +33,13 @@ test('un auteur par lot, puis l’assembleur, puis les testeurs ; à chacun son 
   assert.equal(new Set(ports).size, 4, `ports : ${ports}`);
 });
 
+test('deux chantiers en même temps : chacun ses ports et son rythme', async () => {
+  const { calls } = await play({ ...chantier, port: 4310, minutes: 40 });
+  assert.match(calls[0]!.prompt, /npm run essai -- 4310/);
+  assert.match(calls[0]!.prompt, /40 minutes environ/);
+  assert.match((await play(chantier)).calls[0]!.prompt, /20 minutes environ/);
+});
+
 test('sans raccord ni testeur, le chantier s’arrête aux auteurs : c’est ainsi qu’on corrige des défauts', async () => {
   const { calls } = await play({ but: 'Corriger', lots });
   assert.equal(calls.length, 2);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { emojiOf, emojisOf } from './emoji.ts';
+import { emojiOf } from './emoji.ts';
 
 test('A15 visuels : un dessin par aliment courant, au pluriel, avec accents, ou en deux mots', () => {
   const cases: [string, string | null][] = [
@@ -28,11 +28,4 @@ test('A15 visuels : le dessin suit l’aliment, pas sa préparation ni un mot qu
     ['Coulommiers', '🧀'], ['Cheval, faux-filet cru', '🥩'], ['Farine de blé', '🌾'], ['Courge butternut', '🎃'], ['Pastis', '🥃'], ['Escargot en sauce', '🐌'],
   ];
   for (const [name, drawing] of cases) assert.equal(emojiOf(name), drawing, name);
-});
-
-test('J27 A15 visuels : un repas montre ses aliments, le plus calorique d’abord, quatre au plus, sans doublon', () => {
-  const line = (name: string, kcal: number | null) => ({ name, amounts: { kcal } });
-  assert.deepEqual(emojisOf([line('Oeuf cru', 140), line('Riz', 233), line('Riz soufflé', 10), line('Tomate', null)]), ['🍚', '🥚', '🍅']);
-  assert.equal(emojisOf(['Oeuf', 'Riz', 'Tomate', 'Pomme', 'Pain'].map((name) => line(name, 1))).length, 4);
-  assert.deepEqual(emojisOf([line('Produit 3000000000007', null)]), []);
 });

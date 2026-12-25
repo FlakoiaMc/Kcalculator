@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFood, openApp } from './app.ts';
+import { addFood, openApp, plus } from './app.ts';
 
 /**
  * Recette de l'étape 1 (PRD, partie 17), par l'écran seul, comme le ferait l'utilisateur : base neuve, vraie table Ciqual,
@@ -17,7 +17,7 @@ const total = (page: Page, text: string) => expect(page.getByRole('dialog').getB
 
 async function start(page: Page) {
   await openApp(page, { now: NOW });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await expect(page.getByText("La base d'aliments")).toHaveCount(0);
   await done(page);
   await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // toute l'appli est en cache
@@ -50,7 +50,7 @@ test('étape 1 une journée entière, réseau coupé : noter, corriger, fixer se
   await field.blur();
   await button(page, 'Retour').click();
   await headline(page, '396 kcal mangées');
-  for (const macro of ['18 g', '54 g', '11 g']) await expect(page.getByRole('main').getByText(macro.replace(' ', '\u00a0'), { exact: true })).toBeVisible();
+  for (const macro of ['18 g', '54 g', '11 g']) await expect(page.getByRole('main').getByText(macro.replace(' ', '\u00a0'), { exact: true }).first()).toBeVisible();
 
   // Ses cibles : le grand chiffre devient un reste.
   await button(page, 'Choisir mes cibles').click();
@@ -63,7 +63,7 @@ test('étape 1 une journée entière, réseau coupé : noter, corriger, fixer se
   // Le lendemain : copier hier en un geste, puis changer la copie sans toucher à hier.
   await page.clock.setFixedTime(new Date('2026-12-24T12:30'));
   await page.reload();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
   await button(page, "Copier d'hier").click();
   await expect(page.getByText('1 entrée copiée')).toBeVisible();
   await headline(page, '1 565 kcal restantes');
@@ -85,7 +85,7 @@ test('étape 1 une journée entière, réseau coupé : noter, corriger, fixer se
 
 test('étape 1 créer un aliment introuvable, l’ajouter, le retrouver en « Déjà utilisés »', async ({ page }) => {
   await start(page);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await search(page).fill('brouzouf');
   await expect(page.getByText('Rien pour “brouzouf”.')).toBeVisible();
   await button(page, 'Créer “brouzouf”').click();
@@ -104,16 +104,16 @@ test('étape 1 supprimer par erreur se rattrape, une valeur inconnue ne vaut jam
   await lunch(page);
   await button(page, /^Plus : Oeuf cru/).click();
   await button(page, 'Supprimer').click();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
   await button(page, 'Annuler').click();
   await expect(card(page, /^Oeuf cru, riz blanc/)).toBeVisible();
 
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await search(page).fill('plat de mamie');
   await button(page, 'Créer “plat de mamie”').click();
   await button(page, /^(Créer|Enregistrer)$/).click();
   await done(page);
   await expect(page.getByRole('button', { name: /^au moins/ })).toBeVisible();
   await button(page, '1 ligne à compléter').click();
-  await expect(page.getByRole('region', { name: 'Entrée' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Repas', exact: true })).toBeVisible();
 });

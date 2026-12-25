@@ -2,6 +2,7 @@
  * Lit les quatre fichiers XML de Ciqual (A1 à A4), par blocs comme test_recherche.py.
  * À la moindre surprise, tout s'arrête et l'erreur montre ce qui a été lu.
  */
+import { type Family, familyOfCiqual } from '../../src/core/family.ts';
 import { check, type Measured, readValue } from '../../src/core/quality.ts';
 import { fold } from '../../src/core/search.ts';
 
@@ -10,6 +11,8 @@ export interface CiqualFood {
   name: string;
   group: string;
   subgroup: string | null;
+  /** S17 */
+  family: Family;
   values: Measured;
 }
 
@@ -87,12 +90,12 @@ export function readCiqual(
   const subgroups = readSubgroups(xml.groups);
 
   const foods = new Map<string | undefined, CiqualFood>();
-  for (const { alim_code: code, alim_nom_fr: name, alim_grp_code = '', alim_ssgrp_code } of blocks(xml.foods, 'ALIM')) {
+  for (const { alim_code: code, alim_nom_fr: name, alim_grp_code = '', alim_ssgrp_code = '', alim_ssssgrp_code = '' } of blocks(xml.foods, 'ALIM')) {
     const group = alim_grp_code.padStart(2, '0');
     const subgroup = subgroups.get(alim_ssgrp_code);
     if (!code || !name || !/^\d\d$/.test(group) || subgroup === undefined || foods.has(code))
       throw new Error(`aliment en double ou incomplet : code ${code}, nom « ${name} », groupe ${group}, sous-groupe ${alim_ssgrp_code}`);
-    foods.set(code, { code, name, group, subgroup, values: {} });
+    foods.set(code, { code, name, group, subgroup, family: familyOfCiqual(alim_ssgrp_code, alim_ssssgrp_code, name), values: {} });
   }
   if (foods.size !== expected.foods) throw new Error(`${foods.size} aliments lus au lieu de ${expected.foods}`);
 

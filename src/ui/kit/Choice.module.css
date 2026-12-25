@@ -24,12 +24,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
   padding: 8px 16px;
   border-radius: 22px;
   background: var(--fill);
-  font-size: 0.9375rem;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   line-height: 1.25;
   overflow-wrap: anywhere;
   transition:
@@ -41,7 +42,6 @@
 .chip > input:checked + span {
   background: var(--text);
   color: var(--bg);
-  font-weight: 600;
 }
 
 [data-keys] .chip > input:focus-visible + span {

@@ -10,7 +10,7 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.4);
+  background: var(--veil);
   touch-action: none;
 }
 
@@ -19,14 +19,10 @@
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  max-height: calc(100% - var(--safe-top) - 12px);
-  border-radius: 24px 24px 0 0;
-  background: var(--card);
-  /* La feuille est déjà une carte : ses listes vont d'un bord à l'autre (List.module.css). */
-  --list-bleed: calc(-1 * var(--page));
-  --list-radius: 0;
-  --list-shadow: none;
-  --heading-inset: 0;
+  max-height: calc(100% - var(--safe-top) - 6px);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow-sheet);
 }
 
 .full {
@@ -35,7 +31,7 @@
 
 .head {
   flex: none;
-  padding: 0 var(--page) 8px;
+  padding: 0 var(--size-page) 8px;
   touch-action: none;
 }
 
@@ -43,27 +39,26 @@
 .handle {
   display: block;
   width: 100px;
-  height: 44px;
-  margin: 0 auto -14px;
+  height: var(--size-touch);
+  margin: 0 auto -18px;
 }
 
 .handle::before {
   content: '';
   display: block;
-  width: 36px;
+  width: 40px;
   height: 5px;
-  margin: 8px auto 31px;
+  margin: 9px auto 30px;
   border-radius: 3px;
-  background: var(--text-2);
-  opacity: 0.45;
+  background: var(--empty-line);
 }
 
+/* Borné : en grand texte, « sauvegarde ? » garde son point d'interrogation sur sa ligne. */
 .title {
   padding: 4px 0 8px;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
+  font: var(--t-title);
+  font-size: min(1.4706rem, 12.5vw);
+  letter-spacing: var(--t-title-tracking);
   overflow-wrap: anywhere;
 }
 
@@ -74,10 +69,10 @@
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content;
   align-content: start;
-  gap: 20px;
+  gap: 16px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: 4px var(--page) calc(16px + var(--safe-bottom));
+  padding: 4px var(--size-page) calc(16px + var(--safe-bottom));
 }
 
 .footer {

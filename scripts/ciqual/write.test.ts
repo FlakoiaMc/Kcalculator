@@ -12,11 +12,11 @@ const folder = mkdtempSync(join(tmpdir(), 'ciqual-'));
 after(() => rmSync(folder, { recursive: true }));
 
 const egg: CiqualFood = {
-  code: '22000', name: 'Oeuf cru', group: '04', subgroup: 'oeufs',
+  code: '22000', name: 'Oeuf cru', group: '04', subgroup: 'oeufs', family: 'egg',
   values: { kcal: 140, protein: 12.8, carbs: 0.06, fat: 9.83, fiber: 0, sugars: 0.06, salt: 0.31, kj: 582, alcohol: 0 },
 };
 const leek: CiqualFood = {
-  code: '20040', name: 'Poireau, cuit', group: '02', subgroup: null,
+  code: '20040', name: 'Poireau, cuit', group: '02', subgroup: null, family: 'vegetable',
   values: { kcal: null, protein: 0.81, carbs: null, fat: 0, fiber: null, sugars: null, salt: 0.0065 },
 };
 const unit: CiqualUnit = { code: '22000', label: 'œuf sans coquille', kind: 'piece', amount: 50, position: 0 };
@@ -26,8 +26,8 @@ test('A1 le fichier rend les aliments, les mesures et la version ; une valeur ab
   const version = writeCiqual(path, [egg, leek], [unit]);
   const db = openNode(path);
   assert.deepEqual(await db.all('SELECT * FROM food ORDER BY code DESC'), [
-    { code: '22000', name: 'Oeuf cru', food_group: '04', food_subgroup: 'oeufs', kcal: 140, protein: 12.8, carbs: 0.06, fat: 9.83, fiber: 0, sugars: 0.06, salt: 0.31 },
-    { code: '20040', name: 'Poireau, cuit', food_group: '02', food_subgroup: null, kcal: null, protein: 0.81, carbs: null, fat: 0, fiber: null, sugars: null, salt: 0.0065 },
+    { code: '22000', name: 'Oeuf cru', food_group: '04', food_subgroup: 'oeufs', family: 'egg', kcal: 140, protein: 12.8, carbs: 0.06, fat: 9.83, fiber: 0, sugars: 0.06, salt: 0.31 },
+    { code: '20040', name: 'Poireau, cuit', food_group: '02', food_subgroup: null, family: 'vegetable', kcal: null, protein: 0.81, carbs: null, fat: 0, fiber: null, sugars: null, salt: 0.0065 },
   ]);
   assert.deepEqual(await db.all('SELECT * FROM food_unit'), [unit]);
   assert.deepEqual(await db.all('SELECT * FROM meta'), [{ key: 'version', value: version }]);

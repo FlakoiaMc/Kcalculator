@@ -1,11 +1,19 @@
 import { budgets, type Budget, type BudgetPeriod } from '../core/budget.ts';
 import { addDays } from '../core/day.ts';
+import { round } from '../core/numbers.ts';
 import type { DayFact } from '../core/progress.ts';
 import type { Db } from './db.ts';
 
 /** Les jours notés, d'un jour à l'autre compris. */
 export async function dayFacts(db: Db, from: string, to: string): Promise<DayFact[]> {
   return db.all<DayFact>('SELECT * FROM day_total WHERE day BETWEEN ? AND ? ORDER BY day', [from, to]);
+}
+
+/** Ce qui reste ce jour-là, comme sur l'accueil : budget moins mangé arrondi (partie 7). Négatif : de trop. null : pas de cible. */
+export async function remainingOn(db: Db, day: string): Promise<number | null> {
+  const [budget, [facts]] = await Promise.all([budgetsOf(db, [day]), dayFacts(db, day, day)]);
+  const kcal = budget.get(day)?.kcal;
+  return kcal === undefined ? null : kcal - round(facts?.kcal ?? 0);
 }
 
 /** Les cibles qui valent jusqu'à ce jour ; avant la première, la première. */

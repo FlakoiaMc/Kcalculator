@@ -8,7 +8,7 @@ export function Nutrients({ total, lines, pending }: { total: DayTotal | null; l
     <StatRow>
       {MINORS.map(({ key, label }) => {
         const unknown = (total?.[`${key}_unknown`] ?? 0) + pending;
-        return <StatCard key={key} label={label} {...guideFigure(key, total?.[key] ?? 0, unknown, lines + pending)} tone={key} icon={key} />;
+        return <StatCard key={key} label={label} {...guideFigure(key, total?.[key] ?? 0, unknown, lines + pending)} tone="guide" icon={key} />;
       })}
     </StatRow>
   );

@@ -3,6 +3,8 @@
  * Les champs portent le nom des colonnes de schema.sql : une ligne lue en base est déjà du bon type.
  */
 
+import type { Family } from './family.ts';
+
 export const NUTRIENTS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugars', 'salt'] as const;
 export type Nutrient = (typeof NUTRIENTS)[number];
 
@@ -11,8 +13,11 @@ export type Values = Record<Nutrient, number | null>;
 
 export type Basis = 'g' | 'ml' | 'piece';
 
-export const MEALS = ['breakfast', 'lunch', 'snack', 'dinner'] as const;
-export type Meal = (typeof MEALS)[number];
+/** Les sections du jour : Matin, Midi, Soir (J6). */
+export const SECTIONS = ['breakfast', 'lunch', 'dinner'] as const;
+export type Section = (typeof SECTIONS)[number];
+/** Ce que la base peut contenir : la V1 notait aussi des goûters. */
+export type Meal = Section | 'snack';
 
 export type FoodSource = 'ciqual' | 'off' | 'personal';
 
@@ -67,6 +72,14 @@ export interface Food extends Values {
   quality_note: string | null;
   is_favorite: 0 | 1;
   corrections: number;
+  /** Pour l'analyse et les catégories (S17) ; null : inconnue. */
+  family: Family | null;
+  /** La photo de son emballage (A19). */
+  image_url: string | null;
+  /** 1 : un plat préparé, rangé dans « en:meals » (P13). */
+  is_dish: 0 | 1;
+  /** Quand sa liste d'ingrédients a été lue ; null : jamais (P3, P13). */
+  parts_at: string | null;
 }
 
 /** Un aliment tel que la recherche le lit et l'affiche. `label` : « nom, marque ». */
@@ -79,6 +92,8 @@ export interface FoodInput extends Values {
   name: string;
   basis: Basis;
   unit: Unit | null;
+  /** Facultative (S17). */
+  family?: Family | null | undefined;
 }
 
 /** Une quantité à l'écran : `quantity` × `unit_amount`, en g, ml ou pièces. « 2 œufs » = 2 × 50. */
@@ -88,7 +103,10 @@ export interface Quantity {
   unit_amount: number;
 }
 
-/** Un aliment et sa quantité pour UNE portion de l'entrée, valeurs figées (table entry_line). */
+/**
+ * Un aliment et sa quantité, valeurs figées (table entry_line). La base garde la quantité d'UNE portion ; ce que lisent et écrivent les
+ * écrans, par src/db/journal.ts, est toujours celle de ma part (J3).
+ */
 export interface EntryLine extends Values, Quantity {
   id: number;
   entry_id: number;
@@ -98,6 +116,8 @@ export interface EntryLine extends Values, Quantity {
   name: string;
   basis: Basis;
   origin: LineOrigin;
+  /** L'emballage décomposé d'où vient la ligne (P14). */
+  from_food_id: number | null;
 }
 
 /** Une carte du journal (table entry). Sans aucune ligne : analyse en attente. */
@@ -110,6 +130,10 @@ export interface Entry {
   portions: number;
   needs_review: 0 | 1;
   photo_file: string | null;
+  /** La recette qui l'a nommée, pour sa photo : « mealdb:53006 », « recipe:12 » (R4, J27). */
+  from_recipe: string | null;
+  /** Ce que la cuisson a fait perdre à une portion, quand le plat a été pesé cuit (J37) ; négatif : il a bu de l'eau. */
+  loss_g: number;
   created_at: string;
 }
 

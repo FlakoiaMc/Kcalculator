@@ -1,37 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import { emojisOf } from '../../core/emoji.ts';
-import type { Values } from '../../core/types.ts';
-import styles from './Entry.module.css';
+import { fmtKcal } from '../../core/format.ts';
+import type { EntryView } from '../../db/journal.ts';
+import { sumText } from '../home/amounts.ts';
+import { MealPicture, pastelOf } from '../picture/MealPicture.tsx';
+import styles from './Meal.module.css';
 
-/** La photo du repas, d'un bord à l'autre sous « Retour » et ⋯. Une fois défilée, elle rend son fond à la barre. */
-export function Cover({ url }: { url: string }) {
-  const cover = useRef<HTMLDivElement>(null);
-  const [past, setPast] = useState(false);
-  useEffect(() => {
-    const element = cover.current!;
-    // 90 px : la barre et l'encoche, que la photo doit encore dépasser.
-    const watcher = new IntersectionObserver(([entry]) => setPast(!entry!.isIntersecting), {
-      root: element.closest('[data-scroll]'),
-      rootMargin: '-90px 0px 0px',
-    });
-    watcher.observe(element);
-    return () => watcher.disconnect();
-  }, []);
+/** L'image défilée, ce que la barre en garde (partie 6) : la vignette, le nom, les calories. */
+export function Compact({ view: { entry, title, total, lines, picture } }: { view: EntryView }) {
+  const [, before, number] = /^(au moins )?(.*)\u00a0kcal$/.exec(sumText(fmtKcal, total.kcal, total.kcal_unknown, total.lines))!;
   return (
-    <div ref={cover} className={styles.cover} data-past={past || undefined}>
-      <img src={url} alt="Photo du repas" decoding="async" />
-    </div>
-  );
-}
-
-/** Sans photo : les aliments en dessins. Muets pour VoiceOver, leurs noms sont plus bas. */
-export function Drawings({ lines }: { lines: readonly { name: string; amounts: Values }[] }) {
-  const drawings = emojisOf(lines);
-  return (
-    <div className={styles.drawings} aria-hidden="true">
-      {(drawings.length ? drawings : ['🍽️']).map((drawing) => (
-        <span key={drawing}>{drawing}</span>
-      ))}
-    </div>
+    <>
+      <span className={styles.thumb}>
+        <MealPicture picture={picture} lines={lines} pastel={pastelOf(entry.id)} />
+      </span>
+      <span className={styles.compact} aria-hidden="true">
+        <b>{title}</b>
+        {lines.length > 0 && (
+          <span>
+            {before}
+            <b>{number}</b>
+            {'\u00a0'}kcal
+          </span>
+        )}
+      </span>
+    </>
   );
 }

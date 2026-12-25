@@ -9,6 +9,8 @@
 }
 
 .label {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   flex: 0 1 auto;
   display: flex;
   align-items: center;
@@ -29,11 +31,12 @@
   flex: 1 1 auto;
   width: 0;
   min-height: 52px;
+  font-weight: 700;
   text-align: right;
 }
 
 .row:focus-within .label {
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .unit {
@@ -76,17 +79,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 0 4px 0 14px;
-  border-radius: 24px;
+  min-height: 50px;
+  padding: 0 4px 0 16px;
+  border-radius: 25px;
   background: var(--fill);
 }
 
-/* Une seule ligne : au-delà de 24 px, « Chercher un aliment » n'y tiendrait plus. */
+/* Une seule ligne : au-delà, « Chercher un aliment » n'y tiendrait plus, surtout à 320 px. */
 .search > input {
   flex: 1 1 auto;
   align-self: stretch;
-  font-size: clamp(16px, 1rem, 24px);
+  font-size: clamp(16px, 0.9412rem, min(24px, 6.2vw));
+  font-weight: 600;
 }
 
 .search > svg {
@@ -101,11 +105,10 @@
 .titleField::after,
 .title {
   grid-area: 1 / 1;
-  padding: 4px 4px 0;
-  font-size: min(1.75rem, 12.5vw);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  padding: 4px 0 0;
+  font: var(--t-screen);
+  font-size: min(1.6471rem, 12.5vw);
+  letter-spacing: var(--t-screen-tracking);
   overflow-wrap: anywhere;
 }
 

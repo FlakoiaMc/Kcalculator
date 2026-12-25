@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '../core/day.ts';
 import { DAY_LINES } from '../core/activities.ts';
-import type { Body, Week } from '../core/estimate.ts';
+import { estimate, type Body, type Week } from '../core/estimate.ts';
 import { inspect, replaceAll } from './backup.ts';
-import { weigh, writeBody, writeWeek } from './body.ts';
+import { readWeek, weigh, writeBody, writeWeek } from './body.ts';
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
 import { addFood, createEntry } from './journal.ts';
@@ -126,11 +126,11 @@ test('partie 16 le budget ne parcourt jamais tout le journal, report allumé', a
   assert.deepEqual(plans.filter((detail) => /^SCAN (e|l|entry|entry_line|target_period)\b(?!.*INDEX)/.test(detail)), []);
 });
 
-test('S2 toutes les pesées, la plus ancienne d’abord', async () => {
+test('S2 S25 toutes les pesées, la plus ancienne d’abord, avec leur masse grasse si elle est connue', async () => {
   const { db } = await fresh();
-  await weigh(db, D2, 80.4);
+  await weigh(db, D2, 80.4, 18.7);
   await weigh(db, D1, 81);
-  assert.deepEqual(await weighings(db), [{ day: D1, kg: 81 }, { day: D2, kg: 80.4 }]);
+  assert.deepEqual(await weighings(db), [{ day: D1, kg: 81, body_fat: null }, { day: D2, kg: 80.4, body_fat: 18.7 }]);
 });
 
 const MAN: Body = { sex: 'male', birth: '1996-06-15', height: 180, body_fat: null, formula: 'mifflin' };
@@ -165,6 +165,23 @@ test('C22 seul le poids compte : une semaine type changée ne propose rien', asy
   assert.equal(await recalculated(db, D2), null);
 });
 
+test('C22 S25 en Katch-McArdle, une masse grasse mesurée depuis déplace aussi la cible ; tapée ou en Mifflin, non', async () => {
+  const db = await estimated();
+  const katch: Body = { ...MAN, formula: 'katch' };
+  await writeBody(db, katch);
+  await weigh(db, D1, 80, 18.7);
+  assert.equal(await recalculated(db, D1), null, 'celle du calcul');
+  await weigh(db, D2, 80, 18); // 12 kcal de métabolisme
+  assert.equal(await recalculated(db, D2), null);
+  await weigh(db, D3, 80, 15); // 64 kcal de métabolisme, 70 de cible
+  const { trace, target } = (await recalculated(db, D3))!;
+  assert.deepEqual([trace.kg, Math.round(trace.bmr), target.kcal], [80, 1839, 2026]);
+  await writeBody(db, { ...katch, body_fat: 12 });
+  assert.equal(await recalculated(db, D3), null, 'tapée dans l’estimation : aucune pesée n’a rien déplacé');
+  await writeBody(db, MAN);
+  assert.equal(await recalculated(db, D3), null);
+});
+
 test('C22 rien pour un setup ajusté ou fait à la main, sans cible, ni avec un corps incomplet', async () => {
   const db = await estimated();
   await weigh(db, D2, 70);
@@ -185,6 +202,24 @@ test('C22 une cible prise au plancher y reste : métabolisme de base arrondi au-
   await weigh(db, D2, 70);
   const { target, trace } = (await recalculated(db, D2))!;
   assert.deepEqual([target.kcal, trace.floor], [1680, true]);
+});
+
+test('C22 C25 l’enfant grandit : la cible se recalcule quand le lait demande 50 kcal de plus ou de moins, à poids égal', async () => {
+  const { db } = await fresh();
+  const mother = (birth: string | null): Body => ({ ...MAN, sex: 'female', nursing: birth === null ? null : { birth, mixed: false } });
+  await writeBody(db, mother('2026-10-20'));
+  const input = { body: mother('2026-10-20'), kg: 65, week: await readWeek(db), goal: 'maintenance', proteinPerKg: 1.8, fatPerKg: 1 } as const;
+  const first = estimate({ ...input, today: '2026-12-24' });
+  const trace = { ...TRACE, day: '2026-12-24', kg: 65, bmr: first.bmr, nap: first.nap, dej: first.dej, milk: 490, protein_per_kg: 1.8, fat_per_kg: 1 };
+  await applyProposal(db, { ...CUTTING, goal: 'maintenance', delta: 0, target: first.target, trace }, first.target, '2026-12-24');
+  assert.equal(await recalculated(db, '2026-12-24'), null);
+  assert.equal(await recalculated(db, '2027-02-24'), null, 'quatre mois : 40 kcal de plus');
+  const later = (await recalculated(db, '2027-03-24'))!; // cinq mois : 580
+  assert.deepEqual([later.trace.milk, later.target.kcal - first.target.kcal], [580, 90]);
+  assert.equal(await recalculated(db, '2027-05-24'), null, 'six mois passés : 460, trente de moins');
+  await writeBody(db, mother(null)); // elle arrête
+  const over = (await recalculated(db, '2027-01-24'))!;
+  assert.deepEqual([over.trace.milk, over.target.kcal - first.target.kcal], [undefined, -490]);
 });
 
 /** Une base d'avant la revue : un setup réglé sur « chaque séance s'ajoute », et des séances. */

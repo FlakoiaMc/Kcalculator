@@ -1,56 +1,8 @@
 .panel {
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   padding: 16px;
-}
-
-/* ------------------------------------------------------------ Calories */
-
-.hero {
-  container-type: inline-size;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  padding: 18px 20px;
-}
-
-.heroText {
-  flex: 1 1 9rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.big {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 100%;
-  min-height: 44px;
-  transition: opacity 0.2s;
-}
-
-.big:active {
-  opacity: 0.55;
-}
-
-/* Très grand, sans jamais toucher l'anneau : `--chars` caractères tiennent dans 60 % de la carte. */
-.number {
-  font-size: min(3.5rem, calc(104cqi / var(--chars)));
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.small {
-  font-size: 0.9375rem;
-  color: var(--text-2);
 }
 
 /* ---------------------------------------------------------- Nutriments */
@@ -67,55 +19,59 @@
 .row {
   --gauge-delay: 0.1s;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.2rem), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  gap: var(--size-gap);
 }
 
-.stat {
+/* Une tuile de la couleur de sa macro (J26). */
+.tile {
   container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  /* Une ligne de plus dans une carte ne descend pas son anneau : ils se posent tous en bas. */
-  align-content: space-between;
+  /* Une ligne de plus dans une tuile ne déplace pas son anneau : ils restent tous en haut. */
+  align-content: start;
   justify-content: center;
-  gap: 10px;
-  padding: 14px 12px;
+  gap: 7px 14px;
+  padding: 13px 6px 12px;
+  border-radius: var(--radius-tile);
+  background: var(--tile);
+  text-align: center;
 }
 
 .figures {
   flex: 1 1 100%;
-  align-self: flex-start;
+  display: grid;
+  gap: 1px;
   min-width: 0;
 }
 
-/* Une carte par ligne : l'anneau passe à droite du texte. */
+/* Une tuile par ligne : l'anneau passe à gauche du texte. */
 @container (min-width: 200px) {
   .figures {
     flex-basis: 90px;
+    text-align: left;
   }
 }
 
 .amount {
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
 }
 
 .goal {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--text-2);
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
 }
 
 .label {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
 }
 
 .tiny {
-  font-size: 0.75rem;
-  color: var(--text-2);
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
+  color: var(--on-tone);
 }

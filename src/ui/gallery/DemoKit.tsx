@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
+import { dayBlocks, type Eaten } from '../../core/gauge.ts';
 import type { DayStatus } from '../../core/progress.ts';
 import { showError } from '../errors.ts';
 import { ICON_NAMES } from '../kit/Icon.tsx';
 import {
-  Badge, Button, Calendar, Card, Choice, EmptyState, Hero, Icon, IconButton, List, MacroDots, MacroIcons, NumberField, Page,
-  SearchField, Section, StatCard, StateTag, StatRow, Stepper, TextField, WeekStrip,
+  Badge, BlockBand, Button, Calendar, Card, Choice, EmptyState, Gauge, Hero, Icon, IconButton, Line as Filet, List, MacroDots, MacroIcons,
+  NumberField, Page, SearchField, Section, Segments, StatCard, StateTag, StatRow, Stepper, Switch, Tag, TextField, WeekStrip,
 } from '../kit/index.ts';
 import { openSheet, push } from '../nav.ts';
 import { toast } from '../toast.ts';
@@ -34,7 +35,7 @@ export function DemoKit({ icons }: { icons?: boolean }) {
         <Card>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(5rem, 1fr))', gap: 20 }}>
             {ICON_NAMES.map((name) => (
-              <div key={name} style={{ display: 'grid', justifyItems: 'center', gap: 6, fontSize: '0.75rem' }}>
+              <div key={name} style={{ display: 'grid', justifyItems: 'center', gap: 6, font: 'var(--t-small)' }}>
                 <Icon name={name} size={32} />
                 {name}
               </div>
@@ -44,11 +45,11 @@ export function DemoKit({ icons }: { icons?: boolean }) {
       </Page>
     );
   }
-  const rings: [string, number | null, string, string, string][] = [
-    ['Dépassé', 1.2, '', '390', 'de trop'],
-    ['Dépassé, inconnues', 2.6, 'au moins', '3 120', 'de trop'],
-    ['Inconnues', 0.02, 'au plus', '1 895', 'kcal restantes'],
-    ['Sans cible', null, '', '12 633', 'kcal mangées'],
+  const gauges: [string, Eaten, number | null, string, string, string][] = [
+    ['Dépassé', { breakfast: 400, lunch: 900, dinner: 1051 }, 1961, '', '390', 'kcal de trop'],
+    ['Dépassé, inconnues', { breakfast: 0, lunch: 0, dinner: 5081 }, 1961, 'au moins', '3 120', 'kcal de trop'],
+    ['Inconnues', { breakfast: 66, lunch: 0, dinner: 0 }, 1961, 'au plus', '1 895', 'kcal restantes'],
+    ['Sans cible', { breakfast: 6000, lunch: 6633, dinner: 0 }, null, '', '12 633', 'kcal mangées'],
   ];
   return (
     <Page title="Kit" action={<IconButton label="Aide" icon="more" onPress={nothing} />}>
@@ -133,12 +134,43 @@ export function DemoKit({ icons }: { icons?: boolean }) {
           <Button onPress={nothing}>Peser</Button>
         </EmptyState>
       </Group>
-      <Group title="Anneaux">
-        {rings.map(([title, ratio, prefix, number, suffix]) => (
-          <Hero key={title} {...{ ratio, prefix, number, suffix }} onPress={nothing}>
-            {ratio !== null && <Button onPress={nothing}>1 961 − 2 351</Button>}
-          </Hero>
+      <Group title="Jauges">
+        {gauges.map(([title, eaten, budget, prefix, number, suffix]) => (
+          <Hero
+            key={title}
+            {...{ prefix, number, suffix, blocks: dayBlocks(eaten, budget), over: suffix.endsWith('de trop') }}
+            onPress={nothing}
+            chip={
+              budget !== null && (
+                <Button small onPress={nothing}>
+                  1 961 − 2 351
+                </Button>
+              )
+            }
+          />
         ))}
+        <BlockBand blocks={dayBlocks({ breakfast: 314, lunch: 727, dinner: 1040 }, 1961)} />
+        <Filet ratio={0.36} tone="protein" />
+        <Filet ratio={1.55} tone="carbs" />
+        <Filet ratio={null} tone="fat" />
+        <Line>
+          <Gauge ratio={0.4} tone="protein" icon="protein" size="small" />
+          <Gauge ratio={1.6} tone="carbs" icon="carbs" size="small" />
+          <Gauge ratio={null} tone="fat" icon="fat" size="small" />
+          <Gauge ratio={0.8} tone="guide" icon="fiber" size="large" />
+        </Line>
+      </Group>
+      <Group title="Étiquettes">
+        <Line>
+          {(['peach', 'rose', 'sage', 'lavender', 'butter', 'sky', 'hazelnut'] as const).map((tone, i) => (
+            <Tag key={tone} tone={tone} small={i % 2 === 1}>
+              {tone}
+            </Tag>
+          ))}
+        </Line>
+        <Segments label="Segments" value={choice} onChange={setChoice} options={[{ value: 'a', label: 'Parts' }, { value: 'b', label: 'Grammes' }]} />
+        <Switch label="Interrupteur" checked={crashed} onChange={nothing} />
+        <Switch label="Allumé" checked onChange={nothing} />
       </Group>
       <Group title="Calendrier, plusieurs jours">
         <Calendar

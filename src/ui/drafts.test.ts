@@ -123,13 +123,13 @@ test('J5 l’entrée née pendant la recherche est retrouvée : la suite la rejo
 });
 
 test('J5 une recherche reprise le lendemain ne complète pas l’entrée de la veille', async () => {
-  openSheet({ name: 'add', entryId: 12 });
+  openSheet({ name: 'add', section: 'dinner', entryId: 12 });
   saveDraft('draft.search', 'pain');
   await settle();
   mock.timers.setTime(Date.parse('2026-12-25T08:00:00'));
   useNav.setState({ layers: [], day: '2026-12-25', today: '2026-12-25' });
   await restoreDrafts(db);
-  assert.deepEqual(open(), [{ name: 'add' }]);
+  assert.deepEqual(open(), [{ name: 'add', section: 'breakfast' }]);
   assert.equal(useNav.getState().day, '2026-12-25');
   assert.equal(draftOf('draft.search'), 'pain');
 });

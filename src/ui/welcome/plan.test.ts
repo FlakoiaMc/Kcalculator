@@ -115,3 +115,18 @@ test('C16 homme de 160 kg en sèche : le plan tient dans ses calories et dit ce 
   assert.match(fitted!, /protéines à 2,3\sg par kilo au lieu de 2,4\.$/);
   assert.equal(planOf(MAN, EMPTY, await usual(), TODAY)!.fitted, null);
 });
+
+test('C23 C25 sous « Femme », « J’allaite » attend la naissance de l’enfant, puis compte dans le plan et se garde', async () => {
+  const nursing = { birth: '2026-10-20', mixed: false };
+  const on = (answers: Answers) => canGoOn('sex', answers, TODAY);
+  assert.deepEqual([on({ sex: 'female' }), on({ sex: 'female', nursing: { ...nursing, birth: null } }), on({ sex: 'female', nursing })], [true, false, true]);
+  assert.equal(on({ sex: 'male', nursing: { ...nursing, birth: null } }), true); // coché, puis « Homme »
+  const woman: Answers = { ...LIGHT, goal: 'maintenance' };
+  const week = await usual();
+  const plan = (answers: Answers) => planOf(answers, EMPTY, week, TODAY)!;
+  assert.equal(plan({ ...woman, nursing }).result.target.kcal, plan(woman).result.target.kcal + 490);
+  const db = await fresh();
+  await finish(db, { ...woman, nursing }, plan({ ...woman, nursing }), 'result', TODAY);
+  assert.deepEqual((await readBody(db)).nursing, nursing);
+  assert.equal((await activeSetup(db))!.estimate!.milk, 490);
+});

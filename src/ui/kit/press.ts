@@ -37,9 +37,11 @@ export function ignoreDoubleTap(): void {
 export function watchTaps(target: Pick<Window, 'addEventListener'>, signal: AbortSignal): void {
   deafUntil = 0;
   const isSecond = ({ clientX: x, clientY: y }: MouseEvent) => performance.now() < deafUntil && Math.hypot(x - last.x, y - last.y) < NEAR;
+  // Le doigt seul : ni le clavier, ni la souris. Il se reconnaît quand il se pose : le clic, lui, WebKit le dit parfois de souris.
+  let finger = true;
+  target.addEventListener('pointerdown', ({ pointerType }) => (finger = pointerType !== 'mouse'), { capture: true, signal });
   const onClick = (event: MouseEvent) => {
-    // Le doigt seul : ni le clavier, ni la souris. Un vieux Safari ne dit pas quel pointeur a cliqué.
-    if (!event.detail || (event as PointerEvent).pointerType === 'mouse') return;
+    if (!event.detail || !finger) return;
     const { clientX: x, clientY: y } = event;
     if (isSecond(event)) {
       event.preventDefault();

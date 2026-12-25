@@ -11,7 +11,7 @@ import { openSchema } from '../src/db/migrate.ts';
 import { openNode } from '../src/db/node.ts';
 import { writeState } from '../src/db/state.ts';
 import { saveTargets, setRollover } from '../src/db/targets.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { month, PHOTO, plate, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -19,7 +19,11 @@ const now = `${TODAY}T12:40`;
 const CUT = { kcal: 1961, protein: 192, carbs: 136, fat: 72 };
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
-const plus = (page: Page) => page.locator('button[aria-label="Ajouter"]');
+/** L'onglet Analyse, sur « Corps » (S16). */
+const toBody = async (page: Page) => {
+  await tab(page, 'Analyse');
+  await page.getByRole('radio', { name: 'Corps' }).check({ force: true });
+};
 const pesees = (page: Page) => page.getByRole('region', { name: 'Pesées' });
 const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -65,22 +69,31 @@ const said = (page: Page) =>
     return out.join('\n').split('\n').map((line) => line.trim()).filter(Boolean);
   });
 
+const DAYS = [['2026-12-21', 1861], ['2026-12-22', 1800], ['2026-12-23', 1900]] as const;
 const seedDays = async (db: Db, rollover = 0) => {
   await saveTargets(db, CUT, '2026-12-01');
   if (rollover) await setRollover(db, rollover, '2026-12-01');
   const food = await createFood(db, { name: 'Plat témoin', basis: 'g', kcal: 100, protein: 5, carbs: 11, fat: 4, fiber: null, sugars: null, salt: null, unit: null });
-  for (const [day, grams] of [['2026-12-21', 1861], ['2026-12-22', 1800], ['2026-12-23', 1900]] as const) {
+  for (const [day, grams] of DAYS) {
     const entry = await createEntry(db, { day, time: '12:30', name: `Repas du ${day.slice(8)}` });
     await addFood(db, entry, food, { quantity: grams, unit_label: 'g', unit_amount: 1 });
   }
 };
 
-test('D7 D12 une sauvegarde d’avant la revue s’importe : repas, pesées, cible et photo de repas sont là, deux rechargements après', async ({ page }) => {
+/** Un repas tel que l'appli d'alors l'écrivait : createFood et addFood remplissent des colonnes que le schéma 1 n'a pas. */
+async function oldMeal(db: Db, day: string, name: string, grams: number, photo: string | null = null): Promise<void> {
+  const { lastId } = await db.run("INSERT INTO entry (day, time, meal, name, photo_file) VALUES (?, '12:00', 'lunch', ?, ?)", [day, name, photo]);
+  await db.run("INSERT INTO entry_line (entry_id, position, food_id, name, quantity, kcal, protein, carbs, fat) VALUES (?, 0, 1, 'Plat témoin', ?, 100, 5, 11, 4)", [lastId, grams]);
+}
+
+test('D7 D12 D14 S25 une sauvegarde d’avant la revue s’importe : repas, pesées, cible et photo de repas sont là, deux rechargements après ; sa masse grasse est inconnue', async ({ page }) => {
   const file = await oldBackup(async (db) => {
+    await saveTargets(db, CUT, '2026-12-01');
+    await setRollover(db, 200, '2026-12-01');
     // Sans Ciqual, comme un export : ses propres aliments.
-    await seedDays(db, 200);
-    const entry = await createEntry(db, { day: TODAY, time: '12:00', name: 'Assiette en photo', photo_file: PHOTO });
-    await addFood(db, entry, 1, { quantity: 300, unit_label: 'g', unit_amount: 1 });
+    await db.run("INSERT INTO food (id, source, name, kcal, protein, carbs, fat) VALUES (1, 'personal', 'Plat témoin', 100, 5, 11, 4)");
+    for (const [day, grams] of DAYS) await oldMeal(db, day, `Repas du ${day.slice(8)}`, grams);
+    await oldMeal(db, TODAY, 'Assiette en photo', 300, PHOTO);
     await weigh(db, '2026-12-01', 82);
     await weigh(db, '2026-12-20', 80.4);
     await leftovers(db);
@@ -101,8 +114,11 @@ test('D7 D12 une sauvegarde d’avant la revue s’importe : repas, pesées, cib
   }
   // Le 21 laisse 100, le 22 laisse 261 plafonnés à 200, le 23 laisse 261 plafonnés à 200.
   await expect(page.getByRole('main').getByRole('button', { name: /^1.961 \+.200.report − ?.300$/ })).toBeVisible();
-  await tab(page, 'Progrès');
+  await toBody(page);
   await expect(page.getByRole('main').getByText(/^80,4\s*kg$/).first()).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Poids' }).getByRole('row'), 'ses deux pesées').toHaveCount(3);
+  await page.getByRole('radio', { name: 'Masse grasse', exact: true }).check({ force: true });
+  await expect(page.getByRole('main')).toContainText(/\?\s%Pas encore mesurée/);
 });
 
 test('règle 4, C21 le budget et le report des jours passés ne bougent pas quand on pèse, corrige, supprime', async ({ page }) => {
@@ -110,9 +126,9 @@ test('règle 4, C21 le budget et le report des jours passés ne bougent pas quan
   const addition = () => page.getByRole('main').getByRole('button', { name: /^1.961/ }).innerText().then(clean);
   const read = async () => {
     const out: string[] = [];
-    for (const name of [/^mercredi 23/i, /^mardi 22/i]) {
+    for (const [name, title] of [[/^mercredi 23/i, /^Hier/], [/^mardi 22/i, /^mardi 22/i]] as const) {
       await button(page, name).first().click();
-      await page.waitForTimeout(300);
+      await expect(page.getByRole('heading', { level: 1 }), 'le titre arrive avec les repas de son jour').toHaveText(title);
       out.push(await addition());
     }
     return out;
@@ -120,7 +136,7 @@ test('règle 4, C21 le budget et le report des jours passés ne bougent pas quan
   // 21 : 1 961 − 1 861 = 100 ; 22 : 2 061 − 1 800 = 261, plafonné à 200.
   const before = await read();
   expect(before).toEqual(['1 961 + 200 report − 1 900', '1 961 + 100 report − 1 800']);
-  await tab(page, 'Progrès');
+  await tab(page, 'Analyse');
   await button(page, 'Peser').click();
   await page.getByRole('textbox', { name: 'Poids du jour' }).fill('79,9');
   await button(page, 'Enregistrer').click();
@@ -146,13 +162,13 @@ test('revue : aucun mot de séance, d’eau, de série, de jalon ou de photo de 
   await look('accueil');
   await button(page, /^Page suivante/).click();
   await look('accueil, page 2');
-  await button(page, /^Score/).click();
+  await button(page, 'Score du jour').click();
   await look('score');
   await leave();
   await plus(page).click();
   await look('ajouter');
   const tiles = await page.getByRole('dialog').locator('[class*=ways]').getByRole('button').allInnerTexts();
-  expect.soft(tiles.map(clean)).toEqual(['Photo', 'Code-barres', 'Étiquette', 'Photothèque', 'Décrire']);
+  expect.soft(tiles.map(clean)).toEqual(['Photo du plat', 'Code-barres', 'Étiquette', 'Photothèque', 'Décrire']);
   await leave();
   await button(page, /^Plus : Aujourd'hui/).click();
   await look('menu du jour');
@@ -160,8 +176,10 @@ test('revue : aucun mot de séance, d’eau, de série, de jalon ou de photo de 
   await button(page, /^Plus : Poulet/).first().click();
   await look('menu d’un repas');
   await leave();
-  await tab(page, 'Progrès');
-  await look('progrès');
+  await tab(page, 'Analyse');
+  await look('analyse');
+  await toBody(page);
+  await look('corps');
   await button(page, /^Visé|^Choisir un poids visé/).click();
   await look('pesées');
   await leave();
@@ -206,7 +224,7 @@ test('J25 deux pages : balayer, le bouton, changer de jour ; le grand chiffre et
 
 test('S1 à une date passée, puis déplacée sur une autre pesée, supprimée, tout s’annule ; l’accueil ne change pas', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => (await seedDays(db), await weigh(db, '2026-12-20', 80), await weigh(db, '2026-12-10', 81)) });
-  await tab(page, 'Progrès');
+  await toBody(page);
   await button(page, /^Visé|^Choisir un poids visé/).click();
   const rows = () => pesees(page).getByRole('listitem').filter({ hasText: /décembre/ }).allInnerTexts().then((all) => all.map(clean));
   await button(page, /^Dimanche 20 décembre/).click();
@@ -225,13 +243,13 @@ test('S1 à une date passée, puis déplacée sur une autre pesée, supprimée, 
     await button(page, 'Fermer').click();
   }
   await page.reload();
-  await tab(page, 'Progrès');
+  await toBody(page);
   await expect(page.getByRole('main').getByText(/^80\s*kg$|^80,0\s*kg$/).first()).toBeVisible();
 });
 
-test('S2 sans aucune pesée, Progrès ne parle pas d’« encore une » : il en faut deux', async ({ page }) => {
+test('S2 sans aucune pesée, Analyse ne parle pas d’« encore une » : il en faut deux', async ({ page }) => {
   await openApp(page, { now, seed: async () => {} });
-  await tab(page, 'Progrès');
+  await toBody(page);
   await expect(page.getByRole('main')).toContainText('Pas encore de pesée');
   await expect(page.getByText('Encore une pesée pour tracer la courbe.')).toHaveCount(0);
 });
@@ -268,13 +286,13 @@ test('visuel : les écrans du suivi, pleins', async ({ page }) => {
   await checkScreen(page, 'suivi-accueil');
   await button(page, /^Page suivante/).click();
   await page.waitForTimeout(800);
-  await page.screenshot({ path: '.captures/suivi-accueil2-390-100-clair.png' });
-  await tab(page, 'Progrès');
+  await page.screenshot({ path: '.captures/suivi-accueil2-390-100.png' });
+  await tab(page, 'Analyse');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: '.captures/suivi-progres-haut-390-100-clair.png' });
+  await page.screenshot({ path: '.captures/suivi-progres-haut-390-100.png' });
   await page.setViewportSize({ width: 390, height: 1900 });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: '.captures/suivi-progres-long-390-100-clair.png' });
+  await page.screenshot({ path: '.captures/suivi-progres-long-390-100.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await plus(page).click();
   await checkScreen(page, 'suivi-ajouter');
@@ -282,7 +300,7 @@ test('visuel : les écrans du suivi, pleins', async ({ page }) => {
 
 test('D4 une pesée tapée, l’appli fermée avant « Enregistrer », se retrouve', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => await weigh(db, '2026-12-20', 80) });
-  await tab(page, 'Progrès');
+  await toBody(page);
   await button(page, 'Choisir un poids visé').click();
   await button(page, 'Ajouter une pesée').click();
   await page.getByRole('textbox', { name: 'Poids', exact: true }).fill('78,4');
@@ -295,13 +313,22 @@ test('D4 une pesée tapée, l’appli fermée avant « Enregistrer », se retrou
 
 test('S1 un double toucher sur « Enregistrer » ou « Peser » ne note qu’une pesée et n’ouvre rien d’autre', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => (await weigh(db, '2026-12-20', 80), await weigh(db, '2026-12-19', 80.2)) });
-  await tab(page, 'Progrès');
-  await button(page, 'Peser').dblclick();
+  /** Du doigt : deux touchers au même point, à 120 ms. */
+  const doubleTap = async (name: string) => {
+    const { x, y, width, height } = (await button(page, name).boundingBox())!;
+    for (const wait of [120, 0]) {
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+      await page.waitForTimeout(wait);
+    }
+  };
+  await tab(page, 'Analyse');
+  await doubleTap('Peser');
   await page.getByRole('textbox', { name: 'Poids du jour' }).fill('79,9');
-  await button(page, 'Enregistrer').dblclick();
+  await doubleTap('Enregistrer');
   await page.waitForTimeout(600);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await button(page, 'Annuler').click();
+  await toBody(page);
   await button(page, 'Choisir un poids visé').click();
   await expect(pesees(page).getByRole('list', { name: 'Décembre 2026' }).getByRole('listitem')).toHaveCount(2);
 });

@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ANALYSIS, CHOICE, CONTRACT_VERSION, LABEL } from './contract.ts';
+import { ANALYSIS, CHOICE, CONTRACT_VERSION, FRIDGE, LABEL, LINK, TRANSLATION } from './contract.ts';
 
-const read = (name: string) =>
-  readFileSync(new URL(`../../doc/specs/reference/ia/${name}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-
-for (const [name, part] of [['analyse', ANALYSIS], ['choix', CHOICE], ['etiquette', LABEL]] as const)
+const V2 = 'v2/reference';
+for (const [name, part, folder = 'reference'] of [
+  ['analyse', ANALYSIS],
+  ['choix', CHOICE],
+  ['etiquette', LABEL],
+  ['frigo', FRIDGE, V2],
+  ['traduction', TRANSLATION, V2],
+  ['lien', LINK, V2],
+] as const)
   test(`I3 contract.ts recopie les consignes et le schéma « ${name} » tels quels`, () => {
+    const read = (file: string) => readFileSync(new URL(`../../doc/specs/${folder}/ia/${file}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
     assert.equal(part.system, read(`consignes-${name}.txt`), 'relance « npm run schema »');
     assert.deepEqual(part.schema, JSON.parse(read(`schema-${name}.json`)), 'relance « npm run schema »');
   });

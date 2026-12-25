@@ -16,7 +16,7 @@ export function Card({ children }: { children: ReactNode }) {
 }
 
 interface SectionProps {
-  title?: string;
+  title: string;
   /** En face du titre : le total d'un repas. */
   aside?: ReactNode;
   children: ReactNode;
@@ -26,12 +26,10 @@ interface SectionProps {
 export function Section({ title, aside, children }: SectionProps) {
   return (
     <section>
-      {title && (
-        <div className={styles.heading}>
-          <h2>{title}</h2>
-          {aside && <span className={styles.aside}>{aside}</span>}
-        </div>
-      )}
+      <div className={styles.heading}>
+        <h2>{title}</h2>
+        {aside && <span className={styles.aside}>{aside}</span>}
+      </div>
       {children}
     </section>
   );

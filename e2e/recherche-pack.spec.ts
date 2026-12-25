@@ -6,7 +6,7 @@ import type { Db, SqlValue } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { PACK_VERSION } from '../src/db/pack-version.ts';
 import { smallPack } from '../src/db/pack.fixture.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 /** Les produits du pack dans la feuille d'ajout, avec un petit pack fabriqué ici. */
@@ -29,8 +29,9 @@ const packFile = () =>
 const sheet = (page: Page) => page.getByRole('dialog');
 const field = (page: Page) => page.getByLabel('Chercher un aliment');
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-const heading = (page: Page) => sheet(page).getByRole('heading', { name: 'Produits', exact: true });
-const row = (page: Page, name: RegExp) => sheet(page).getByRole('listitem').filter({ hasText: name });
+const products = (page: Page) => sheet(page).getByRole('list', { name: 'Produits', exact: true });
+/** Une rangée, par ce que VoiceOver en lit : son image est muette. */
+const row = (page: Page, name: RegExp) => sheet(page).getByRole('listitem').getByRole('button', { name });
 
 /** L'appli, son pack arrivé, puis la feuille d'ajout. */
 async function open(page: Page, seed: (db: Db) => Promise<void> = async () => {}) {
@@ -40,24 +41,25 @@ async function open(page: Page, seed: (db: Db) => Promise<void> = async () => {}
   await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click();
   await expect(page.getByText(/produits hors ligne/)).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Accueil' }).click();
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
 }
 
-test('P12 les produits du pack suivent les aliments, sous « Produits », avant « Produits en ligne »', async ({ page }) => {
+test('P12 A18 les produits du pack suivent les aliments, dans le même groupe, avant « Produits en ligne »', async ({ page }) => {
   await open(page);
   await field(page).fill('nutella');
   await expect(row(page, /^Nutella(?! Biscuits)/)).toHaveText(/Ferrero.*539\s*kcal pour 100\s*g/);
-  const titles = await sheet(page).getByRole('heading', { level: 2 }).allInnerTexts();
-  expect(titles.slice(-2)).toEqual(['Résultats', 'Produits']);
+  await expect(sheet(page).getByRole('heading', { level: 2 })).toHaveText(['Aliments et produits']);
+  const lists = sheet(page).locator('ul[aria-label]');
+  expect(await lists.evaluateAll((all) => all.map((list) => list.getAttribute('aria-label')))).toEqual(['Résultats', 'Produits']);
   const rows = await sheet(page).getByRole('listitem').allInnerTexts();
-  expect(rows.findIndex((text) => /Nutella/.test(text))).toBeLessThan(rows.indexOf('Produits en ligne'));
+  expect(rows.findIndex((text) => /Nutella/.test(text))).toBeLessThan(rows.findIndex((text) => /Produits en ligne/.test(text)));
   await checkScreen(page, 'recherche-pack');
 });
 
 test('A11 un produit du pack montre la quantité et les calories de son + ; sans portion, 100 g', async ({ page }) => {
   await open(page);
   await field(page).fill('nutella');
-  await expect(row(page, /^Nutella(?! Biscuits)/)).toContainText(/part \(15\sg\)/);
+  await expect(row(page, /^Nutella(?! Biscuits)/)).toContainText(/1\spart, 15\sg/);
   await expect(row(page, /^Nutella(?! Biscuits)/)).toContainText(/(^|\D)81\skcal/);
   await expect(row(page, /^Nutella Biscuits/)).toContainText(/100\sg.*513\skcal/);
   await field(page).fill('coca cola');
@@ -73,37 +75,37 @@ test('P12 le + recopie le produit et l’ajoute ; ensuite, il ne se montre qu’
   await expect(field(page)).toHaveValue('');
   await expect(field(page)).toBeFocused();
   await field(page).fill('nutella');
-  await expect(row(page, /Nutella Biscuits/)).toBeVisible();
+  await expect(row(page, /^Nutella Biscuits/)).toBeVisible();
   await expect(button(page, 'Ajouter Nutella')).toHaveCount(1);
-  await expect(sheet(page).getByRole('heading', { level: 2 }).first()).toHaveText('Déjà utilisés');
+  await expect(sheet(page).getByRole('list', { name: 'Déjà utilisés' }).getByRole('button', { name: 'Ajouter Nutella', exact: true })).toBeVisible();
 });
 
 test('P12 toucher un produit l’ajoute et ouvre sa ligne', async ({ page }) => {
   await open(page);
   await field(page).fill('skyr yoplait');
-  await row(page, /^Skyr nature/).getByRole('button').first().click();
+  await row(page, /^Skyr nature/).click();
   await expect(sheet(page)).toBeHidden();
-  await expect(button(page, /^Skyr nature, 1 fois part \(140\sg\)/)).toBeVisible();
+  await expect(button(page, /^Skyr nature, 1 part, 140 grammes/)).toBeVisible();
 });
 
 test('P12 une réponse en retard sur la frappe se jette', async ({ page }) => {
   await open(page);
   await field(page).fill('nutella');
-  await expect(heading(page)).toBeVisible();
+  await expect(products(page)).toBeVisible();
   await field(page).fill('coca');
   await field(page).fill('xqzw');
   await expect(sheet(page).getByText('Rien pour “xqzw”.')).toBeVisible();
-  await expect(heading(page)).toBeHidden();
+  await expect(products(page)).toBeHidden();
 });
 
 test('P12 sans pack, la recherche ne change pas', async ({ page }) => {
   await page.route('**/produits_fr.sqlite*', (route) => route.abort());
   await openApp(page, { now, seed: async (db) => void (await createFood(db, { name: 'Zyxo', basis: 'g', unit: null, kcal: 1, protein: 0, carbs: 0, fat: 0, fiber: null, sugars: null, salt: null })) });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill('zyxo');
   await expect(button(page, 'Ajouter Zyxo')).toBeVisible();
   await field(page).fill('xqzw');
   await expect(sheet(page).getByText('Rien pour “xqzw”.')).toBeVisible();
   await expect(sheet(page).getByRole('listitem').first()).toHaveText(/Détailler|Produits en ligne/);
-  await expect(heading(page)).toBeHidden();
+  await expect(products(page)).toBeHidden();
 });

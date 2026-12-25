@@ -24,7 +24,7 @@ export interface OnlineHit {
 const APP = { app_name: 'KCalculator', app_version: '1.0' }; // un navigateur impose son User-Agent
 const FIELDS =
   'code,schema_version,product_name,product_name_fr,brands,quantity,product_quantity,product_quantity_unit,' +
-  'serving_size,serving_quantity,serving_quantity_unit,nutrition';
+  'serving_size,serving_quantity,serving_quantity_unit,nutrition,ingredients,categories_tags,food_groups_tags,image_front_small_url';
 const TIMEOUT = 10_000;
 const MINUTE = 60_000;
 

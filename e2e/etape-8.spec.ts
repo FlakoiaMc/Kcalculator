@@ -49,7 +49,7 @@ test('étape 8 le report : hier il restait 371 kcal, plafond de 200', async ({ p
   await page.getByRole('switch', { name: /report/i }).click();
   await tab(page, 'Accueil').click();
   await expect(button(page, /^1.961 \+ 200 report − 0$/)).toBeVisible();
-  await expect(main(page).getByText(/^186\s*g$/)).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Calories et macros' }).getByText(/^186\s*g$/)).toBeVisible();
   await button(page, /^mercredi 23 décembre/).click();
   await expect(button(page, /^1.961 − 1.590$/), 'hier n’a pas bougé').toBeVisible();
 });
@@ -65,19 +65,21 @@ test('étape 8 moyennes : 2 000, 2 200 et « au moins 900 » donnent 2 100 sur d
       await eat('2026-12-21', 900, true);
     },
   });
-  await tab(page, 'Progrès').click();
+  await tab(page, 'Analyse').click();
   await expect(main(page).getByText(/2.100\s*kcal sur 2\s*jours/).first()).toBeVisible();
   await expect(main(page).getByText(/5\s*jours laissés de côté/).first()).toBeVisible();
 });
 
 test('étape 8 une pesée par jour : la seconde remplace la première, « Annuler » la rend ; deux jours font une courbe', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T08:30`, seed: () => Promise.resolve() });
-  await tab(page, 'Progrès').click();
+  await tab(page, 'Analyse').click();
+  await page.getByRole('radio', { name: 'Corps' }).check({ force: true });
   const weighIn = async (kg: string) => {
     await button(page, 'Peser').first().click();
     const sheet = page.getByRole('dialog');
-    await sheet.getByRole('textbox').fill(kg);
-    await sheet.getByRole('textbox').blur();
+    const field = sheet.getByRole('textbox', { name: 'Poids du jour' });
+    await field.fill(kg);
+    await field.blur();
     await sheet.getByRole('button', { name: /^(Enregistrer|Peser|Noter)$/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   };

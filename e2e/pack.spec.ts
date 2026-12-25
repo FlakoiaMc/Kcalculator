@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { smallPack } from '../src/db/pack.fixture.ts';
 import { PACK_VERSION } from '../src/db/pack-version.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
+import { letterAnswer } from './bibliotheque.ts';
 import { checkScreen } from './ecran.ts';
 import { simulateOff } from './off.ts';
 
@@ -55,7 +56,7 @@ test('P11 le pack arrive derrière, se range à part, et un code se lit ensuite 
   expect(calls, 'rangé, il ne se recharge pas').toBe(1);
 
   await tab(page, 'Accueil').click();
-  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await plus(page).click();
   await page.getByRole('button', { name: 'Code-barres', exact: true }).click();
   await page.getByRole('button', { name: 'Taper le code', exact: true }).click();
   await page.locator('input[inputmode=numeric]').fill(CODE);
@@ -75,4 +76,20 @@ test('P11 un pack coupé en route est jeté sans rien dire, et repris au retour 
   body = file;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(status(page)).toHaveText('3 produits hors ligne');
+});
+
+test('R8 D16 le pack arrivé, la bibliothèque suit, sans écran qui la demande et sans rien calculer ; l’onglet s’ouvre ensuite sans réseau', async ({ page }) => {
+  const asked: string[] = [];
+  await page.route(FILE, (route) => route.fulfill({ body: file }));
+  await openApp(page, { now });
+  await page.route('https://www.themealdb.com/api/**', (route) => {
+    const letter = new URL(route.request().url()).searchParams.get('f')!;
+    asked.push(letter);
+    return route.fulfill({ json: letterAnswer(letter), headers: { 'access-control-allow-origin': '*' } });
+  });
+  await expect.poll(() => asked.length).toBe(26);
+  await page.reload();
+  await tab(page, 'Recettes').click();
+  await expect(page.getByRole('heading', { name: 'Selon ton envie' })).toBeVisible();
+  expect(asked, 'rangée, elle ne se redemande pas').toHaveLength(26);
 });

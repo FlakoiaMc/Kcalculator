@@ -1,0 +1,31 @@
+.picture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* Le plat sur son pastel : ma photo en assiette, sinon ses aliments. */
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 176px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--tone);
+}
+
+.stage > * + * {
+  margin-left: -8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.actions > button {
+  flex: 0 1 auto;
+}

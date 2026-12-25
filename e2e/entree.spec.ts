@@ -5,12 +5,12 @@ import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry, setEntry, type NewEntry } from '../src/db/journal.ts';
 import { writeState } from '../src/db/state.ts';
 import { addPending } from '../src/db/products.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { month, plate, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 import { simulateOff } from './off.ts';
 
-/** L'entrée (partie 6), ouverte sans passer par l'accueil : la pile d'une saisie interrompue se rouvre au lancement (D4). */
+/** Le repas ouvert (partie 6), sans passer par l'accueil : la pile d'une saisie interrompue se rouvre au lancement (D4). */
 const DAY = '2026-12-24';
 const g = (quantity: number): Quantity => ({ quantity, unit_label: 'g', unit_amount: 1 });
 const EGGS: Quantity = { quantity: 2, unit_label: 'œuf sans coquille', unit_amount: 50 };
@@ -50,50 +50,54 @@ async function openEntry(page: Page, lines: Line[], entry: Partial<NewEntry> = {
 const line = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
 const row = (page: Page, name: string) => line(page, name).getByRole('button', { name: new RegExp(`^${name}`) });
 const quantity = (page: Page) => page.getByRole('textbox', { name: 'Quantité' });
-const portions = (page: Page) => page.getByRole('textbox', { name: 'Portions' });
-const plus = (page: Page, group: string) => page.getByRole('group', { name: group }).getByRole('button', { name: 'Plus', exact: true });
-const total = (page: Page) => page.getByRole('group', { name: "Total de l'entrée" });
+const part = (page: Page) => page.getByRole('textbox', { name: 'Ma part' });
+const more = (page: Page, group: string) => page.getByRole('group', { name: group, exact: true }).getByRole('button', { name: 'Plus', exact: true });
+const total = (page: Page) => page.getByRole('group', { name: 'Total du repas' });
 const act = async (page: Page, name: string, action: string) => {
   await page.getByRole('button', { name: `Plus : ${name}` }).click();
   await page.getByRole('dialog').getByRole('button', { name: action }).click();
 };
-const home = (page: Page) => page.getByRole('button', { name: 'Ajouter', exact: true });
 
-test('J3 le total suit les portions ; dès qu’elles quittent 1, les lignes se titrent « Pour 1 portion »', async ({ page }) => {
+test('J3 J14 ma part change le total et tous les aliments ; de 0,05 à 50 parts', async ({ page }) => {
   await openEntry(page, [EGG, RICE]);
   await expect(total(page)).toContainText('373 kcal'); // 140 + 232,5
-  await expect(page.getByRole('heading', { name: 'Pour 1 portion' })).toHaveCount(0);
-  await plus(page, 'Portions').click();
-  await expect(portions(page)).toHaveValue('1,5');
+  await expect(part(page)).toHaveValue('250');
+  await more(page, 'Ma part').click();
+  await expect(part(page)).toHaveValue('260');
+  await part(page).fill('375'); // une part et demie
   await expect(total(page)).toContainText('559 kcal'); // 558,75
-  await expect(page.getByRole('heading', { name: 'Pour 1 portion' })).toBeVisible();
-  await expect(row(page, 'Riz blanc')).toContainText('150 g');
-  await portions(page).fill('0,05');
+  await expect(line(page, 'Riz blanc')).toContainText('225 g');
+  await expect(line(page, 'Oeuf cru')).toContainText('150 g');
+  await part(page).fill('3');
+  await part(page).blur();
+  await expect(part(page), 'pas moins de 0,05 part').toHaveValue('13');
   await expect(total(page)).toContainText('19 kcal');
 });
 
-test('J4 une seule ligne n’a pas de compteur ; l’avant-dernière retirée, celle qui reste absorbe les portions', async ({ page }) => {
+test('J4 l’avant-dernière ligne retirée, celle qui reste absorbe les parts, et « Ma part » règle sa quantité', async ({ page }) => {
   await openEntry(page, [EGG, RICE], { portions: 2 });
-  await expect(portions(page)).toHaveValue('2');
+  await expect(part(page)).toHaveValue('250'); // la base en garde la moitié
   await act(page, 'Oeuf cru', 'Supprimer');
-  await expect(portions(page)).toHaveCount(0);
-  await expect(row(page, 'Riz blanc')).toContainText('300 g');
-  await expect(page.getByRole('heading', { name: 'Pour 1 portion' })).toHaveCount(0);
+  await expect(part(page)).toHaveValue('150');
+  await expect(line(page, 'Riz blanc')).toContainText('150 g');
+  await more(page, 'Ma part').click();
+  await expect(line(page, 'Riz blanc')).toContainText('160 g');
 });
 
-test('J7 changer l’heure redéduit le repas ; changer le repas laisse l’heure', async ({ page }) => {
+test('J7 changer l’heure redéduit la section ; changer la section laisse l’heure', async ({ page }) => {
   await openEntry(page, [EGG]);
-  await expect(page.getByLabel('Repas')).toHaveValue('lunch');
+  await expect(page.getByLabel('Section')).toHaveValue('lunch');
   await page.getByLabel('Heure').fill('20:10');
-  await expect(page.getByLabel('Repas')).toHaveValue('dinner');
-  await page.getByLabel('Repas').selectOption('Goûter');
-  await expect(page.getByLabel('Repas')).toHaveValue('snack');
+  await expect(page.getByLabel('Section')).toHaveValue('dinner');
+  await page.getByLabel('Section').selectOption('Matin');
+  await expect(page.getByLabel('Section')).toHaveValue('breakfast');
   await expect(page.getByLabel('Heure')).toHaveValue('20:10');
 });
 
 test('J7 le jour se change au calendrier', async ({ page }) => {
   await openEntry(page, [EGG]);
-  await page.getByRole('button', { name: "Jour, Aujourd'hui" }).click();
+  await page.getByRole('button', { name: 'Plus : Repas' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Changer le jour' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /23 décembre/ }).click();
   await expect(page.getByRole('button', { name: 'Jour, Hier' })).toBeVisible();
 });
@@ -118,10 +122,11 @@ test('J12 une ligne touchée ouvre son éditeur, une seule à la fois ; pas de 1
   await row(page, 'Riz blanc').click();
   await expect(quantity(page)).toHaveCount(1);
   await expect(quantity(page)).toHaveValue('150');
-  await plus(page, 'Quantité').click();
-  await expect(row(page, 'Riz blanc')).toContainText('160 g');
+  await more(page, 'Quantité').click();
+  await expect(line(page, 'Riz blanc')).toContainText('160 g');
   await quantity(page).fill('62,5');
-  await expect(row(page, 'Riz blanc')).toContainText('62,5 g');
+  await expect(row(page, 'Riz blanc')).toHaveAccessibleName(/, 62,5 grammes, 97 kilocalories$/);
+  await expect(line(page, 'Riz blanc'), 'à l’unité (J2)').toContainText('63 g');
   await row(page, 'Riz blanc').click();
   await expect(quantity(page)).toHaveCount(0);
 });
@@ -132,7 +137,8 @@ test('J12 changer de mesure garde le poids, même au-delà de 100 mesures', asyn
   await row(page, 'Beurre du marché').click();
   await page.getByRole('radio', { name: 'noisette' }).click();
   await expect(quantity(page)).toHaveValue('120');
-  await expect(row(page, 'Beurre du marché')).toContainText('120 × noisette · 600 g');
+  await expect(line(page, 'Beurre du marché')).toContainText('120 × noisette');
+  await expect(line(page, 'Beurre du marché')).toContainText('600 g');
   await page.getByRole('radio', { name: 'g', exact: true }).click();
   await expect(quantity(page)).toHaveValue('600');
 });
@@ -143,16 +149,16 @@ test('J12 un nombre hors bornes se range avant le changement de mesure, sans jam
   // Sur iPhone, toucher un bouton radio n'enlève pas le focus au champ.
   await page.getByRole('radio', { name: 'g', exact: true }).evaluate((radio: HTMLInputElement) => radio.click());
   await expect(quantity(page)).toHaveValue('5 000'.replace(' ', '\u202f'));
-  await expect(row(page, 'Oeuf cru')).toContainText('5\u202f000 g'.replace(' ', '\u00a0'));
+  await expect(line(page, 'Oeuf cru')).toContainText('5\u202f000 g'.replace(' ', '\u00a0'));
 });
 
 test('J14 chaque changement est écrit aussitôt : la page rechargée le retrouve', async ({ page }) => {
   await openEntry(page, [EGG, RICE], {}, 1);
   await quantity(page).fill('180');
-  await expect(row(page, 'Riz blanc')).toContainText('180 g');
+  await expect(line(page, 'Riz blanc')).toContainText('180 g');
   await page.waitForTimeout(500); // le repli IndexedDB range la base juste après
   await page.reload();
-  await expect(row(page, 'Riz blanc')).toContainText('180 g');
+  await expect(line(page, 'Riz blanc')).toContainText('180 g');
 });
 
 test('A11 en arrivant avec une ligne, son éditeur est ouvert et visible', async ({ page }) => {
@@ -175,13 +181,13 @@ test('J15 supprimer une ligne agit tout de suite ; « Annuler » la remet', asyn
   await act(page, 'Riz blanc, cuit, sans sel ajouté', 'Supprimer');
   await expect(row(page, 'Riz blanc')).toHaveCount(0);
   await page.getByRole('button', { name: 'Annuler' }).click();
-  await expect(row(page, 'Riz blanc')).toContainText('150 g');
+  await expect(line(page, 'Riz blanc')).toContainText('150 g');
 });
 
 test('J15 une ligne se supprime aussi par balayage', async ({ page }) => {
   await openEntry(page, [EGG, RICE]);
   await row(page, 'Riz blanc').scrollIntoViewIfNeeded();
-  const box = (await row(page, 'Riz blanc').boundingBox())!;
+  const box = (await line(page, 'Riz blanc').boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 250, y);
   await page.mouse.down();
@@ -194,7 +200,7 @@ test('J15 une ligne se supprime aussi par balayage', async ({ page }) => {
 test('J1 retirer la dernière ligne supprime l’entrée et ramène à l’accueil, avec « Annuler »', async ({ page }) => {
   await openEntry(page, [EGG]);
   await act(page, 'Oeuf cru', 'Supprimer');
-  await expect(home(page)).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(page.getByLabel('Nom')).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Entrée supprimée');
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible();
@@ -203,7 +209,7 @@ test('J1 retirer la dernière ligne supprime l’entrée et ramène à l’accue
 test('J15 supprimer l’entrée ramène à l’accueil, avec « Annuler »', async ({ page }) => {
   await openEntry(page, [EGG, RICE]);
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
-  await expect(home(page)).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Entrée supprimée');
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible();
 });
@@ -263,9 +269,9 @@ test('J13 changer l’aliment garde le poids et revient sur la ligne ouverte, m�
   await row(page, 'Riz blanc').click();
   await act(page, 'Oeuf cru', "Changer l'aliment");
   await pick(page, 'pomme', 'Pomme, chair et peau, crue');
-  await expect(row(page, 'Pomme')).toContainText('100 g');
+  await expect(line(page, 'Pomme')).toContainText('100 g');
   await expect(row(page, 'Oeuf cru')).toHaveCount(0);
-  await expect(line(page, 'Pomme').getByLabel('Quantité')).toHaveCount(2); // le groupe et son champ
+  await expect(line(page, 'Pomme').getByLabel('Quantité', { exact: true })).toHaveCount(2); // le groupe et son champ
   await expect(quantity(page)).toHaveValue('100');
 });
 
@@ -274,15 +280,15 @@ test('J1 « Ajouter un aliment » complète cette entrée ; l’aliment touché 
   await page.getByRole('button', { name: 'Ajouter un aliment' }).click();
   await pick(page, 'pomme', 'Pomme, chair et peau, crue');
   await expect(row(page, 'Oeuf cru')).toBeVisible();
-  await expect(line(page, 'Pomme').getByLabel('Quantité')).toHaveCount(2);
+  await expect(line(page, 'Pomme').getByLabel('Quantité', { exact: true })).toHaveCount(2);
   await expect(quantity(page)).toHaveCount(1);
-  await expect(portions(page)).toHaveValue('1');
+  await expect(part(page)).toHaveValue('250'); // deux œufs et une pomme
 });
 
-test('J7 jour, heure et repas tiennent sur une rangée de pastilles', async ({ page }) => {
-  await openEntry(page, [EGG, RICE]);
+test('J7 section, heure et jour tiennent sur une rangée de pastilles', async ({ page }) => {
+  await openEntry(page, [EGG, RICE], { day: '2026-12-23' });
   const tops = [];
-  for (const pill of [page.getByRole('button', { name: /^Jour/ }), page.getByLabel('Heure'), page.getByLabel('Repas')])
+  for (const pill of [page.getByRole('button', { name: /^Jour/ }), page.getByLabel('Heure'), page.getByLabel('Section')])
     tops.push((await pill.boundingBox())!.y);
   expect(new Set(tops).size).toBe(1);
 });
@@ -294,14 +300,18 @@ test('J21 chaque macro dit sa part des calories', async ({ page }) => {
 
 test('J23 fibres, sucres et sel de l’entrée, chacun avec son nom', async ({ page }) => {
   await openEntry(page, [RICE, [personal('Sauce maison'), g(10)]]);
-  for (const name of ['Fibres', 'Sucres', 'Sel']) await expect(total(page).getByText(name, { exact: true })).toBeVisible();
-  await expect(total(page)).toContainText(/au moins [\d,]+\sg/);
+  const minors = page.getByRole('group', { name: 'Fibres, sucres et sel' });
+  for (const [name, guide] of [['Fibres', 'viser 30 g'], ['Sucres', '100 g au plus'], ['Sel', '5 g au plus']] as const) {
+    await expect(minors.getByText(name, { exact: true })).toBeVisible();
+    await expect(minors).toContainText(guide.replaceAll(/(\d) g/g, '$1\u00a0g'));
+  }
+  await expect(minors).toContainText(/au moins/);
 });
 
 test('J14 rien à enregistrer : « Terminé » revient à l’accueil', async ({ page }) => {
   await openEntry(page, [EGG, RICE]);
   await page.getByRole('button', { name: 'Terminé' }).click();
-  await expect(home(page)).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(page.getByLabel('Nom')).toHaveCount(0);
 });
 
@@ -337,7 +347,9 @@ test.describe('à voir', () => {
     await openApp(page, { now: `${TODAY}T14:10`, seed: month });
     await plate(page);
     await page.getByRole('main').getByRole('button', { name: /^Poulet, riz/ }).click();
-    await expect(page.getByRole('img', { name: 'Photo du repas' })).toBeVisible();
+    const photo = page.getByRole('region', { name: 'Repas' }).locator('img[src^=blob]').last(); // la première est la vignette de la barre
+    await expect(photo).toBeVisible();
+    expect(await photo.evaluate((img) => Math.round(img.getBoundingClientRect().width)), 'une assiette de 296 px').toBe(296);
     await checkScreen(page, 'entree-photo');
     await page.getByRole('button', { name: 'Supprimer', exact: true }).scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);

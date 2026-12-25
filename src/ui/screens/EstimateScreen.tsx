@@ -5,6 +5,7 @@ import {
   ageOn, atFloor, BODY_LIMITS, estimate, missing, type Body, type Estimate, type EstimateInput, type Week,
 } from '../../core/estimate.ts';
 import { fmt } from '../../core/format.ts';
+import { monthsOn, NURSING_AGE } from '../../core/nursing.ts';
 import { roundTo } from '../../core/numbers.ts';
 import { lastWeighing, readBody, readWeek, writeBody, writeWeek } from '../../db/body.ts';
 import type { Db } from '../../db/db.ts';
@@ -13,7 +14,8 @@ import { clearState, readState, writeState } from '../../db/state.ts';
 import { targetOn } from '../../db/targets.ts';
 import { useDraft } from '../drafts.ts';
 import { showError } from '../errors.ts';
-import { BodySection, inRange } from '../estimate/BodySection.tsx';
+import { BodySection } from '../estimate/BodySection.tsx';
+import { inRange } from '../estimate/Bounds.tsx';
 import { goalOf, startChoice, type EstimatorChoice, type Kept } from '../estimate/choice.ts';
 import styles from '../estimate/Estimate.module.css';
 import { GoalSection } from '../estimate/GoalSection.tsx';
@@ -46,12 +48,14 @@ const ANYONE: Body = { sex: 'male', birth: '1990-01-01', height: 175, body_fat: 
 
 /** Ce qui peut s'écrire : une valeur hors bornes laisse en base celle d'avant (C10). */
 function writable(next: Body, before: Body, today: string): Body {
-  const { birth, height, body_fat } = next;
+  const { birth, height, body_fat, nursing } = next;
+  const child = nursing?.birth;
   return {
     ...next,
     birth: birth === null || inRange(ageOn(birth, today), BODY_LIMITS.age) ? birth : before.birth,
     height: height === null || inRange(height, BODY_LIMITS.height) ? height : before.height,
     body_fat: body_fat === null || inRange(body_fat, BODY_LIMITS.body_fat) ? body_fat : before.body_fat,
+    ...(child && !inRange(monthsOn(child, today), NURSING_AGE) && { nursing: { ...nursing, birth: before.nursing?.birth ?? null } }),
   };
 }
 
@@ -117,9 +121,9 @@ export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
     ? `Il manque : ${lacks.join(', ')}.`
     : tooMany
       ? `Ta journée dépasse de ${fmt(Math.max(result.tooManyHours, 0.01), 2)}\u00a0h.`
-      : [floor && floorText(result.target.kcal, result.bmr), problem(shown!.target)].filter(Boolean).join(' ');
+      : [floor && floorText(result.target.kcal, result.rest), problem(shown!.target)].filter(Boolean).join(' ');
 
-  const proposalOf = ({ target, bmr, nap, dej }: Estimate): Proposal => ({
+  const proposalOf = ({ target, bmr, milk, nap, dej }: Estimate): Proposal => ({
     target,
     goal: choice.goal,
     delta,
@@ -127,6 +131,7 @@ export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
     trace: {
       ...{ day: today, kg: input.kg, bmr, nap, dej, floor: !!floor && target.kcal === floor.target.kcal },
       ...{ protein_per_kg: input.proteinPerKg, fat_per_kg: input.fatPerKg },
+      ...(milk && { milk }),
     },
     setupId: forNew ? null : (found.active?.id ?? null),
     alreadyWeighed: choice.kg === undefined,
@@ -183,7 +188,7 @@ export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
         onKg={(next) => setChoice({ ...choice, kg: next === null ? null : roundTo(next, 1) })}
       />
       <WeekSection week={week} leisure={result.leisure} onChange={setWeek} />
-      <GoalSection choice={choice} onChange={setChoice} />
+      <GoalSection choice={choice} nursing={result.milk > 0} onChange={setChoice} />
       <div className={styles.stack}>
         {complete && (
           <List>

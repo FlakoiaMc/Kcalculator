@@ -9,3 +9,10 @@ test('C22 « Plus tard » vaut pour cette pesée ; la suivante, même le même j
   assert.equal(isPutOff(weighed, { day: '2026-12-24', kg: 75.2 }), false);
   assert.equal(isPutOff(weighed, { day: '2026-12-20', kg: 74 }), false);
 });
+
+test('C22 C25 « Plus tard » vaut pour cet âge de l’enfant ; quand il demande autre chose, la question revient', () => {
+  const now = { day: '2026-12-24', kg: 65, milk: 490 };
+  assert.equal(isPutOff(now, { ...now }), true);
+  assert.equal(isPutOff({ ...now, milk: 580 }, now), false);
+  assert.equal(isPutOff({ day: now.day, kg: 65 }, now), false); // elle a arrêté
+});

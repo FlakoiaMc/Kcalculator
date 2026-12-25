@@ -5,7 +5,7 @@ import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { saveTargets } from '../src/db/targets.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 
 /** Relecture de l'étape 9 : ce que le code promet et que l'écran ne tient pas. */
 const TODAY = '2026-12-24';
@@ -33,7 +33,7 @@ const cells = async (page: Page, day: RegExp) =>
   (await page.getByRole('table', { name: /^Mangé et budget/ }).getByRole('row', { name: day }).getByRole('cell').allInnerTexts()).map((x) => x.replace(/\s/g, ' '));
 async function progress(page: Page) {
   await openApp(page, { now, seed: waiting });
-  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Analyse' }).click();
   await expect(page.getByRole('table', { name: /^Mangé et budget/ })).toBeAttached();
 }
 
@@ -117,7 +117,7 @@ test('I12 J15 réseau mort, « Annuler » une suppression : la file ne rappelle 
 });
 
 for (const [cap, kcal, name] of [[200, 90, 'report allumé, sous le budget'], [0, 90, 'report éteint, sous le budget'], [200, 160, 'report allumé, dans le budget']] as const)
-  test(`partie 16 deux ans de journal, ${name} : l’accueil et Progrès répondent`, async ({ page }) => {
+  test(`partie 16 deux ans de journal, ${name} : l’accueil et Analyse répondent`, async ({ page }) => {
     test.setTimeout(180_000);
     const seed = async (db: Db) => {
       await saveTargets(db, { kcal: 1961, protein: 192, carbs: 136, fat: 72 }, '2024-12-20');
@@ -134,7 +134,7 @@ for (const [cap, kcal, name] of [[200, 90, 'report allumé, sous le budget'], [0
       for (let i = 0; i < 700; i++) await weigh(db, addDays(TODAY, -i), 80 + (i % 30) / 10);
     };
     await openApp(page, { now, seed });
-    await expect(button(page, 'Ajouter')).toBeVisible({ timeout: 60_000 });
+    await expect(plus(page)).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(1500);
     // Quatre fois moins vite, comme les mesures de l'étape 1a. Le worker de SQLite, lui, n'est pas ralenti.
     await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -143,9 +143,9 @@ for (const [cap, kcal, name] of [[200, 90, 'report allumé, sous le budget'], [0
     await expect(page.getByRole('heading', { name: 'Hier' }).or(page.getByRole('button', { name: /^Hier/ })).first()).toBeVisible({ timeout: 60_000 });
     const day = Date.now() - t;
     t = Date.now();
-    await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+    await page.getByRole('navigation').getByRole('button', { name: 'Analyse' }).click();
     await expect(page.getByRole('heading', { name: 'Calories par jour' })).toBeVisible({ timeout: 60_000 });
     const first = Date.now() - t;
-    console.log(`MESURE ${name} : changer de jour ${day} ms, Progrès ${first} ms`);
+    console.log(`MESURE ${name} : changer de jour ${day} ms, Analyse ${first} ms`);
     expect(first).toBeLessThan(2000);
   });

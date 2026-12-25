@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { normalizeBarcode } from '../../core/barcode.ts';
-import type { Db } from '../../db/db.ts';
 import { prepareReader, readCode } from '../../scan/decode.ts';
 import { showError } from '../errors.ts';
 import { hide } from '../kit/hide.ts';
 import { Button, cx, Icon, Screen } from '../kit/index.ts';
 import { useLayer } from '../layer.ts';
-import { addScanned, leaveScanner, replaceWith } from '../scan/add.ts';
+import { addScanned, leaveScanner, replaceWith, type AddLine } from '../scan/add.ts';
 import { Panel } from '../scan/Panel.tsx';
 import { Result } from '../scan/Result.tsx';
 import { TypeCode } from '../scan/TypeCode.tsx';
 import { useCamera, useVisible } from '../scan/useCamera.ts';
 import styles from '../scan/Scan.module.css';
 
-/** Durée du cadre vert, en ms. */
+/** Durée du cadre en sauge, en ms. */
 const READ = 350;
 
 type Open = { kind: 'typing' } | { kind: 'code'; code: string };
@@ -60,7 +59,7 @@ export function ScannerScreen({ replaceLineId }: { entryId?: number; replaceLine
     setNote('Code lu.');
     setRead(code);
   };
-  // Le cadre passe au vert un instant : on voit que c'est lu avant que la fiche ne monte.
+  // Le cadre passe en sauge un instant : on voit que c'est lu avant que la fiche ne monte.
   useEffect(() => {
     if (!read) return;
     const timer = setTimeout(() => {
@@ -97,7 +96,7 @@ export function ScannerScreen({ replaceLineId }: { entryId?: number; replaceLine
       setSaving(false);
     }
   };
-  const add = (addLine: (tx: Db, entryId: number) => Promise<number>, name: string, more: boolean) =>
+  const add = (addLine: AddLine, name: string, more: boolean) =>
     during(async () => {
       await addScanned(id, addLine);
       if (!more) return leaveScanner(id);

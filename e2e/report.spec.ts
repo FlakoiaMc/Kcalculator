@@ -68,7 +68,7 @@ test('C21 sans cible, le report attend', async ({ page }) => {
 
 test('C22 un poids qui déplace la cible propose de la recalculer ; « Plus tard » la fait taire', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await profile(db), await weigh(db, TODAY, 74)) });
-  const text = main(page).getByText('Ton poids a changé : recalculer ta cible ?');
+  const text = main(page).getByText('Ta dernière pesée change ta cible : la recalculer ?');
   await expect(text).toBeVisible();
   await expect(button(page, /^1.961 − 0$/), 'rien ne change seul').toBeVisible();
   await checkScreen(page, 'report-poids');

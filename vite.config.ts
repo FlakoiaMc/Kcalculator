@@ -20,8 +20,8 @@ export default defineConfig({
         description: 'Calories et macros du jour, sans réseau ni compte.',
         lang: 'fr',
         display: 'standalone',
-        background_color: '#09090b',
-        theme_color: '#09090b',
+        background_color: '#FAF7F2',
+        theme_color: '#FAF7F2',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -30,7 +30,7 @@ export default defineConfig({
       },
       workbox: {
         // Le pack de produits (étape 7) n'est pas ici : il se télécharge après la première ouverture.
-        globPatterns: ['**/*.{html,js,css,wasm,png,txt}', 'ciqual.sqlite'],
+        globPatterns: ['**/*.{html,js,css,wasm,png,webp,txt,woff2}', 'ciqual.sqlite', 'recettes.json'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         // Dès la toute première ouverture, sans relance : le scanner se charge à la demande, et le réseau a pu tomber entre-temps.
         clientsClaim: true,

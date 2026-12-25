@@ -4,6 +4,8 @@
   align-items: center;
   gap: 16px;
   padding: 28px 16px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   text-align: center;
   color: var(--text-2);
   overflow-wrap: anywhere;

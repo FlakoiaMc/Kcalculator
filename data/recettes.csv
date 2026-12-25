@@ -1,0 +1,741 @@
+id;titre;portions;minutes;genre
+52764;Crevettes saganaki à la feta;4;50;plat
+52765;Gratin d’enchiladas au poulet;4;60;plat
+52767;Tarte Bakewell;6;95;dessert
+52768;Tarte aux pommes et à la frangipane;8;60;dessert
+52769;Kapsalon, frites au kebab et au gouda;3;25;plat
+52770;Spaghetti bolognaise;4;50;plat
+52771;Penne à l’arrabbiata;4;25;plat
+52773;Saumon teriyaki au sésame;3;20;plat
+52774;Pad see ew, nouilles de riz au poulet;2;20;plat
+52775;Lasagnes vegan aux lentilles;4;65;plat
+52776;Gâteau au chocolat;8;75;dessert
+52777;Salade de pâtes méditerranéenne;4;55;salade
+52779;Tarte au fromage frais et aux tomates;8;60;entrée
+52780;Gratin de pommes de terre au poulet;4;60;plat
+52781;Ragoût irlandais;10;150;plat
+52782;Feuilles de vigne farcies à l’agneau;4;120;plat
+52783;Rigatoni aux saucisses et au fenouil;6;55;plat
+52784;Chili fumé aux lentilles et à la courge;6;300;plat
+52785;Dal fry, légumes secs aux épices;3;100;plat
+52786;Fudge rocky road;16;255;dessert
+52787;Fudge au chocolat et à la guimauve;18;255;dessert
+52788;Flapjacks au pudding de Noël;12;55;dessert
+52791;Eton mess, fraises, crème et meringue;4;15;dessert
+52792;Pudding au pain et au beurre;6;80;dessert
+52793;Pudding caramel et dattes;8;90;dessert
+52794;Gâteau au chocolat vegan;6;60;dessert
+52795;Poulet handi, curry crémeux;6;45;plat
+52796;Pâtes Alfredo au poulet et aux légumes;8;45;plat
+52797;Salade de pommes de terre à la harissa;4;30;salade
+52802;Tourte de poisson aux pommes de terre;6;80;plat
+52803;Bœuf Wellington;6;110;plat
+52804;Poutine;4;35;plat
+52805;Biryani d’agneau;4;110;plat
+52806;Poulet tandoori;8;90;plat
+52807;Baingan bharta, caviar d’aubergine indien;2;35;accompagnement
+52808;Rogan josh d’agneau;4;75;plat
+52809;Maquereaux recheado, farcis aux épices;4;50;plat
+52810;Osso buco à la milanaise;4;180;plat
+52811;Ribollita, soupe toscane au pain;4;55;soupe
+52812;Poitrine de bœuf braisée;10;270;plat
+52813;Poulet frit du Kentucky;4;45;plat
+52814;Curry vert thaï au poulet;4;30;plat
+52815;Lentilles à l’ail et au thym;6;40;accompagnement
+52816;Aubergines rôties, lentilles et pignons;4;70;plat
+52817;Aubergines à la harissa et aux pois chiches;4;40;plat
+52818;Macaronis au fromage et poulet fajita;6;30;plat
+52819;Tacos de poisson cajun;4;25;plat
+52820;Poulet katsu curry;4;60;plat
+52821;Laksa aux crevettes;2;15;soupe
+52822;Toad in the hole, saucisses en pâte soufflée;4;50;plat
+52823;Risotto au saumon et aux crevettes;3;45;plat
+52824;Rôti de bœuf du dimanche;4;90;plat
+52826;Chili de bœuf braisé;8;150;plat
+52827;Curry de bœuf massaman;4;150;plat
+52828;Bún thịt nướng, porc grillé et vermicelles;4;105;plat
+52829;Sandwich grillé aux macaronis et fromage;8;100;plat
+52830;Tacos au poulet mijoté;6;270;plat
+52831;Poulet karaage, frit à la japonaise;3;80;plat
+52832;Coq au vin;6;100;plat
+52833;Cheesecake au caramel salé;12;35;dessert
+52834;Bœuf stroganoff;4;35;plat
+52835;Fettuccine à la crème et au parmesan;3;15;plat
+52836;Fideuà aux fruits de mer;6;50;plat
+52837;Spaghetti puttanesca aux sardines;4;20;plat
+52838;Pâtes au ragoût de canard;6;160;plat
+52839;Linguine aux crevettes et au piment;4;20;plat
+52841;Soupe crémeuse à la tomate;10;45;soupe
+52842;Soupe au brocoli et au stilton;6;35;soupe
+52843;Tajine d’agneau;4;120;plat
+52844;Lasagnes;6;80;plat
+52845;Pain de viande à la dinde;4;55;plat
+52846;Hotpot de poulet aux champignons;4;60;plat
+52847;Cassoulet de porc;4;180;plat
+52848;Mijoté de saucisses aux haricots;4;45;plat
+52850;Couscous au poulet;3;20;plat
+52851;Curry de poulet aux cacahuètes;4;20;plat
+52852;Salade niçoise au thon;4;35;salade
+52853;Mousse au chocolat et à l’avocat;3;10;dessert
+52854;Crêpes aux fruits rouges;4;50;dessert
+52855;Pancakes à la banane;2;10;petit-déjeuner
+52856;Tarte aux noix de pécan et au chocolat;16;240;dessert
+52857;Tarte à la citrouille;10;120;dessert
+52858;Cheesecake new-yorkais;12;195;dessert
+52859;Tarte au citron vert;10;225;dessert
+52860;Brownies chocolat et framboises;15;50;dessert
+52861;Cheesecake au beurre de cacahuète;12;155;dessert
+52862;Cobbler aux pêches et aux myrtilles;8;45;dessert
+52863;Mijoté de légumes aux lentilles;4;50;plat
+52864;Rotolo aux champignons et aux châtaignes;4;75;plat
+52865;Matar paneer, fromage et petits pois;2;20;plat
+52866;Linguine à la courge et à la sauge;4;45;plat
+52867;Chili végétarien;3;30;plat
+52868;Curry de haricots rouges;3;25;plat
+52869;Lentilles au tahini et aux légumes;3;20;plat
+52870;Fajitas aux pois chiches;2;35;plat
+52871;Yaki udon, nouilles sautées;2;20;plat
+52872;Tortilla espagnole;4;60;plat
+52873;Ragoût de bœuf aux dumplings;4;170;plat
+52874;Tourte au bœuf et à la moutarde;6;190;plat
+52875;Tourte au poulet, jambon et poireaux;6;100;plat
+52876;Tourte au bœuf haché;4;65;plat
+52877;Tourte à l’agneau et aux pommes de terre;5;130;plat
+52878;Tourte au bœuf et aux huîtres;8;200;plat
+52879;Parmentier de poulet;8;75;plat
+52880;Tourte écossaise à l’agneau épicé;8;230;plat
+52881;Tourte au bœuf et aux rognons;5;150;plat
+52882;Tourte aux trois poissons;6;75;plat
+52883;Pudding au caramel;10;55;dessert
+52884;Hotpot du Lancashire à l’agneau;6;130;plat
+52886;Spotted dick, pudding aux raisins;6;135;dessert
+52887;Kedgeree, riz au haddock et au curry;4;50;plat
+52888;Gâteaux d’Eccles aux raisins;8;90;dessert
+52889;Summer pudding aux fruits rouges;8;390;dessert
+52890;Roulé à la confiture;6;80;dessert
+52891;Fool aux mûres;10;50;dessert
+52892;Tarte à la mélasse;8;80;dessert
+52893;Crumble aux pommes et aux mûres;4;40;dessert
+52894;Battenberg, damier à la pâte d’amande;20;100;dessert
+52895;English breakfast;1;40;petit-déjeuner
+52896;Full English breakfast;2;45;petit-déjeuner
+52897;Carrot cake;20;105;dessert
+52898;Chelsea buns, brioches aux raisins;10;135;dessert
+52899;Dundee cake aux fruits secs;14;140;dessert
+52900;Gâteau Madeira au citron;8;55;dessert
+52901;Rock cakes aux raisins;12;35;dessert
+52902;Parkin, pain d’épices à l’avoine;10;75;dessert
+52903;Soupe à l’oignon;6;75;soupe
+52904;Bœuf bourguignon;6;210;plat
+52905;Soufflé au chocolat;6;40;dessert
+52906;Flamiche aux poireaux;6;110;plat
+52907;Confit de canard;4;170;plat
+52908;Ratatouille;6;50;plat
+52909;Tarte Tatin;8;155;dessert
+52910;Tartes aux pommes de Chinon;4;50;dessert
+52911;Soupe au pistou;6;25;soupe
+52912;Soufflés aux trois fromages;8;65;entrée
+52913;Brie en brioche au jambon cru;10;540;entrée
+52914;Pommes de terre boulangère;6;80;accompagnement
+52915;Omelette aux fines herbes;1;10;plat
+52916;Tarte Tatin aux poires;8;70;dessert
+52917;Crème brûlée au chocolat blanc;6;290;dessert
+52918;Soupe de poisson à la rouille;4;60;plat
+52919;Gratin dauphinois au fenouil;2;70;accompagnement
+52920;Poulet Marengo;4;55;plat
+52921;Gâteau d’omelettes provençal;6;60;plat
+52922;Bisque de crevettes au fenouil;8;75;soupe
+52923;Tartelettes au beurre canadiennes;9;40;dessert
+52924;Barres de Nanaimo au chocolat;16;165;dessert
+52925;Soupe de pois cassés au jambon;6;150;soupe
+52926;Tourtière au porc;4;80;plat
+52928;Queues de castor, beignets canadiens;12;150;dessert
+52929;Timbits, petits beignets canadiens;10;30;dessert
+52930;Pâté chinois, hachis au maïs;4;60;plat
+52931;Tarte au sucre;8;120;dessert
+52932;Pouding chômeur au sirop d’érable;16;55;dessert
+52933;Pâté à la râpure au poulet;12;150;plat
+52934;Poulet basquaise;6;90;plat
+52935;Steak Diane;4;40;plat
+52936;Morue à l’ackee;4;45;plat
+52937;Poulet jerk, riz et haricots rouges;6;65;plat
+52938;Chaussons jamaïcains au bœuf;10;120;plat
+52939;Callaloo jamaïcain aux bananes;3;30;plat
+52940;Poulet mijoté à la jamaïcaine;4;105;plat
+52941;Soupe de haricots rouges au bœuf;10;180;soupe
+52942;Paella au fenouil et à l’aubergine;6;65;plat
+52943;Queue de bœuf aux fèves;3;50;plat
+52945;Poulet kung pao;3;50;plat
+52946;Crevettes kung pao;3;25;plat
+52947;Mapo tofu;3;25;plat
+52948;Wontons frits au porc;6;60;entrée
+52949;Porc aigre-doux;1;40;plat
+52950;Bœuf à la sichuanaise;2;30;plat
+52951;Poulet général Tao;3;35;plat
+52952;Lo mein, nouilles sautées au bœuf;3;30;plat
+52953;Nouilles de riz sautées aux crevettes;3;35;plat
+52957;Feuilletés au fromage frais et aux fruits;9;40;petit-déjeuner
+52958;Cookies au beurre de cacahuète;6;20;dessert
+52959;Saumon au four, fenouil et tomates;2;45;plat
+52960;Salade de saumon et avocat;4;15;salade
+52961;Budino, gâteau de ricotta au citron;8;60;dessert
+52962;Œufs Bénédicte au saumon;4;30;petit-déjeuner
+52963;Shakshouka aux tomates cerises;3;35;plat
+52964;Kedgeree au haddock et à la cardamome;6;45;plat
+52965;Pommes de terre sautées au bacon;2;25;petit-déjeuner
+52966;Croustillant chocolat et caramel;12;20;dessert
+52967;Mandazi, beignets d’Afrique de l’Est;16;45;petit-déjeuner
+52968;Mbuzi choma, chèvre grillée et ugali;8;80;plat
+52969;Chakchouka aux poivrons;3;35;plat
+52970;Gâteau tunisien à l’orange;8;70;dessert
+52971;Kafteji, légumes frits à la tunisienne;6;70;plat
+52972;Soupe tunisienne à l’agneau;6;45;soupe
+52974;Agneau au safran et au citron;4;45;plat
+52975;Bricks au thon et à l’œuf;4;40;plat
+52976;Ghoriba aux noix de cajou;8;40;dessert
+52977;Chorba aux lentilles;4;40;soupe
+52978;Kumpir, pomme de terre au four garnie;2;75;plat
+52979;Bitterballen, croquettes de bœuf;10;120;entrée
+52980;Stamppot au chou kale et saucisse;6;45;plat
+52982;Spaghetti alla carbonara;4;20;plat
+52987;Sandwichs façon lasagnes;4;20;plat
+52988;Christmas pudding;16;570;dessert
+52989;Trifle au Christmas pudding;10;20;dessert
+52990;Gâteau de Noël;14;190;dessert
+52991;Mince pies aux fruits secs;18;50;dessert
+52992;Pains de viande au soja, purée au wasabi;2;50;plat
+52993;Poulet au miel et balsamique, brocoli;2;45;plat
+52994;Côtes de porc aux pommes et patates douces;2;45;plat
+52995;Sloppy joes au porc barbecue;2;45;plat
+52996;Poulet façon soupe à l’oignon et purée;2;50;plat
+52998;Corned-beef au chou;8;200;plat
+52999;Saucisses croustillantes au chou;6;70;plat
+53000;Shepherd’s pie aux légumes;10;210;plat
+53005;Tarte fraises et rhubarbe;10;110;dessert
+53006;Moussaka;4;30;plat
+53007;Cheesecake au yaourt et au miel;12;135;dessert
+53008;Tomates farcies à l’agneau;4;80;plat
+53009;Souvlaki d’agneau au citron;4;155;plat
+53010;Burgers d’agneau au tzatziki;4;25;plat
+53011;Salade grecque au quinoa et poulet;4;25;salade
+53014;Pizza margherita;2;45;plat
+53015;Donuts glacés façon Krispy Kreme;24;135;dessert
+53017;Paszteciki, chaussons polonais au bœuf;6;120;entrée
+53018;Bigos à la saucisse fumée;8;200;plat
+53019;Pierogi pomme de terre et choucroute;4;90;plat
+53020;Rosół, bouillon de poulet polonais;6;150;soupe
+53021;Gołąbki, chou farci polonais;8;100;plat
+53022;Naleśniki, crêpes polonaises;4;30;dessert
+53023;Harengs à l’huile;8;75;entrée
+53024;Rogaliki, petits croissants à la confiture;20;60;dessert
+53025;Foul medames, fèves au cumin;4;150;plat
+53026;Tamiya, falafels aux fèves;6;60;entrée
+53027;Koshari, riz, lentilles et macaronis;6;75;plat
+53028;Shawarma au poulet;6;30;plat
+53029;Mouloukhia au bœuf;4;60;plat
+53030;Feteer meshaltet, galette feuilletée;12;75;pain
+53032;Tonkatsu, porc pané;4;30;plat
+53033;Riz japonais;4;35;accompagnement
+53034;Katsudon, riz au porc et à l’œuf;2;20;plat
+53035;Colcannon au jambonneau;4;35;plat
+53036;Boxty au bacon et aux œufs;6;55;petit-déjeuner
+53037;Porc mijoté au cidre;2;35;plat
+53038;Champ, purée à la moutarde;6;30;accompagnement
+53039;Poulet piri-piri et coleslaw;4;110;plat
+53040;Empanadas aux crevettes;4;90;entrée
+53041;Sardines grillées à la portugaise;4;195;plat
+53042;Prego, sandwich au bœuf et piri-piri vert;2;80;plat
+53045;Caldeirada, ragoût de poisson portugais;6;60;plat
+53046;Pastéis de nata;12;45;dessert
+53047;Soupe de carottes marocaine;3;30;soupe
+53048;Mee goreng mamak, nouilles sautées;4;45;plat
+53050;Ayam percik, poulet rôti au coco;6;75;plat
+53051;Nasi lemak, riz au coco et anchois;6;75;plat
+53052;Roti john, baguette à l’omelette;2;20;plat
+53053;Rendang de bœuf;4;150;plat
+53054;Kuih seri muka, riz gluant au coco;10;135;dessert
+53055;Ćevapi, petites saucisses grillées;4;150;plat
+53056;Peka, agneau et légumes au four;6;140;plat
+53057;Goulasch croate;4;130;plat
+53058;Ragoût croate aux haricots et chorizo;4;60;plat
+53059;Soupe de champignons au sarrasin;2;40;soupe
+53060;Burek au bœuf;4;55;plat
+53061;Sardines frites;2;20;plat
+53062;Roulé aux noix gužvara;10;230;dessert
+53063;Chivito uruguayen;2;25;plat
+53064;Fettuccine Alfredo;4;20;plat
+53065;Makis au concombre;3;60;plat
+53067;Poivrons farcis au quinoa et haricots noirs;4;75;plat
+53068;Bœuf mechado;5;110;plat
+53069;Bistek, bœuf au soja et au citron;3;95;plat
+53070;Caldereta de bœuf;8;90;plat
+53071;Bœuf asado à la philippine;6;90;plat
+53072;Aubergine croustillante au sésame;4;75;entrée
+53073;Adobo d’aubergines;2;60;plat
+53074;Aubergines grillées au lait de coco;6;35;accompagnement
+53075;Tortang talong, omelette d’aubergine;4;35;accompagnement
+53076;Omelette au pain;1;10;petit-déjeuner
+53077;Chtchi, soupe de chou russe;8;45;soupe
+53078;Bortsch aux haricots blancs;6;45;soupe
+53079;Oukha, soupe de poisson russe;6;40;soupe
+53080;Blinis;4;105;entrée
+53081;Salade Olivier;8;95;salade
+53082;Fraises Romanoff;6;80;dessert
+53083;Plov à l’agneau et aux pruneaux;5;150;plat
+53086;Migas, pain frit à l’ail et au porc;6;75;plat
+53089;Pain syrien;8;60;pain
+53091;Pita aux falafels et sauce tahini;6;20;plat
+53092;Haricots verts à l’huile d’olive;4;35;accompagnement
+53093;Spaghetti à la syrienne;5;80;plat
+53094;Baba ganousch;8;70;entrée
+53095;Riz syrien à la viande;6;50;plat
+53096;Hachis de corned-beef;3;40;plat
+53097;Yorkshire puddings;8;35;accompagnement
+53098;Cumberland pie au bœuf;5;240;plat
+53099;Burgers australiens à la betterave;4;20;plat
+53100;Friands aux myrtilles et au citron;6;40;dessert
+53101;Carrés chocolat et noix de coco;16;45;dessert
+53102;Salade de calamars, pois chiches et chorizo;6;45;salade
+53104;Lamingtons au chocolat et à la noix de coco;18;130;dessert
+53105;Poulet fumé épicé au barbecue;6;50;plat
+53106;Salade tiède d’asperges rôties;6;40;salade
+53107;Dip d’avocat et pommes de terre;8;60;entrée
+53108;Calamars sautés aux cinq-épices;4;15;entrée
+53109;Mini-tourtes au chili de bœuf;6;70;plat
+53110;Poulet caramélisé;4;75;plat
+53111;Biscuits Anzac à l’avoine;8;30;dessert
+53112;Curry de bœuf kényan;5;100;plat
+53113;Sukuma wiki, chou kale à la crème;4;25;accompagnement
+53114;Ugali, polenta blanche kényane;4;15;accompagnement
+53115;Pickles d’oignons rouges;20;75;sauce
+53116;Roulés à la cannelle;12;150;dessert
+53117;Smørrebrød aux asperges et raifort;4;25;entrée
+53118;Rømmegrøt, bouillie à la crème aigre;4;25;petit-déjeuner
+53121;Lefse, galettes de pommes de terre;14;120;pain
+53122;Fiskesuppe, soupe de poisson à la crème;6;40;soupe
+53123;Fårikål, agneau au chou;6;180;plat
+53124;Raspeballer au jarret de porc;6;240;plat
+53125;Karbonader, steaks hachés aux oignons;3;30;plat
+53126;Lapskaus, ragoût de bœuf norvégien;6;100;plat
+53127;Kransekake, couronne aux amandes;18;100;dessert
+53128;Verdens beste, gâteau meringué à la crème;14;90;dessert
+53129;Krumkaker, gaufrettes à la cardamome;10;60;dessert
+53130;Suksessterte, gâteau aux amandes;10;90;dessert
+53131;Fyrstekake, tarte aux amandes;10;110;dessert
+53132;Mazariner, tartelettes aux amandes;16;60;dessert
+53133;Asado, viandes grillées;8;150;plat
+53134;Empanadas argentines au bœuf;6;100;plat
+53135;Milanesa, escalope de bœuf panée;4;20;plat
+53136;Choripán, sandwich au chorizo;4;20;plat
+53137;Dulce de leche;16;110;sauce
+53138;Alfajores à la confiture de lait;14;100;dessert
+53139;Fainá, galette de pois chiches;6;160;accompagnement
+53140;Matambre a la pizza, bavette gratinée;4;45;plat
+53141;Carbonada criolla, bœuf au potiron;6;130;plat
+53142;Tortilla épicée;4;35;plat
+53143;Poulet à l’espagnole au chorizo;6;70;plat
+53144;Gambas al ajillo;4;15;entrée
+53145;Croquetas au jambon et à l’ail des ours;6;110;entrée
+53146;Locro, ragoût de maïs et de haricots;8;180;plat
+53147;Riz aux gambas et aux calamars;6;45;plat
+53148;Crème catalane;6;110;dessert
+53149;Ensaimada, brioche de Majorque;8;110;dessert
+53150;Pimientos de Padrón;2;10;accompagnement
+53151;Paella;4;60;plat
+53152;Merlu, haricots blancs et chorizo;6;75;plat
+53153;Churros sauce chocolat;8;45;dessert
+53154;Ragoût de palourdes, chorizo et haricots;4;25;plat
+53155;Parmentier de poulet à l’espagnole;6;50;plat
+53156;Arroz al horno, riz au four au porc;8;110;plat
+53157;Salade au chorizo et œuf mollet;4;35;salade
+53158;Patatas bravas à l’air fryer;6;80;accompagnement
+53159;Omelette chorizo, pomme de terre et fromage;1;20;plat
+53160;Pisto con huevos, ratatouille aux œufs;4;75;plat
+53161;Riz au poulet et au chorizo;6;90;plat
+53162;Pollo en pepitoria, poulet aux amandes;4;75;plat
+53163;Boules aux figues et aux amandes;12;20;dessert
+53164;Poulet au paprika et au citron;4;75;plat
+53165;Torrijas, pain perdu au xérès;4;25;petit-déjeuner
+53166;Ragoût de pois chiches, chorizo et épinards;4;20;plat
+53167;Riz aux fruits de mer;4;35;plat
+53168;Soupe au chorizo et aux pois chiches;3;15;soupe
+53169;Ajo blanco, soupe froide aux amandes;4;80;soupe
+53170;Churros au chocolat, sauce caramel;8;45;dessert
+53171;Tortilla à la morue;4;75;plat
+53172;Patatas bravas;6;60;accompagnement
+53173;Gaspacho express;1;10;soupe
+53174;Crevettes sauce romesco;4;35;entrée
+53175;Épaule d’agneau aux haricots;10;240;plat
+53176;Pan con tomate au jambon serrano;5;15;entrée
+53177;Spaghetti au chorizo et au poivron;4;25;plat
+53178;Calamars frits;4;25;entrée
+53179;Croquetas au jambon;6;130;entrée
+53180;Crevettes à l’ail et au xérès;4;10;entrée
+53181;Haricots au poulet et au chorizo;4;340;plat
+53182;Riz aux fruits de mer à l’espagnole;4;45;plat
+53183;Boulettes aux palourdes, chorizo et calamars;5;45;plat
+53184;Riz aux crevettes et au chorizo;4;25;plat
+53185;Salade de tomates au chorizo;4;10;salade
+53186;Poulet au safran, raisins et pignons;4;65;plat
+53187;Šúľance, gnocchis sucrés au pavot;8;70;dessert
+53188;Fašírky, boulettes de porc panées;4;40;plat
+53189;Galettes de pommes de terre slovaques;4;40;plat
+53190;Halušky au fromage de brebis et au lard;4;40;plat
+53191;Pad thaï aux crevettes;2;25;plat
+53192;Curry panang au poulet;3;25;plat
+53193;Nouilles sautées au bœuf et au basilic thaï;2;20;plat
+53194;Tom yum aux crevettes et au lait de coco;2;35;soupe
+53195;Soupe de nouilles au curry vert;2;15;soupe
+53197;Curry de porc aux cacahuètes;4;35;plat
+53198;Riz sauté thaï aux crevettes et petits pois;4;35;plat
+53199;Bœuf sauté au basilic thaï;2;15;plat
+53200;Crevettes sautées aux légumes;3;15;plat
+53201;Poulet sauté au piment et au basilic;2;25;plat
+53202;Truite vapeur à la thaïe;2;25;plat
+53204;Brochettes de poulet au curry rouge;2;25;plat
+53205;Curry de crevettes à la tomate;3;30;plat
+53206;Galettes de poulet thaïes, sauce pimentée;2;20;plat
+53207;Tom kha gaï;6;35;soupe
+53208;Bouillon thaï coco et légumes;5;20;soupe
+53209;Nouilles thaïes aux crevettes;3;15;plat
+53210;Soupe thaïe au potiron;6;60;soupe
+53211;Bœuf mijoté à la citronnelle et nouilles;2;110;plat
+53212;Pilons de poulet à la thaïe;4;45;plat
+53213;Bouillon thaï de poisson aux légumes verts;3;20;soupe
+53214;Soupe thaïe au poulet et curry vert;8;35;soupe
+53215;Shakshouka toute simple;2;20;plat
+53216;Knafeh au fromage;10;45;dessert
+53219;Shakshouka à la feta et aux épinards;2;30;plat
+53220;Kabsa au poulet;3;50;plat
+53221;Maamoul, biscuits de l’Aïd;12;170;dessert
+53222;Shakshouka végétarienne;2;30;plat
+53224;Gâteau chocolat, pistache et kunafa;10;185;dessert
+53225;Lahsa yéménite, œufs à la tomate et au fromage;2;15;petit-déjeuner
+53226;Pain à shawarma;3;30;pain
+53227;Raviolis croustillants au porc en feuille de riz;4;45;plat
+53228;Truite au caramel à la vietnamienne;2;25;plat
+53229;Salade vietnamienne au bœuf et aux nouilles;2;20;salade
+53230;Tempura de brocoli, sauce nuoc-cham;4;20;entrée
+53231;Souris d’agneau vietnamiennes aux patates douces;4;180;plat
+53232;Salade vietnamienne au poulet;3;25;salade
+53233;Calamars sel et poivre, salade de concombre;4;25;entrée
+53234;Soupe de nouilles au saumon;4;20;soupe
+53235;Porc au caramel à la vietnamienne;4;25;plat
+53236;Mijoté vietnamien à la courge;3;30;plat
+53237;Salade vietnamienne au porc et au chou;4;35;salade
+53238;Phở au bœuf;2;60;soupe
+53239;Salade de crevettes, sauce cacahuète;4;20;salade
+53240;Tofu sauté aux légumes verts et noix de cajou;3;15;plat
+53241;Rouleaux de printemps au poulet;6;30;entrée
+53242;Petits pains farcis au lard laqué;6;90;plat
+53243;Rouleaux de crevettes, carotte et courgette;3;30;entrée
+53244;Salade de crevettes et nouilles, échalotes frites;3;25;salade
+53245;Salade de nouilles au saumon fumé;2;15;salade
+53246;Salade de carottes, chou rouge et oignon;5;20;salade
+53247;Bar au gingembre et au piment;6;20;plat
+53248;Papillotes de saumon aux nouilles;2;30;plat
+53249;Bánh mì à la dinde;2;25;plat
+53250;Bánh mì végétalien au tempeh;4;20;plat
+53251;Lahmacun, pizza turque au bœuf;4;75;plat
+53252;Riz pilaf turc aux vermicelles;6;30;accompagnement
+53253;Imam bayildi, côtelettes d’agneau et tzatziki;6;80;plat
+53254;Ezme, salade turque pimentée;6;20;accompagnement
+53255;Aubergines grillées, pois chiches et noix;4;35;plat
+53256;Cacık, yaourt au concombre;4;15;accompagnement
+53257;Burgers de kofta en pita;8;25;plat
+53258;Wrap d’agneau au cumin et chou croquant;4;25;plat
+53259;Purée d’aubergine fumée;3;35;accompagnement
+53260;Gigot d’agneau confit, cannelle et fenouil;8;310;plat
+53261;Ailes de poulet au cumin et au citron;4;120;plat
+53262;Adana kebab;4;165;plat
+53263;Pilaf turc à l’agneau et aux abricots;4;35;plat
+53264;Brochettes de poulet fumées;3;30;plat
+53265;Côtelettes d’agneau au piment et au gingembre;4;135;plat
+53266;Falafels;2;20;plat
+53267;Salade de semoule à l’aubergine et au chèvre;3;35;salade
+53268;Poulet rôti, sauce crémeuse aux noix;6;60;plat
+53269;Houmous;4;10;entrée
+53271;Cake aux noix, dattes et miel;10;90;dessert
+53272;Pains plats grillés;8;110;pain
+53273;Aubergines rôties au chèvre et pain grillé;2;45;plat
+53274;Aubergines grillées, sauce au sésame;4;20;accompagnement
+53275;Salade de patates douces;6;45;salade
+53276;Coupes abricot, mascarpone et loukoum;2;10;dessert
+53277;Boulettes d’agneau à l’abricot;4;30;plat
+53278;Gratin d’aubergines au houmous;4;35;plat
+53279;Baklavas aux noix, ricotta et chocolat;24;80;dessert
+53280;Poulet rôti à l’algérienne;4;105;plat
+53281;Kefta algérienne à la tomate;3;35;plat
+53282;Carottes à l’algérienne;5;40;accompagnement
+53283;Chtitha batata, ragoût de pommes de terre;3;55;plat
+53284;Bouzgène, pain berbère sauce aux poivrons;12;60;pain
+53285;Dziriates, tartelettes aux amandes;20;100;dessert
+53286;Khobz el dar, pain de semoule;12;190;pain
+53287;Tajine de poulet, carottes et patate douce;4;115;plat
+53288;Felfla, salade algérienne de poivrons;2;60;salade
+53289;Chorba hamra au frik et à l’agneau;6;70;soupe
+53290;Bourek au fromage;12;60;entrée
+53291;Cornes de gazelle;14;110;dessert
+53292;Piernik, pain d’épices polonais;14;100;dessert
+53293;Gâteau à la pistache et aux framboises;16;90;dessert
+53294;Zapiekanki, baguettes gratinées aux champignons;4;40;plat
+53295;Gâteau polonais au chocolat et aux noix;14;200;dessert
+53296;Pierogi à la choucroute;4;90;plat
+53297;Salade à la grenade et à la feta;4;15;salade
+53298;Pączki, beignets polonais;16;240;dessert
+53299;Kotlety, steaks hachés panés polonais;4;35;plat
+53300;Bigos aux pruneaux;8;155;plat
+53301;Goulasch de porc à la choucroute;6;100;plat
+53302;Épaule de porc rôtie au citron et à la sauge;8;310;plat
+53303;Mousse à la framboise;8;395;dessert
+53304;Mini-bundts au chocolat;6;40;dessert
+53305;Chou farci au riz et aux châtaignes;3;110;plat
+53306;Bortsch aux travers de porc;6;150;soupe
+53307;Choucroute de betterave et chou rouge;3;25;accompagnement
+53308;Pain de seigle au carvi;8;230;pain
+53309;Salade de concombre et fenouil;4;20;salade
+53310;Hallah;12;165;pain
+53311;Bortsch au bœuf;12;150;soupe
+53312;Salade de choux à la moutarde;8;20;accompagnement
+53313;Galettes de betterave, yaourt et roquette;2;30;plat
+53315;Chou rouge braisé aux kabanos;4;130;plat
+53316;Pancakes à la betterave et fruits rouges;4;30;petit-déjeuner
+53317;Empanadas au bœuf et au chimichurri;8;120;plat
+53318;Torta de fiambre, cake jambon fromage;4;40;plat
+53319;Chivito, sandwich uruguayen au bœuf;8;150;plat
+53320;Alfajores au chocolat;20;80;dessert
+53321;Alfajores à la vanille;14;70;dessert
+53322;Flan au caramel;6;55;dessert
+53323;Postre chajá, gâteau aux pêches et meringue;12;135;dessert
+53324;Empanadas au chocolat;8;240;dessert
+53325;Arepas vénézuéliennes;6;35;pain
+53326;Sancocho vénézuélien;12;95;soupe
+53327;Poulet coco à la vénézuélienne;3;35;plat
+53328;Bœuf effiloché à la vénézuélienne;5;55;plat
+53330;Pizza sur galette de manioc;6;25;plat
+53332;Empanadas vénézuéliennes au bœuf;6;60;plat
+53333;Mousse aux fruits de la passion;10;140;dessert
+53335;Jiggs dinner, bœuf salé et légumes;8;150;plat
+53336;Haricots au four à la mélasse;8;300;accompagnement
+53338;Carrés aux dattes;16;55;dessert
+53339;Biscuits fourrés à la confiture;24;45;dessert
+53340;Hodge podge, légumes nouveaux à la crème;5;35;plat
+53341;Flapper pie, tarte à la crème meringuée;10;45;dessert
+53342;Figgy duff, pudding aux raisins;8;105;dessert
+53343;Tourtière au bœuf et au porc;9;110;plat
+53344;Pudding jamaïcain à la patate douce;14;115;dessert
+53345;Poulet au curry jamaïcain;4;130;plat
+53347;Glace rhum raisins sans sorbetière;10;405;dessert
+53348;Spice bun jamaïcain;12;90;dessert
+53349;Crevettes pimentées à la jamaïcaine;2;25;plat
+53350;Corned-beef au chou à la jamaïcaine;3;25;plat
+53351;Beignets de banane jamaïcains;4;20;dessert
+53352;Riz aux haricots rouges à l’autocuiseur;6;45;accompagnement
+53354;Curry de chèvre jamaïcain;5;330;plat
+53355;Festival, beignets jamaïcains à la semoule de maïs;6;25;accompagnement
+53356;Dumplings jamaïcains frits;6;25;accompagnement
+53357;Rice and peas jamaïcain;6;35;accompagnement
+53358;Mandi au poulet;5;70;plat
+53360;Boules de tamarin;15;30;dessert
+53361;Callaloo à la morue;3;35;plat
+53362;Curry de crevettes jamaïcain;3;30;plat
+53363;Porridge jamaïcain à la semoule de maïs;4;30;petit-déjeuner
+53364;Chou à l’étouffée à la jamaïcaine;4;35;accompagnement
+53366;Bœuf sauté au brocoli;3;30;plat
+53368;Nouilles de Singapour aux crevettes;4;35;plat
+53369;Tofu soyeux, sauce soja et sésame;3;10;entrée
+53371;Haricots longs sautés à la sichuanaise;2;15;accompagnement
+53372;Œufs sautés à la tomate;3;20;plat
+53373;Rouleaux impériaux au chou à l’air fryer;6;45;entrée
+53374;Aubergines à la sichuanaise;2;30;plat
+53375;Crevettes aux pois gourmands;3;30;plat
+53376;Poulet aigre-doux à l’ananas;3;35;plat
+53377;Chou chinois aux crevettes séchées;4;50;accompagnement
+53378;Salade de concombre au sésame;2;15;salade
+53379;Poffertjes, mini-crêpes hollandaises;4;70;petit-déjeuner
+53380;Gâteau aux pommes hollandais;10;65;dessert
+53381;Gevulde speculaas, spéculoos fourré aux amandes;12;65;dessert
+53382;Stroopwafels;12;75;dessert
+53383;Ramen à l’œuf mollet;1;15;plat
+53385;Boterkoek, gâteau au beurre hollandais;12;50;dessert
+53386;Tarte aux pommes hollandaise;12;120;dessert
+53387;Ontbijtkoek, pain d’épices du matin;10;70;petit-déjeuner
+53388;Stamppot aux haricots plats;4;40;plat
+53389;Hete bliksem, purée pomme et pomme de terre;3;40;plat
+53391;Rijstevlaai, tarte au riz hollandaise;12;95;dessert
+53392;Arnhemse meisjes, biscuits feuilletés au sucre;5;50;dessert
+53393;Oliebollen, beignets hollandais;10;90;dessert
+53394;Zeeuwse bolussen, roulés à la cannelle;12;155;dessert
+53395;Slagroomtaart, gâteau à la chantilly et aux fruits;14;75;dessert
+53396;Baklava afghan aux noix;16;75;dessert
+53397;Haft mewa, fruits secs et noix;6;45;dessert
+53398;Borani kadu, courge au yaourt;4;45;plat
+53399;Firni, crème de lait à la rose;12;120;dessert
+53400;Mastawa, riz à l’agneau et au yaourt;5;100;plat
+53401;Bolani aux pommes de terre;4;75;plat
+53402;Mantu, raviolis afghans à l’agneau;6;130;plat
+53403;Confiture de potiron à l’orange;60;75;sauce
+53404;Tavë kosi, agneau au yaourt;4;120;plat
+53405;Gratin albanais de riz aux poireaux;4;85;plat
+53406;Figues farcies aux noix;2;25;dessert
+53407;Lakror, tourte à la courge;4;65;plat
+53408;Kulaç, pain albanais au yaourt;8;50;pain
+53409;Shëndetlie, gâteau au miel et aux noix;16;130;dessert
+53410;Riz aux poireaux et à l’agneau;4;90;plat
+53411;Dolmas à l’agneau;8;150;entrée
+53412;Ragoût de bœuf au chou;4;180;plat
+53414;Kurabie, biscuits au beurre;20;45;dessert
+53416;Trinxat, galette de chou, pomme de terre et lard;2;55;plat
+53417;Pa amb tomàquet;2;10;entrée
+53418;Liseron d’eau sauté au porc;2;15;plat
+53419;Poisson frit au gingembre et soja fermenté;4;35;plat
+53420;Gaufres cambodgiennes;4;25;dessert
+53421;Bœuf lok lak;4;30;plat
+53423;Bouchées khmères à la crevette séchée et coco;6;35;entrée
+53424;Moelleux laotien plantain et coco;10;60;dessert
+53428;Gambas grillées, sauce à l’oignon vert;2;20;plat
+53429;Paracuca, cacahuètes caramélisées;20;50;dessert
+53430;Écrasé antiguais d’aubergine et potiron;4;40;plat
+53433;Mango chow;1;10;entrée
+53434;Koulenje, petits gâteaux arméniens au beurre;24;60;dessert
+53435;Feuilles de vigne farcies au riz;6;60;entrée
+53436;Jajek, yaourt au concombre et à la menthe;3;10;accompagnement
+53437;Gigot d’agneau à l’arménienne;8;150;plat
+53438;Bolitas de queso, boulettes de fromage frites;12;30;entrée
+53439;Arepa, galette de maïs;3;30;pain
+53440;Balchi di pisca, beignets de morue;6;50;entrée
+53442;Bâtonnets de fromage frits;12;40;entrée
+53443;Satay de bœuf;10;220;plat
+53444;Knödel tyroliens au jambon fumé;3;60;plat
+53445;Kaspressknödel, galettes au fromage;4;45;plat
+53446;Bouillon aux quenelles de semoule;4;45;soupe
+53447;Tafelspitz, pot-au-feu autrichien;6;180;plat
+53448;Pain tandoor d’Azerbaïdjan;8;175;pain
+53449;Kələm dolması, chou farci à l’agneau;5;95;plat
+53450;Grits, bouillie de maïs;1;20;petit-déjeuner
+53451;Curry de poisson au radis blanc;3;75;plat
+53452;Handesh, beignets de riz à la mélasse de dattes;10;150;dessert
+53453;Curry de poulet bengali aux pommes de terre;4;65;plat
+53455;Pâté de foie de volaille;8;150;entrée
+53456;Petits pains bajan;12;145;pain
+53457;Pepperpot de la Barbade;8;180;plat
+53458;Fruit à pain, sauce au beurre;4;35;accompagnement
+53459;Roti au poulet et aux pommes de terre;6;125;plat
+53460;Sweet bread bajan à la noix de coco;16;80;dessert
+53461;Macaroni pie;4;60;plat
+53462;Biscuits roulés à la cannelle;8;75;dessert
+53463;Boulets à la liégeoise;4;60;plat
+53464;Hutsepot flamand;4;45;plat
+53466;Waterzooi de poulet;3;55;plat
+53467;Salade liégeoise;2;35;salade
+53468;Stoemp aux saucisses;2;45;plat
+53469;Ragoût de bœuf au potiron;10;235;plat
+53470;Seswaa, bœuf effiloché du Botswana;4;255;plat
+53471;Phaphatha, petits pains plats;12;50;pain
+53472;Madombi, dumplings du Botswana;6;105;accompagnement
+53473;Épinards au curry;3;25;accompagnement
+53475;Brigadeiros, truffes brésiliennes;12;160;dessert
+53476;Pão de queijo;12;50;pain
+53477;Quindim à la noix de coco;6;290;dessert
+53478;Maïs grillé, mayonnaise à l’ail et parmesan;6;20;accompagnement
+53479;Salsa fumée tomate et poivron;10;10;sauce
+53480;Sauce verte crémeuse au jalapeño;5;10;sauce
+53481;Moqueca de crevettes;4;85;plat
+53482;Feijoada, haricots noirs et porc;6;210;plat
+53483;Acarajé aux crevettes;8;40;entrée
+53484;Salade de cœurs de palmier et tomates;4;10;salade
+53485;Gâteau aux carottes brésilien;12;75;dessert
+53487;Soupe aux pleurotes;3;25;soupe
+53488;Chou au bœuf haché;3;55;plat
+53489;Moussaka de pommes de terre;6;110;plat
+53490;Poivrons farcis à la feta et au fromage frais;4;15;entrée
+53491;Salade shopska;4;15;salade
+53492;Salade verte bulgare;3;10;salade
+53494;Banitsa sans pâte;4;35;petit-déjeuner
+53495;Amok, curry de poisson cambodgien;3;40;plat
+53496;Bai sach chrouk, porc grillé et riz;4;60;plat
+53497;Nom banh chok, soupe de nouilles cambodgienne;4;50;soupe
+53498;Curry rouge khmer au poulet;4;45;plat
+53499;Prahok ktis, porc haché à la noix de coco;6;35;entrée
+53500;Num ansom, gâteau de riz gluant;8;130;dessert
+53501;Num pang, sandwich cambodgien au poulet;6;45;plat
+53502;Banh xeo khmer, crêpe au porc;4;40;plat
+53503;Ragoût cambodgien au poulet et ananas;3;45;plat
+53504;Pudding de macaronis;20;95;dessert
+53505;Beignets de lambi;6;35;entrée
+53507;Salade de pommes de terre des Caïmans;12;45;salade
+53508;Gâteau de manioc;14;210;dessert
+53509;Crabe sauté à la caïmanaise;2;60;plat
+53510;Homard à la caïmanaise;6;45;plat
+53511;Bœuf salé aux haricots et à la noix de coco;5;150;plat
+53512;Ragoût de lambi au lait de coco;4;220;plat
+53513;Sopaipillas chiliennes au potiron;14;60;pain
+53514;Empanadas chiliennes au porc;12;90;plat
+53515;Manjar, confiture de lait;14;65;sauce
+53516;Dobladitas chiliennes;12;40;pain
+53517;Pastel de papas, hachis parmentier chilien;5;100;plat
+53518;Empanadas frites au fromage;6;45;entrée
+53519;Leche asada, flan au four;8;55;dessert
+53520;Pastel de choclo, hachis au maïs;6;80;plat
+53521;Porotos granados, ragoût de haricots et courge;4;65;plat
+53522;Arroz con leche, riz au lait colombien;12;170;dessert
+53523;Buñuelos colombiens au fromage;10;30;pain
+53524;Natilla à la noix de coco;12;150;dessert
+53525;Ají de aguacate, sauce avocat pimentée;20;15;sauce
+53526;Pommes de terre farcies à la colombienne;10;65;entrée
+53527;Huile au roucou;32;10;sauce
+53528;Côtes de porc à la créole;4;95;plat
+53529;Almojábanas, pains au fromage colombiens;8;45;pain
+53530;Poulet crémeux à la moutarde;8;65;plat
+53531;Poulet à l’orange;4;60;plat
+53532;Crème de maïs;4;35;soupe
+53533;Steak pané à la colombienne;6;210;plat
+53534;Papas chorreadas, sauce crème et fromage;8;50;accompagnement
+53535;Tamal de maïzena;14;90;dessert
+53536;Mijoté de haricots noirs;4;65;plat
+53537;Pan de yuca sucré;10;70;dessert
+53538;Salsa tropicale à la mangue;16;35;sauce
+53540;Pollo en salsa, poulet en sauce tomate;2;50;plat
+53542;Chorreadas, crêpes de maïs;4;25;petit-déjeuner
+53543;Cheesecake à la confiture de lait;16;380;dessert
+53544;Glace à l’espresso;8;265;dessert
+53545;Ropa vieja, bœuf effiloché et riz;6;195;plat
+53546;Soupe de haricots noirs;5;40;soupe
+53547;Sandwich cubain;4;60;plat
+53548;Frites de manioc au four, sauce avocat;6;45;accompagnement
+53549;Salade de poulet, champignons et bacon;3;35;salade
+53550;Tarte aux fraises danoise;14;65;dessert
+53551;Trifle danois aux pommes;8;40;dessert
+53552;Hveder, petits pains danois;12;145;pain
+53553;Frikadeller, boulettes danoises;3;60;plat
+53555;Salade de pommes de terre aux asperges;6;30;salade
+53556;Rugbrød, pain de seigle danois;14;180;pain
+53557;Ailes de poulet extra-croustillantes;4;110;plat
+53559;Brie en croûte à l’hibiscus;16;50;entrée
+53560;Petits pains au beurre;50;140;pain
+53561;Œufs mimosa à la morue;6;30;entrée
+53562;Tacos de fruit à pain à la morue;4;50;plat
+53563;Pain mastiff de la Dominique;20;110;pain
+53564;Pain de manioc;8;25;pain
+53565;Lollipops de poulet;4;40;entrée
+53568;Sucettes tartelettes aux pommes;10;115;dessert
+53569;Smoothie crémeux à la mangue;3;10;boisson
+53570;Crème vanille et mangue;12;270;dessert
+53571;Rough cake à la noix de coco;16;55;dessert
+53573;Salade de papaye verte;3;20;salade
+53574;Tarte au fromage blanc et à la rhubarbe;6;150;dessert
+53575;Gâteau aux pommes;10;50;dessert
+53576;Galettes de carottes et haricots;3;30;plat
+53578;Gaufres au pain d’épices;3;25;dessert
+53579;Biscuits au miel et au seigle;4;30;dessert
+53580;Modaks à la noix de coco;5;20;dessert
+# Écartées, et pourquoi : sans ligne, elles ne s’affichent pas.
+# Moins de 0,3 kcal par gramme : 52955 52956 53196 53426
+# Friture ou bain d’huile compté en entier : 52944 53016 53031 53365 53370 53415 53474 53493 53554 53558 53566 53567 53572 53577
+# Quantité fausse ou variantes additionnées chez TheMealDB : 52954 53013 53049 53119 53203 53331 53337 53346 53413
+# Riz déjà cuit compté cru, ou légumes secs comptés en boîte : 52772 52973 52981 53012 53367 53427 53486 53541
+# Eau, bouillon, sirop ou trempage jetés, mais comptés dans la part : 53353 53422 53425 53431 53441 53465
+# Ingrédient principal absent de la liste, ou pris pour un autre : 52849 52997 53217 53223 53329 53334 53359 53432 53506 53539
+# Os, coquilles ou pièce entière comptés comme de la chair : 52840 52927 53044 53103 53270
+# Doublons de 53296 et de 53458 : 53314 53454
+# Ail ou oignon demandé par les étapes, oublié de la liste d’ingrédients : 53043 53218

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { capture, openApp } from './app.ts';
+import { capture, openApp, openBody, plus } from './app.ts';
 import { month, plate, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -16,7 +16,7 @@ test('visuels : l’accueil d’un jour plein, et ses deux pages', async ({ page
   await checkScreen(page, 'visuel-accueil-2');
 });
 
-/** L'écran entier, sans défilement : la fenêtre prend la hauteur du contenu. En clair et en sombre. */
+/** L'écran entier, sans défilement : la fenêtre prend la hauteur du contenu. */
 async function whole(page: Page, nom: string, tall = true): Promise<void> {
   const size = page.viewportSize()!;
   await page.waitForTimeout(900); // les anneaux se remplissent
@@ -51,13 +51,13 @@ test('visuels : repas avec et sans photo, ligne ouverte, menus', async ({ page }
   await page.getByRole('main').getByRole('button', { name: /^Lait/ }).first().click();
   await whole(page, 'repas-sans-photo');
   await back(page);
-  await button(page, /^Plus : Déjeuner/).first().click();
+  await button(page, /^Plus : Midi/).first().click();
   await whole(page, 'menu', false);
 });
 
 test('visuels : ajout, recherche', async ({ page }) => {
   await full(page);
-  await page.getByRole('main').locator('> button[aria-label=Ajouter]').click();
+  await plus(page).click();
   await whole(page, 'ajout', false);
   await page.getByRole('searchbox').fill('riz');
   await page.waitForTimeout(500);
@@ -67,18 +67,20 @@ test('visuels : ajout, recherche', async ({ page }) => {
 test('visuels : scanner et score', async ({ page }) => {
   await full(page);
   await button(page, 'Page suivante : Fibres, sucres et sel').click();
-  await button(page, /^Score/).first().click();
+  await button(page, 'Score du jour').click();
   await whole(page, 'score', false);
   await page.reload();
-  await page.getByRole('main').locator('> button[aria-label=Ajouter]').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await whole(page, 'scanner', false);
 });
 
 test('visuels : progrès, pesées', async ({ page }) => {
   await full(page);
-  await tab(page, 'Progrès');
+  await tab(page, 'Analyse');
   await whole(page, 'progres');
+  await openBody(page);
+  await whole(page, 'corps');
   await button(page, /^(Visé|Choisir un poids visé)/).first().click();
   await whole(page, 'pesees');
 });
@@ -106,8 +108,8 @@ test('visuels : premier lancement', async ({ page }) => {
 
 test('visuels : premier jour, rien de noté', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: async () => {} });
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
   await whole(page, 'vide-accueil', false);
-  await tab(page, 'Progrès');
+  await tab(page, 'Analyse');
   await whole(page, 'vide-progres');
 });

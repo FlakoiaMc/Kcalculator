@@ -1,18 +1,15 @@
 .bar {
   position: absolute;
-  left: var(--page);
+  left: var(--size-page);
   /* La place du bouton +. */
-  right: calc(var(--page) + 64px + 12px);
-  bottom: calc(12px + var(--safe-bottom));
+  right: calc(var(--size-page) + var(--size-plus) + 12px);
+  bottom: calc(24px + var(--safe-bottom));
   display: flex;
-  min-height: 64px;
+  min-height: var(--size-tabbar);
   padding: 5px;
   border-radius: 32px;
   background: var(--card);
-  /* Le filet la détache des cartes en sombre, où l'ombre ne se voit pas. */
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 6px 20px rgb(0 0 0 / 0.1);
+  box-shadow: var(--shadow-bar);
 }
 
 .tab {
@@ -23,14 +20,15 @@
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  border-radius: 26px;
-  /* Une barre d'onglets garde sa taille : au-delà, iOS lui-même n'agrandit plus ces textes. */
-  font-size: min(0.6875rem, 13px);
-  font-weight: 600;
+  border-radius: 27px;
+  font: var(--t-tab);
+  letter-spacing: var(--t-tab-tracking);
+  /* Une barre d'onglets garde sa taille : au-delà, iOS lui-même n'agrandit plus ces textes (E6). */
+  font-size: min(0.6471rem, 3.3vw, 12px);
   color: var(--text-2);
 }
 
 .tab[aria-current] {
-  background: var(--fill);
+  background: var(--pastel-peach);
   color: var(--text);
 }

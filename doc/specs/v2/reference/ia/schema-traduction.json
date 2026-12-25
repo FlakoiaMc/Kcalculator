@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "etapes"
+  ],
+  "properties": {
+    "etapes": {
+      "type": "array",
+      "description": "Les étapes, dans l'ordre du texte reçu.",
+      "items": {
+        "type": "string",
+        "description": "Une étape, une à trois phrases."
+      }
+    }
+  }
+}

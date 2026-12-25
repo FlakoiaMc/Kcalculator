@@ -1,7 +1,8 @@
 import { entryName } from '../core/entryName.ts';
 import { mealAt } from '../core/meal.ts';
-import { baseUnit, changeUnit, quantityToAdd } from '../core/measure.ts';
+import { baseUnit, changeUnit, PORTIONS, quantityToAdd } from '../core/measure.ts';
 import { lineAmounts } from '../core/nutrition.ts';
+import { gramsOf, rebalance, servedGrams } from '../core/portion.ts';
 import {
   type DayTotal,
   type Entry,
@@ -9,18 +10,28 @@ import {
   type EntryTotal,
   type Food,
   type LineOrigin,
-  MEALS,
   NUTRIENTS,
   type Quantity,
   type Values,
 } from '../core/types.ts';
 import type { Db, Row } from './db.ts';
 import { quantitiesToAdd } from './foods.ts';
-import { readState, writeState } from './state.ts';
 
-/** `amounts` : ce qu'apporte la ligne, pour une portion de l'entrée. */
+/** Dans ma part (J3) : `quantity`, et `amounts`, ce que la ligne apporte. */
 export interface LineView extends EntryLine {
   amounts: Values;
+  /** La photo de son emballage (A19). */
+  image_url: string | null;
+}
+
+/** De quoi montrer un repas, dans l'ordre de J27. Rien de tout ça : ses deux aliments les plus caloriques. */
+export interface Picture {
+  /** Le nom d'une photo rangée (D12) : celle du repas, sinon celle de ma recette. */
+  photo: string | null;
+  /** La recette de la bibliothèque dont il vient : 'mealdb:53006'. */
+  dish: string | null;
+  /** L'adresse de la photo d'un emballage. */
+  pack: string | null;
 }
 
 export interface EntryView {
@@ -28,6 +39,9 @@ export interface EntryView {
   title: string;
   lines: LineView[];
   total: EntryTotal;
+  /** Ce que pèse ma part, en grammes ; null : une ligne se compte à la pièce, sans poids (J3, J37). */
+  grams: number | null;
+  picture: Picture;
 }
 
 export interface DayView {
@@ -37,7 +51,7 @@ export interface DayView {
 }
 
 export type NewEntry = Pick<Entry, 'day' | 'time'> &
-  Partial<Pick<Entry, 'meal' | 'name' | 'portions' | 'needs_review' | 'photo_file'>>;
+  Partial<Pick<Entry, 'meal' | 'name' | 'portions' | 'needs_review' | 'photo_file' | 'from_recipe' | 'loss_g'>>;
 
 export type EntryPatch = Partial<Pick<Entry, 'name' | 'day' | 'time' | 'meal' | 'portions'>>;
 
@@ -45,16 +59,14 @@ export type EntryPatch = Partial<Pick<Entry, 'name' | 'day' | 'time' | 'meal' | 
 export interface Snapshot extends Kept {
   /** L'entrée a été emportée. */
   gone: boolean;
-  /** Une ligne seule est partie : laquelle, et ce qui est resté. */
-  line?: { id: number; after: Kept };
+  /** Restée, elle a perdu les lignes `out` et gagné les lignes `born` ; `after` : ce qu'elle était juste après. */
+  change?: { out: readonly number[]; born: readonly number[]; after: Kept };
 }
 
-interface Kept {
+export interface Kept {
   entry: Row;
   lines: Row[];
   analyses: Row[];
-  /** Née d'une recette, elle n'a encore reçu aucun ajout (R4). */
-  fromRecipe: boolean;
 }
 
 const VALUES = NUTRIENTS.join(', ');
@@ -62,34 +74,50 @@ const VALUES = NUTRIENTS.join(', ');
 export const REREAD = NUTRIENTS.map((n) => `IIF(f.id IS NULL, l.${n}, f.${n}) AS ${n}`).join(', ');
 export const ITS_FOOD = 'LEFT JOIN food_current f ON f.id = l.food_id AND f.basis = l.basis';
 /** Ce qu'une copie reprend de la ligne ; les valeurs, elle les relit. */
-const KEPT = ['position', 'food_id', 'barcode', 'name', 'quantity', 'unit_label', 'unit_amount', 'basis', 'origin'];
+const KEPT = ['position', 'food_id', 'barcode', 'name', 'quantity', 'unit_label', 'unit_amount', 'basis', 'origin', 'from_food_id'];
 const LINE = ['id', 'entry_id', ...KEPT, ...NUTRIENTS].map((c) => `l.${c}`).join(', ');
 
 // ------------------------------------------------------------------ Lire
 
 async function read(db: Db, column: 'day' | 'id', value: string | number): Promise<EntryView[]> {
   // Demandées d'un coup, les lectures se suivent dans la file : aucune écriture ne passe entre elles.
-  const [entries, lines, totals] = await Promise.all([
-    // La place d'un repas dans la liste des repas donne son rang (J9).
-    db.all<Entry>(`SELECT * FROM entry WHERE ${column} = ? ORDER BY instr('${MEALS}', meal), time, id`, [value]),
-    db.all<EntryLine>(
-      `SELECT ${LINE} FROM entry e JOIN entry_line l ON l.entry_id = e.id WHERE e.${column} = ? ORDER BY l.position, l.id`,
+  const [entries, lines, totals, recipes] = await Promise.all([
+    // Par section, puis par heure (J9). Un ancien goûter est dans Midi (J6).
+    db.all<Entry>(`SELECT * FROM entry WHERE ${column} = ? ORDER BY CASE meal WHEN 'breakfast' THEN 0 WHEN 'dinner' THEN 2 ELSE 1 END, time, id`, [value]),
+    db.all<EntryLine & { image_url: string | null; pack: string | null }>(
+      `SELECT ${LINE}, f.image_url, p.image_url AS pack FROM entry e JOIN entry_line l ON l.entry_id = e.id
+       LEFT JOIN food f ON f.id = l.food_id LEFT JOIN food p ON p.id = l.from_food_id
+       WHERE e.${column} = ? ORDER BY l.position, l.id`,
       [value],
     ),
     db.all<EntryTotal>(`SELECT * FROM entry_total WHERE ${column === 'id' ? 'entry_id' : 'day'} = ?`, [value]),
+    db.all<{ id: number; photo_file: string | null; dish: string | null }>(
+      `SELECT e.id, r.photo_file, IIF(r.source = 'mealdb', 'mealdb:' || r.source_ref, NULL) AS dish
+       FROM entry e JOIN recipe r ON e.from_recipe = 'recipe:' || r.id WHERE e.${column} = ?`,
+      [value],
+    ),
   ]);
   return entries.map((entry) => {
-    const own = lines.filter((line) => line.entry_id === entry.id);
+    const own = lines
+      .filter((line) => line.entry_id === entry.id)
+      .map(({ quantity, ...line }) => ({ ...line, quantity: quantity * entry.portions }));
+    const recipe = recipes.find(({ id }) => id === entry.id);
     return {
       entry,
       title: entryName(entry.name, own.map((line) => line.name)),
-      lines: own.map((line) => ({ ...line, amounts: lineAmounts(line) })),
+      lines: own.map(({ pack, ...line }) => ({ ...line, amounts: lineAmounts(line) })),
       total: totals.find((total) => total.entry_id === entry.id)!,
+      grams: servedGrams(own, entry.loss_g * entry.portions),
+      picture: {
+        photo: entry.photo_file ?? recipe?.photo_file ?? null,
+        dish: recipe ? recipe.dish : entry.from_recipe?.startsWith('mealdb:') ? entry.from_recipe : null,
+        pack: own.find(({ pack }) => pack)?.pack ?? (own.length === 1 ? own[0]!.image_url : null),
+      },
     };
   });
 }
 
-/** Les entrées d'un jour, par repas puis par heure (J9). */
+/** Les entrées d'un jour, par section puis par heure (J9). */
 export async function dayView(db: Db, day: string): Promise<DayView> {
   const [entries, total] = await Promise.all([
     read(db, 'day', day),
@@ -105,12 +133,12 @@ export async function entryView(db: Db, entryId: number): Promise<EntryView | nu
 
 // ----------------------------------------------------------------- Noter
 
-/** Sans repas donné, il se déduit de l'heure (J6). */
+/** Sans section donnée, elle se déduit de l'heure (J6). */
 export async function createEntry(db: Db, entry: NewEntry): Promise<number> {
-  const { day, time, meal = mealAt(time), name = '', portions = 1, needs_review = 0, photo_file = null } = entry;
+  const { day, time, meal = mealAt(time), name = '', portions = 1, needs_review = 0, photo_file = null, from_recipe = null, loss_g = 0 } = entry;
   const { lastId } = await db.run(
-    'INSERT INTO entry (day, time, meal, name, portions, needs_review, photo_file) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [day, time, meal, name, portions, needs_review, photo_file],
+    'INSERT INTO entry (day, time, meal, name, portions, needs_review, photo_file, from_recipe, loss_g) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [day, time, meal, name, portions, needs_review, photo_file, from_recipe, loss_g],
   );
   return lastId;
 }
@@ -129,20 +157,41 @@ export async function nextPosition(tx: Db, entryId: number): Promise<number> {
   return row!.next;
 }
 
-/** Ajoute une ligne à la fin, aux valeurs actuelles de la fiche : elle ne les relira plus (D3). À la main, elle annule l'attente (I12). */
-export const addFood = (db: Db, entryId: number, foodId: number, q: Quantity, origin: LineOrigin = 'user') =>
+/** Ce qu'une ligne ajoutée peut dire d'autre. `from` : l'emballage décomposé d'où elle vient (P14). */
+interface Added {
+  origin?: LineOrigin;
+  from?: number | null;
+}
+
+/**
+ * Ajoute des lignes à la fin, aux valeurs actuelles des fiches : elles ne les reliront plus (D3). Les quantités sont celles de ma part (J3).
+ * À la main, elles annulent l'attente (I12). Rend les lignes.
+ */
+export const addFoods = (
+  db: Db,
+  entryId: number,
+  foods: readonly { foodId: number; q: Quantity }[],
+  { origin = 'user', from = null }: Added = {},
+): Promise<number[]> =>
   db.tx(async (tx) => {
-    if (origin === 'user') await absorbRecipe(tx, entryId);
-    const { changes, lastId } = await tx.run(
-      `INSERT INTO entry_line (entry_id, position, quantity, unit_label, unit_amount, origin, food_id, name, basis, ${VALUES})
-       SELECT ?1, ?7, ?2, ?3, ?4, ?5, id, name, basis, ${VALUES}
-       FROM food_current WHERE id = ?6`,
-      [entryId, q.quantity, q.unit_label, q.unit_amount, origin, foodId, await nextPosition(tx, entryId)],
-    );
-    if (!changes) throw new Error('Cet aliment n’existe plus.');
+    const first = await nextPosition(tx, entryId);
+    const ids: number[] = [];
+    for (const [i, { foodId, q }] of foods.entries()) {
+      const { changes, lastId } = await tx.run(
+        `INSERT INTO entry_line (entry_id, position, quantity, unit_label, unit_amount, origin, from_food_id, food_id, name, basis, ${VALUES})
+         SELECT ?1, ?2, ?3 / (SELECT portions FROM entry WHERE id = ?1), ?4, ?5, ?6, ?7, id, name, basis, ${VALUES}
+         FROM food_current WHERE id = ?8`,
+        [entryId, first + i, q.quantity, q.unit_label, q.unit_amount, origin, from, foodId],
+      );
+      if (!changes) throw new Error('Cet aliment n’existe plus.');
+      ids.push(lastId);
+    }
     if (origin === 'user') await addedByHand(tx, entryId);
-    return lastId;
+    return ids;
   });
+
+export const addFood = async (db: Db, entryId: number, foodId: number, q: Quantity, origin?: LineOrigin): Promise<number> =>
+  (await addFoods(db, entryId, [{ foodId, q }], origin && { origin }))[0]!;
 
 /** Une ligne saisie à la main lève le « ≈ » (I9) et annule l'attente de l'IA (I12). */
 export async function addedByHand(tx: Db, entryId: number): Promise<void> {
@@ -155,7 +204,7 @@ export async function addedByHand(tx: Db, entryId: number): Promise<void> {
 
 // -------------------------------------------------------------- Modifier
 
-/** Changer l'heure redéduit le repas ; changer le repas laisse l'heure (J7). Un nom vide revient à celui des lignes (J8). */
+/** Changer l'heure redéduit la section ; changer la section laisse l'heure (J7). Un nom vide revient à celui des lignes (J8). */
 export const setEntry = (db: Db, entryId: number, patch: EntryPatch): Promise<void> =>
   db.tx(async (tx) => {
     const { name, day, time, meal = time && mealAt(time), portions } = patch;
@@ -170,14 +219,60 @@ export const setEntry = (db: Db, entryId: number, patch: EntryPatch): Promise<vo
     }
   });
 
+const entryOf = async (tx: Db, lineId: number) =>
+  (await tx.get<{ entry_id: number }>('SELECT entry_id FROM entry_line WHERE id = ?', [lineId]))?.entry_id;
+
+/** La quantité d'une ligne, dans ma part (J3). */
 export const setQuantity = (db: Db, lineId: number, q: Quantity): Promise<void> =>
   db.tx(async (tx) => {
+    const entryId = await entryOf(tx, lineId);
+    if (entryId === undefined) return;
     await tx.run(
-      "UPDATE entry_line SET quantity = ?, unit_label = ?, unit_amount = ?, origin = 'user' WHERE id = ?",
+      `UPDATE entry_line SET quantity = ? / (SELECT portions FROM entry WHERE id = entry_id), unit_label = ?, unit_amount = ?, origin = 'user'
+       WHERE id = ?`,
       [q.quantity, q.unit_label, q.unit_amount, lineId],
     );
-    await tx.run('UPDATE entry SET needs_review = 0 WHERE id = (SELECT entry_id FROM entry_line WHERE id = ?)', [lineId]);
+    await markReviewed(tx, entryId);
   });
+
+/** « Pour 100 g » (J36) : cette ligne passe à tant de grammes pour 100 g de la part, qui ne bouge pas ; les autres se partagent le reste. */
+export const setPer100 = (db: Db, lineId: number, per100: number): Promise<void> =>
+  db.tx(async (tx) => {
+    const entryId = await entryOf(tx, lineId);
+    const view = entryId === undefined ? null : await entryView(tx, entryId);
+    if (!view || view.grams === null) return;
+    const grams = rebalance(view.lines, view.grams, lineId, per100);
+    for (const line of view.lines) {
+      const quantity = (line.quantity * grams.get(line.id)!) / gramsOf(line)! / view.entry.portions;
+      await tx.run("UPDATE entry_line SET quantity = ?, origin = 'user' WHERE id = ?", [quantity, line.id]);
+    }
+    await markReviewed(tx, view.entry.id);
+  });
+
+/** Ma part, en grammes (J3) : ce sont les portions qui changent, de 0,05 à 50. */
+export const setGrams = (db: Db, entryId: number, grams: number): Promise<void> =>
+  db.tx(async (tx) => {
+    const view = await entryView(tx, entryId);
+    if (!view?.grams) return;
+    const portions = (view.entry.portions * grams) / view.grams;
+    await setEntry(tx, entryId, { portions: Math.min(Math.max(portions, PORTIONS.min), PORTIONS.max) });
+  });
+
+/** Un plat pesé cuit rejoint cette entrée : ce que la cuisson lui a fait perdre s'ajoute, dans ma part (J37). */
+export async function addLoss(tx: Db, entryId: number, grams: number): Promise<void> {
+  if (grams) await tx.run('UPDATE entry SET loss_g = loss_g + ? / portions WHERE id = ?', [grams, entryId]);
+}
+
+/** Un emballage que Claude détaille : les lignes nées de `job` le retiennent, comme celles de sa liste (A20, P14). */
+export async function bornFromPack<T>(tx: Db, entryId: number, foodId: number, job: () => Promise<T>): Promise<T> {
+  // Par son aliment aussi : celle qui remplace une ligne retirée peut reprendre son numéro et sa place.
+  const read = () => tx.all<{ id: number; food_id: number | null; name: string }>('SELECT id, food_id, name FROM entry_line WHERE entry_id = ?', [entryId]);
+  const before = new Set((await read()).map((line) => JSON.stringify(line)));
+  const result = await job();
+  const born = (await read()).filter((line) => !before.has(JSON.stringify(line)));
+  await tx.batch('UPDATE entry_line SET from_food_id = ? WHERE id = ?', born.map(({ id }) => [foodId, id]));
+  return result;
+}
 
 /** Garde le poids ; vers une fiche à la pièce, la quantité devient 1 (J13). */
 export const changeFood = (db: Db, lineId: number, foodId: number): Promise<void> =>
@@ -188,11 +283,11 @@ export const changeFood = (db: Db, lineId: number, foodId: number): Promise<void
     const q = await keptQuantity(tx, line, food); // avant que la ligne ne devienne « la dernière notée »
     // Sans son code, un produit en attente sort de la file des codes à chercher.
     await tx.run(
-      `UPDATE entry_line SET barcode = NULL, (food_id, name, basis, ${VALUES}) =
+      `UPDATE entry_line SET barcode = NULL, quantity = ?, unit_label = ?, unit_amount = ?, origin = 'user', (food_id, name, basis, ${VALUES}) =
          (SELECT id, name, basis, ${VALUES} FROM food_current WHERE id = ?) WHERE id = ?`,
-      [foodId, lineId],
+      [q.quantity, q.unit_label, q.unit_amount, foodId, lineId],
     );
-    await setQuantity(tx, lineId, q);
+    await markReviewed(tx, line.entry_id);
   });
 
 /** La quantité d'une ligne qui change d'aliment (J13). */
@@ -212,45 +307,19 @@ export async function absorbPortions(tx: Db, entryId: number): Promise<boolean> 
      WHERE entry_id = ?1 AND (SELECT COUNT(*) FROM entry_line WHERE entry_id = ?1) = 1`,
     [entryId],
   );
-  if (changes) await tx.run('UPDATE entry SET portions = 1 WHERE id = ?', [entryId]);
+  // Son poids est alors celui de la ligne, même si le plat avait été pesé cuit.
+  if (changes) await tx.run('UPDATE entry SET portions = 1, loss_g = 0 WHERE id = ?', [entryId]);
   return changes > 0;
-}
-
-/**
- * Les entrées nées d'une recette, avec leur heure de création : la base réemploie les identifiants. Rien d'autre ne les
- * distingue d'une entrée saisie à la main, dont les portions restent (J3).
- */
-const FROM_RECIPE = 'entry.from_recipe';
-
-export async function markFromRecipe(tx: Db, entryId: number): Promise<void> {
-  const known = (await readState<Record<string, string>>(tx, FROM_RECIPE)) ?? {};
-  const there = await tx.all<{ id: number; created_at: string }>(
-    'SELECT id, created_at FROM entry WHERE id = ?1 OR id IN (SELECT value FROM json_each(?2))',
-    [entryId, JSON.stringify(Object.keys(known).map(Number))],
-  );
-  const kept = there.filter(({ id, created_at }) => id === entryId || known[id] === created_at);
-  await writeState(tx, FROM_RECIPE, Object.fromEntries(kept.map(({ id, created_at }) => [id, created_at])));
-}
-
-/** Avant le premier ajout à une entrée née d'une recette, ses lignes absorbent les portions : l'ajout compte entier (R4). */
-export async function absorbRecipe(tx: Db, entryId: number): Promise<void> {
-  const { [entryId]: born, ...others } = (await readState<Record<string, string>>(tx, FROM_RECIPE)) ?? {};
-  if (!born) return;
-  await writeState(tx, FROM_RECIPE, others);
-  const entry = await tx.get<Entry>('SELECT * FROM entry WHERE id = ? AND created_at = ?', [entryId, born]);
-  if (!entry || entry.portions === 1) return;
-  await tx.run('UPDATE entry_line SET quantity = quantity * ? WHERE entry_id = ?', [entry.portions, entryId]);
-  await tx.run('UPDATE entry SET portions = 1 WHERE id = ?', [entryId]);
 }
 
 // ---------------------------------------------------- Supprimer, annuler
 
-async function snapshot(tx: Db, entryId: number): Promise<Kept | undefined> {
+/** L'entrée, ses lignes et ses analyses, telles qu'en base : de quoi tout remettre. */
+export async function snapshot(tx: Db, entryId: number): Promise<Kept | undefined> {
   const entry = await tx.get('SELECT * FROM entry WHERE id = ?', [entryId]);
   const lines = await tx.all(`SELECT ${LINE} FROM entry_line l WHERE entry_id = ? ORDER BY id`, [entryId]);
   const analyses = await tx.all('SELECT * FROM analysis WHERE entry_id = ? ORDER BY id', [entryId]);
-  const recipes = (await readState<Record<string, string>>(tx, FROM_RECIPE)) ?? {};
-  return entry && { entry, lines, analyses, fromRecipe: recipes[entryId] === entry.created_at };
+  return entry && { entry, lines, analyses };
 }
 
 export const removeEntry = (db: Db, entryId: number): Promise<Snapshot> =>
@@ -261,18 +330,47 @@ export const removeEntry = (db: Db, entryId: number): Promise<Snapshot> =>
     return { ...before, gone: true };
   });
 
+/** Fait `job`, qui retire les lignes `out` et rend celles qu'il a mises à la place, et retient de quoi l'annuler (J15). */
+export async function undoable(tx: Db, entryId: number, out: readonly number[], job: () => Promise<number[]>): Promise<Snapshot> {
+  const before = await snapshot(tx, entryId);
+  if (!before) throw new Error('Cette entrée n’existe plus.');
+  const born = await job();
+  return { ...before, gone: false, change: { out, born, after: (await snapshot(tx, entryId))! } };
+}
+
+/** Remplace des lignes par celles que fait `add`, à leur place : ce qui les suit reste après. Rend les nouvelles. */
+export async function replaceLines(tx: Db, entryId: number, lineIds: readonly number[], add: () => Promise<number[]>): Promise<number[]> {
+  const old = JSON.stringify(lineIds);
+  const first = await tx.get<{ position: number }>(
+    'SELECT position FROM entry_line WHERE id IN (SELECT value FROM json_each(?)) ORDER BY position, id LIMIT 1',
+    [old],
+  );
+  if (!first) throw new Error('Ces lignes n’existent plus.');
+  const added = await add();
+  await tx.run('DELETE FROM entry_line WHERE id IN (SELECT value FROM json_each(?))', [old]);
+  await tx.run(
+    'UPDATE entry_line SET position = position + ?3 WHERE entry_id = ?1 AND position > ?2 AND id NOT IN (SELECT value FROM json_each(?4))',
+    [entryId, first.position, added.length, JSON.stringify(added)],
+  );
+  await tx.batch('UPDATE entry_line SET position = ? WHERE id = ?', added.map((id, i) => [first.position + i, id]));
+  return added;
+}
+
 /** Retirer la dernière ligne supprime l'entrée (J1) ; l'avant-dernière, celle qui reste absorbe les portions (J4). */
 export const removeLine = (db: Db, lineId: number): Promise<Snapshot> =>
   db.tx(async (tx) => {
-    const line = await tx.get<EntryLine>('SELECT * FROM entry_line WHERE id = ?', [lineId]);
+    const line = await tx.get<{ entry_id: number; alone: 0 | 1 }>(
+      'SELECT entry_id, NOT EXISTS (SELECT 1 FROM entry_line WHERE entry_id = l.entry_id AND id <> l.id) AS alone FROM entry_line l WHERE id = ?',
+      [lineId],
+    );
     if (!line) throw new Error('Cette ligne n’existe plus.');
-    const { entry_id } = line;
-    const before = (await snapshot(tx, entry_id))!;
-    if (before.lines.length === 1) return removeEntry(tx, entry_id);
-    await tx.run('DELETE FROM entry_line WHERE id = ?', [lineId]);
-    await absorbPortions(tx, entry_id);
-    await markReviewed(tx, entry_id);
-    return { ...before, gone: false, line: { id: lineId, after: (await snapshot(tx, entry_id))! } };
+    if (line.alone) return removeEntry(tx, line.entry_id);
+    return undoable(tx, line.entry_id, [lineId], async () => {
+      await tx.run('DELETE FROM entry_line WHERE id = ?', [lineId]);
+      await absorbPortions(tx, line.entry_id);
+      await markReviewed(tx, line.entry_id);
+      return [];
+    });
   });
 
 /** Remet une ligne de table à l'identique. Son identifiant a pu servir entre-temps : elle en reçoit alors un neuf. */
@@ -284,7 +382,7 @@ export async function put(
   const columns = Object.keys(row);
   const values = columns.map((column, i) => {
     if (column === 'id') return `NULLIF(?${i + 1}, (SELECT id FROM ${table} WHERE id = ?${i + 1}))`;
-    if (column === 'food_id') return `(SELECT id FROM food WHERE id = ?${i + 1})`; // la fiche a pu disparaître
+    if (column === 'food_id' || column === 'from_food_id') return `(SELECT id FROM food WHERE id = ?${i + 1})`; // la fiche a pu disparaître
     return `?${i + 1}`;
   });
   const { lastId } = await tx.run(`INSERT INTO ${table} (${columns}) VALUES (${values})`, Object.values(row));
@@ -292,16 +390,16 @@ export async function put(
 }
 
 /**
- * « Annuler ». Une entrée emportée revient entière. Restée, elle ne reçoit que sa ligne si autre chose a changé depuis :
- * un ajout, une correction ou un nouveau jour tiennent.
+ * « Annuler ». Une entrée emportée revient entière. Restée, elle ne reprend que ses lignes si autre chose a changé depuis : un ajout, une part,
+ * un nouveau jour tiennent.
  */
-export const restore = (db: Db, { gone, line, ...before }: Snapshot): Promise<void> =>
+export const restore = (db: Db, { gone, change, ...before }: Snapshot): Promise<void> =>
   db.tx(async (tx) => {
     const id = before.entry.id as number;
     const found = await snapshot(tx, id);
     if (same(found, before) && JSON.stringify(found!.analyses) === JSON.stringify(before.analyses)) return; // déjà annulé
     const there = !gone && found?.entry.created_at === before.entry.created_at ? found : undefined;
-    if (there && line && !same(there, line.after)) return putLine(tx, before, line, there);
+    if (there && change && !same(there, change.after)) return putBack(tx, before, change, there);
     if (there) await removeEntries(tx, [id]);
     const entry_id = await put(tx, 'entry', before.entry);
     for (const row of before.lines) await put(tx, 'entry_line', { ...row, entry_id });
@@ -311,12 +409,26 @@ export const restore = (db: Db, { gone, line, ...before }: Snapshot): Promise<vo
 
 const same = (a: Kept | undefined, b: Kept) => JSON.stringify([a?.entry, a?.lines]) === JSON.stringify([b.entry, b.lines]);
 
-/** La ligne seule. Si les autres ont absorbé les portions entre-temps (J4, R4), elle les prend aussi : elle compte comme avant. */
-async function putLine(tx: Db, before: Kept, { id, after }: NonNullable<Snapshot['line']>, there: Kept): Promise<void> {
-  const row = before.lines.find((line) => line.id === id)!;
-  const absorbed = after.entry.portions !== before.entry.portions || (after.fromRecipe && !there.fromRecipe);
-  const portions = absorbed ? (before.entry.portions as number) : 1;
-  await put(tx, 'entry_line', { ...row, quantity: (row.quantity as number) * portions });
+/** Les lignes parties, seules. Elles reprennent la place de celles qui les avaient remplacées, au poids que celles-ci font maintenant. */
+async function putBack(tx: Db, before: Kept, { out, born, after }: NonNullable<Snapshot['change']>, now: Kept): Promise<void> {
+  const id = before.entry.id as number;
+  const those = ({ lines }: Kept, ids: readonly number[]) => lines.filter((line) => ids.includes(line.id as number));
+  const weigh = (kept: Kept) => those(kept, born).reduce((sum, line) => sum + (line.quantity as number) * (line.unit_amount as number), 0);
+  const left = those(now, born).map((line) => line.id as number);
+  if (born.length && !left.length) return; // retirées depuis, ou déjà annulé
+  const { portions, loss_g, name } = before.entry as unknown as Entry;
+  // Celle qui restait a pris les portions à son compte (J4) : elles aussi, et leur perte à la cuisson avec.
+  const absorbed = after.entry.portions !== portions || after.entry.loss_g !== loss_g;
+  const factor = (absorbed ? portions : 1) * (born.length ? weigh(now) / weigh(after) : 1);
+  const back = async () => {
+    const ids: number[] = [];
+    for (const line of those(before, out)) ids.push(await put(tx, 'entry_line', { ...line, quantity: (line.quantity as number) * factor }));
+    return ids;
+  };
+  await (left.length ? replaceLines(tx, id, left, back) : back());
+  if (absorbed) await addLoss(tx, id, loss_g * portions);
+  if (now.entry.name === after.entry.name) await tx.run('UPDATE entry SET name = ? WHERE id = ?', [name, id]);
+  await absorbPortions(tx, id);
 }
 
 export async function removeEntries(db: Db, ids: readonly number[]): Promise<void> {
@@ -343,10 +455,10 @@ export const copyEntries = (
       [JSON.stringify(entryIds)],
     );
     const created: number[] = [];
-    for (const { id, pending, name, portions, needs_review, ...source } of sources) {
+    for (const { id, pending, name, portions, needs_review, from_recipe, loss_g, ...source } of sources) {
       if (pending) continue;
       const when = to.time ? { time: to.time } : { time: source.time, meal: source.meal };
-      const copy = await createEntry(tx, { day: to.day, ...when, name, portions, needs_review });
+      const copy = await createEntry(tx, { day: to.day, ...when, name, portions, needs_review, from_recipe, loss_g });
       await tx.run(
         `INSERT INTO entry_line (entry_id, ${KEPT}, ${VALUES})
          SELECT ?, ${KEPT.map((c) => `l.${c}`)}, ${REREAD}

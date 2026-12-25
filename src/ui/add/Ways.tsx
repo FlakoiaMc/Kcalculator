@@ -22,14 +22,14 @@ export function Ways({ onDescribe, ...target }: WaysProps) {
   };
   return (
     <div className={styles.ways}>
-      {meals && <Photo tile="dark" />}
-      <Tile icon="barcode" onPress={() => push({ name: 'scanner', ...target })}>
+      {meals && <Photo tile={{ tone: 'peach', wide: true }} />}
+      <Tile icon="barcode" tone="lavender" onPress={() => push({ name: 'scanner', ...target })}>
         Code-barres
       </Tile>
       <PhotoButton
         camera
         icon="label"
-        tile="light"
+        tile={{ tone: 'butter' }}
         allow={() => {
           if (hasKey() && navigator.onLine) return true;
           readLabel(); // sans clé ou sans réseau, la saisie à la main : la photo ne servirait à rien (I15)
@@ -39,9 +39,9 @@ export function Ways({ onDescribe, ...target }: WaysProps) {
       >
         Étiquette
       </PhotoButton>
-      {meals && <Gallery tile="light" />}
+      {meals && <Gallery tile={{ tone: 'sage' }} />}
       {meals && (
-        <Tile icon="edit" onPress={onDescribe}>
+        <Tile icon="edit" tone="rose" onPress={onDescribe}>
           Décrire
         </Tile>
       )}

@@ -1,0 +1,93 @@
+/* Un repas ouvert, une recette : l'image sur son pastel, puis le panneau crème qui la recouvre un peu (maquettes Repas et Recette). */
+.fiche {
+  position: absolute;
+  inset: 0;
+  isolation: isolate; /* sa barre reste sous une feuille ouverte par-dessus */
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* « Retour » et ⋯ flottent sur l'image ; elle partie, la barre reprend un fond et dit de quoi on parle. */
+.bar {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: calc(56px + var(--safe-top));
+  padding: max(6px, var(--safe-top) - 4px) var(--size-page) 12px;
+  transition: background-color 0.2s;
+  pointer-events: none;
+}
+
+.bar > button {
+  pointer-events: auto;
+}
+
+.past {
+  background: linear-gradient(to bottom, var(--bg) 84%, transparent);
+  pointer-events: auto;
+}
+
+.compact {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.past > .compact {
+  opacity: 1;
+}
+
+.content {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* Les 34 px sous le panneau : ses coins arrondis laissent voir le pastel. */
+.stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: calc(var(--stage) + var(--safe-top) + var(--radius-sheet));
+  overflow: hidden;
+  background: var(--tone);
+}
+
+.panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 13px;
+  min-height: calc(100% - var(--stage) - var(--safe-top));
+  margin-top: calc(-1 * var(--radius-sheet));
+  padding: 20px var(--size-page) calc(24px + var(--safe-bottom));
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--bg);
+}
+
+.content:has(+ .footer) > .panel {
+  padding-bottom: 24px;
+}
+
+.footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  padding: 10px var(--size-page) calc(12px + var(--safe-bottom));
+  background: var(--bg);
+}

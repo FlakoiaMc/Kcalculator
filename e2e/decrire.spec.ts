@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AI_USE } from '../src/ai/options.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude, meal } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -14,7 +14,7 @@ const improve = (page: Page) => page.getByRole('switch', { name: 'Améliorer ave
 const row = (page: Page, name: RegExp) => page.getByRole('listitem').getByRole('button', { name });
 
 async function describe(page: Page) {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Décrire').click();
   await expect(phrase(page)).toBeFocused();
 }
@@ -102,12 +102,12 @@ test('I17 sans réseau, la phrase se lit sur l’iPhone et rien n’attend', asy
   expect(calls).toEqual([]);
 });
 
-test('I17 dans les résultats, « Lire la phrase » remplace « Détailler avec l’IA » quand l’option est éteinte', async ({ page }) => {
+test('I17 dans les résultats, « Lire la phrase » remplace « Détailler avec Claude » quand l’option est éteinte', async ({ page }) => {
   await fakeClaude(page, () => meal());
   await openApp(page, { now, seed: (db) => writeState(db, AI_USE, { text: false }) });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await page.getByLabel('Chercher un aliment').fill('riz et tomate');
-  await expect(button(page, "Détailler avec l'IA")).toHaveCount(0);
+  await expect(button(page, 'Détailler avec Claude')).toHaveCount(0);
   await button(page, 'Lire la phrase').click();
   for (const name of [/^Riz/, /^Tomate/]) await expect(row(page, name)).toHaveCount(1);
 });

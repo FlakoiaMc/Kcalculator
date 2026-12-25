@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import {
   blankFood, correctionProblem, doubtOf, draftOf, foodProblem, inputOf, PER, type FoodDraft,
 } from '../../core/foodForm.ts';
-import { emojiOf } from '../../core/emoji.ts';
+import { FAMILIES, FAMILY_LABELS, type Family } from '../../core/family.ts';
 import { fmt, fmtGrams } from '../../core/format.ts';
 import type { Basis, Nutrient } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
@@ -15,10 +15,11 @@ import { useDraft } from '../drafts.ts';
 import { Doubt } from '../entry/Doubt.tsx';
 import { writeFoods } from '../foods.ts';
 import {
-  Badge, Button, Card, IconButton, List, MACROS, NumberField, Panel, Screen, Section, Segments, StatCard, StatRow, TextField,
+  Badge, Button, Card, IconButton, List, MACROS, NumberField, Panel, Screen, Section, Segments, SelectField, StatCard, StatRow, TextField,
 } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { back } from '../nav.ts';
+import { FoodPicture } from '../picture/FoodPicture.tsx';
 import { Glyph } from '../targets/Overview.tsx';
 import { kcalOf } from '../../core/shares.ts';
 import { toast } from '../toast.ts';
@@ -30,6 +31,12 @@ const UNITS: Record<Basis, string> = { g: 'g', ml: 'ml', piece: 'pièces' };
 const ANY = { min: 0, max: Infinity, optional: true } as const;
 const FIELDS = [{ key: 'kcal', label: 'Calories', unit: 'kcal' }, ...MACROS.map((macro) => ({ ...macro, unit: 'g' }))] as const;
 
+/** Une liste d'iOS ne connaît que des textes : le vide dit « aucune ». */
+const FAMILY_CHOICES: readonly { value: Family | ''; label: string }[] = [
+  { value: '', label: 'Aucune' },
+  ...FAMILIES.map((value) => ({ value, label: FAMILY_LABELS[value] })),
+];
+
 /** `original` : les valeurs sans corrections, pour une fiche qui se corrige ; null pour une fiche personnelle. */
 async function readCard(db: Db, foodId: number) {
   const found = await foodById(db, foodId);
@@ -37,36 +44,38 @@ async function readCard(db: Db, foodId: number) {
   return { ...found, original: found.food.source === 'personal' ? null : await originalValues(db, foodId) };
 }
 
-/** La tête de la fiche : le dessin, les calories, et la part de chaque macro sur son anneau. */
-function Head({ name, basis, values }: Pick<FoodDraft, 'name' | 'basis' | 'values'>) {
+/** La tête de la fiche : son image, les calories, et la part de chaque macro sur son anneau. Sans calories, il ne reste qu'une photo d'emballage. */
+function Head({ name, basis, values, image_url }: Pick<FoodDraft, 'name' | 'basis' | 'values'> & { image_url: string | null }) {
   const { kcal } = values;
-  if (kcal === null) return null;
+  if (kcal === null && !image_url) return null;
   return (
     <div className={styles.head} role="group" aria-label={`Valeurs pour ${PER[basis]}`}>
       <Panel className={styles.top!}>
-        <span className={styles.drawing} aria-hidden="true">
-          {emojiOf(name) ?? '🍽️'}
+        <span className={styles.picture}>
+          <FoodPicture food={{ name, image_url }} size={84} />
         </span>
         <div className={styles.figures}>
-          <p className={styles.kcal}>{fmt(kcal)}</p>
+          <p className={styles.kcal}>{kcal === null ? '?' : fmt(kcal)}</p>
           <p className={styles.quiet}>kcal pour {PER[basis]}</p>
         </div>
       </Panel>
-      <StatRow>
-        {MACROS.map(({ key, label }) => {
-          const part = kcalOf(key, values[key]);
-          return (
-            <StatCard
-              key={key}
-              label={label}
-              value={fmtGrams(values[key], 1)}
-              ratio={part === null || !kcal ? null : Math.min(part / kcal, 1)}
-              tone={key}
-              icon={key}
-            />
-          );
-        })}
-      </StatRow>
+      {kcal !== null && (
+        <StatRow>
+          {MACROS.map(({ key, label }) => {
+            const part = kcalOf(key, values[key]);
+            return (
+              <StatCard
+                key={key}
+                label={label}
+                value={fmtGrams(values[key], 1)}
+                ratio={part === null || !kcal ? null : Math.min(part / kcal, 1)}
+                tone={key}
+                icon={key}
+              />
+            );
+          })}
+        </StatRow>
+      )}
     </div>
   );
 }
@@ -91,7 +100,7 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
   const draft = foodId === undefined ? (typed ?? blankFood(seedName)) : found && (typed ?? saved);
   if (!draft) return <Screen title="Aliment">{null}</Screen>;
 
-  const { name, basis, values, unit } = draft;
+  const { name, basis, values, unit, family } = draft;
   const original = found?.original;
   const change = (part: Partial<FoodDraft>) => setDraft({ ...draft, ...part });
   const setValue = (key: Nutrient, x: number | null) => change({ values: { ...values, [key]: x } });
@@ -99,7 +108,7 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
   const ownUnits = found?.units.filter(({ origin }) => origin !== 'user') ?? [];
   const problem = original ? correctionProblem(input, original, ownUnits.map(({ label }) => label)) : foodProblem(input);
   const corrected = FIELDS.some(({ key }) => original && values[key] !== original[key]);
-  const { source = 'personal', quality_note = null } = found?.food ?? {};
+  const { source = 'personal', quality_note = null, image_url = null } = found?.food ?? {};
   const doubt = doubtOf({ source, basis, quality_note, corrections: corrected ? 1 : 0, ...values });
 
   const star = found && favoriteAction(found.food);
@@ -160,16 +169,19 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
       {original ? (
         <div className={styles.about}>
           <p className={styles.name}>{name}</p>
-          {found?.food.brand && <p>{found.food.brand}</p>}
-          {values.kcal === null && <p className={styles.quiet}>Valeurs pour {PER[basis]}</p>}
-          <Head {...draft} />
+          {found?.food.brand && <p className={styles.quiet}>{found.food.brand}</p>}
+          {values.kcal === null && !image_url && <p className={styles.quiet}>Valeurs pour {PER[basis]}</p>}
+          <Head {...draft} image_url={image_url} />
         </div>
       ) : (
         <>
-          <Head {...draft} />
-          <List>
-            <TextField label="Nom" value={name} onChange={(name) => change({ name })} autoFocus={!name} />
-          </List>
+          <Head {...draft} image_url={image_url} />
+          <div className={styles.identity}>
+            <List>
+              <TextField label="Nom" value={name} onChange={(name) => change({ name })} autoFocus={!name} />
+              <SelectField label="Famille" value={family ?? ''} options={FAMILY_CHOICES} onChange={(family) => change({ family: family || null })} />
+            </List>
+          </div>
           {barcode && <p className={`${styles.about} ${styles.quiet}`}>Code-barres {barcode}</p>}
           <Section title="Valeurs pour">
             <Segments label="Valeurs pour" value={basis} onChange={(basis) => change({ basis })} options={BASES} />
@@ -210,7 +222,7 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
         </Card>
       )}
       {!!found?.food.corrections && original && (
-        <Button wide icon="again" disabled={saving} onPress={() => void reset()}>
+        <Button tone="card" wide icon="again" disabled={saving} onPress={() => void reset()}>
           Revenir aux valeurs d'origine
         </Button>
       )}

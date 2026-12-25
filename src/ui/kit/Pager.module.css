@@ -1,6 +1,6 @@
-/* Déborde sur la marge : à 320 px de large, sept jours font encore 44 px chacun. */
+/* Déborde un peu sur la marge : à 320 px de large, sept jours font encore 44 px chacun. */
 .window {
-  margin-inline: calc(4px - var(--page));
+  margin-inline: calc((100% - max(100% + 6px, min(100vw - 8px, 312px))) / 2);
   /* De côté seulement : en bas, l'ombre du jour choisi serait coupée. */
   overflow: clip visible;
   touch-action: pan-y;

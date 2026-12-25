@@ -2,16 +2,21 @@ import { doubtOf } from '../core/foodForm.ts';
 import { quantityToAdd } from '../core/measure.ts';
 import { NUTRIENTS, type Basis, type Food, type FoodInput, type FoodItem, type FoodUnit, type Quantity } from '../core/types.ts';
 import type { Db } from './db.ts';
+import { partQuantity } from './parts.ts';
 import { fillPending } from './products.ts';
+import { dishesSql } from './recent.ts';
 
 const UNIT = 'label, kind, amount, position, origin';
-const INPUT = ['name', 'basis', ...NUTRIENTS] as const;
+const INPUT = ['name', 'basis', ...NUTRIENTS, 'family'] as const;
+
+/** Un aliment de la recherche, et de quoi montrer son image (A19). */
+export interface FoodCard extends FoodItem, Pick<Food, 'source_code' | 'image_url'> {}
 
 /** Ce que lit la recherche. `quality_note` : ce que la fiche a de douteux aujourd'hui, en clair (P5). */
-export async function foodItems(db: Db): Promise<FoodItem[]> {
+export async function foodItems(db: Db): Promise<FoodCard[]> {
   const [items, judged] = await Promise.all([
-    db.all<FoodItem>(
-      `SELECT id, source, name, brand, basis, kcal, is_favorite, NULL AS quality_note,
+    db.all<FoodCard>(
+      `SELECT id, source, source_code, name, brand, basis, kcal, is_favorite, image_url, NULL AS quality_note,
               name || COALESCE(', ' || brand, '') AS label, food_group AS "group", food_subgroup AS subgroup
        FROM food_current`,
     ),
@@ -21,7 +26,7 @@ export async function foodItems(db: Db): Promise<FoodItem[]> {
   return items.map((item) => ({ ...item, quality_note: doubts.get(item.id) ?? null }));
 }
 
-/** « Déjà utilisés » : la dernière ligne écrite d'abord, quel que soit le jour noté (A10). */
+/** Tout aliment déjà noté, seul ou dans un plat : la dernière ligne écrite d'abord, quel que soit le jour. */
 export async function recentFoodIds(db: Db, limit = 20): Promise<number[]> {
   const rows = await db.all<{ food_id: number }>(
     'SELECT food_id FROM entry_line WHERE food_id IS NOT NULL GROUP BY food_id ORDER BY MAX(id) DESC LIMIT ?',
@@ -30,17 +35,22 @@ export async function recentFoodIds(db: Db, limit = 20): Promise<number[]> {
   return rows.map((row) => row.food_id);
 }
 
-/** Ce qu'ajoute le + de chaque aliment (A11). */
+/**
+ * Ce qu'ajoute le + de chaque aliment (A11) : la dernière quantité notée, celles d'un plat à part (A10). Un plat préparé, lui, propose toujours
+ * sa part (P14).
+ */
 export async function quantitiesToAdd(db: Db, foodIds: readonly number[]): Promise<Map<number, Quantity>> {
   const ids = JSON.stringify(foodIds);
   const [foods, units] = await Promise.all([
     // La dernière quantité ne vaut plus rien si la fiche se compte autrement ; une mesure corrigée prend son nouveau poids.
-    db.all<{ id: number; basis: Basis; quantity: number | null } & Omit<Quantity, 'quantity'>>(
-      `SELECT f.id, f.basis, l.quantity, l.unit_label, COALESCE(u.amount, l.unit_amount) AS unit_amount
+    db.all<{ id: number; basis: Basis; is_dish: 0 | 1; quantity: number | null } & Omit<Quantity, 'quantity'>>(
+      `WITH ${dishesSql('SELECT entry_id FROM entry_line WHERE food_id IN (SELECT value FROM json_each(?1))')}
+       SELECT f.id, f.basis, f.is_dish, l.quantity, l.unit_label, COALESCE(u.amount, l.unit_amount) AS unit_amount
        FROM food f
-       LEFT JOIN entry_line l ON l.id = (SELECT MAX(id) FROM entry_line WHERE food_id = f.id) AND l.basis = f.basis
+       LEFT JOIN entry_line l ON l.basis = f.basis AND l.id = (
+         SELECT MAX(id) FROM entry_line WHERE food_id = f.id AND from_food_id IS NULL AND entry_id NOT IN (SELECT id FROM dish))
        LEFT JOIN food_unit u ON u.food_id = f.id AND u.label = l.unit_label
-       WHERE f.id IN (SELECT value FROM json_each(?))`,
+       WHERE f.id IN (SELECT value FROM json_each(?1))`,
       [ids],
     ),
     db.all<FoodUnit & { food_id: number }>(
@@ -49,14 +59,10 @@ export async function quantitiesToAdd(db: Db, foodIds: readonly number[]): Promi
     ),
   ]);
   return new Map(
-    foods.map(({ id, basis, quantity, unit_label, unit_amount }) => [
-      id,
-      quantityToAdd(
-        basis,
-        units.filter((unit) => unit.food_id === id),
-        quantity === null ? undefined : { quantity, unit_label, unit_amount },
-      ),
-    ]),
+    foods.map(({ id, basis, is_dish, quantity, unit_label, unit_amount }) => {
+      const own = units.filter((unit) => unit.food_id === id);
+      return [id, is_dish ? partQuantity(own, basis) : quantityToAdd(basis, own, quantity === null ? undefined : { quantity, unit_label, unit_amount })];
+    }),
   );
 }
 
@@ -68,7 +74,7 @@ export async function foodById(db: Db, id: number): Promise<{ food: Food; units:
   return food ? { food, units } : null;
 }
 
-const values = (input: FoodInput) => [input.name.trim(), input.basis, ...NUTRIENTS.map((n) => input[n])];
+const values = (input: FoodInput) => [input.name.trim(), input.basis, ...NUTRIENTS.map((n) => input[n]), input.family ?? null];
 
 const addUnit = async (tx: Db, foodId: number, unit: FoodInput['unit']) => {
   if (!unit) return;

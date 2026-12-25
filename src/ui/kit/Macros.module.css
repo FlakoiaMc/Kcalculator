@@ -2,9 +2,9 @@
   flex: none;
   display: inline-block;
   align-self: center;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 4px;
 }
 
 .protein {
@@ -35,13 +35,13 @@
 .icons {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: 2px 11px;
 }
 
 .icons > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
 }
 
@@ -52,15 +52,15 @@
 }
 
 .proteinIcon {
-  color: var(--protein);
+  color: var(--protein-icon);
 }
 
 .carbsIcon {
-  color: var(--carbs);
+  color: var(--carbs-icon);
 }
 
 .fatIcon {
-  color: var(--fat);
+  color: var(--fat-icon);
 }
 
 /* Dit par VoiceOver, pas dessiné : le pictogramme suffit à l'œil. */

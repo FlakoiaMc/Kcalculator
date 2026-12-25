@@ -2,19 +2,20 @@
   padding: 0 4px;
 }
 
-.help {
-  font-size: 0.875rem;
+.help,
+.today {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
 .today {
   padding: 0 4px;
-  font-size: 0.875rem;
-  color: var(--text-2);
 }
 
 .problem {
-  font-weight: 600;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .problem:not(:empty) {

@@ -44,7 +44,7 @@ export function MacroIcons({ texts }: { texts: Record<Macro, string> }) {
       {MACROS.map(({ key, label }) => (
         <span key={key}>
           <span className={styles[`${key}Icon`]} data-decor>
-            <Icon name={key} size="1.05rem" />
+            <Icon name={key} size="0.8824rem" />
           </span>
           <span className={styles.hidden}>{label} </span>
           {texts[key]}

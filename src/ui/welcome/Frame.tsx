@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useLayerFocus } from '../kit/focus.ts';
 import { hide } from '../kit/hide.ts';
-import { Icon } from '../kit/index.ts';
+import { Button, IconButton } from '../kit/index.ts';
 import { move } from '../kit/motion.ts';
 import { useLayer } from '../layer.ts';
 import { back } from '../nav.ts';
@@ -46,17 +46,10 @@ export function Frame({ title, help, step, count, onSkip, footer, children }: Fr
   return (
     <section ref={screen} className={styles.screen} {...hide(!top)} aria-label="Bienvenue" tabIndex={-1}>
       <header className={styles.bar}>
-        <div className={styles.side}>
-          {step > 0 && (
-            <button type="button" className={styles.barButton} onClick={back}>
-              <Icon name="back" size="1.3em" />
-              Retour
-            </button>
-          )}
-        </div>
-        <button type="button" className={styles.barButton} onClick={onSkip}>
+        {step > 0 && <IconButton label="Retour" icon="back" tone="top" onPress={back} />}
+        <Button tone="quiet" onPress={onSkip}>
           Passer
-        </button>
+        </Button>
         <div
           className={styles.track}
           role="progressbar"

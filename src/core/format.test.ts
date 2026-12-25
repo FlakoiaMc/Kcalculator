@@ -76,8 +76,8 @@ test('J19 avec une ligne « ? », le reste est « au plus », le mangé « au mo
 });
 
 test('J19 budget dépassé : « de trop », et « au moins » s’il manque encore des calories', () => {
-  assert.equal(show(2000, 2120.2), '120 de trop');
-  assert.equal(show(2000, 2120.2, 1), 'au moins 120 de trop');
+  assert.equal(show(2000, 2120.2), '120 kcal de trop');
+  assert.equal(show(2000, 2120.2, 1), 'au moins 120 kcal de trop');
 });
 
 test('J19 rien de connu encore : le grand chiffre dit « ? », jamais « au moins 0 »', () => {

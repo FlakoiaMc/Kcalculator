@@ -1,34 +1,36 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { kcalLimits, portionsFor } from '../../core/entryKcal.ts';
-import { fmtKcal } from '../../core/format.ts';
-import type { AnalysisView } from '../../db/analysis.ts';
-import { entryView, setEntry, type EntryView } from '../../db/journal.ts';
+import { fmt, fmtKcal } from '../../core/format.ts';
+import { entryView, setEntry } from '../../db/journal.ts';
 import { sumText } from '../home/amounts.ts';
 import { NumberInput, useEcho, type Macro } from '../kit/index.ts';
 import { write } from '../live.ts';
-import { BigKcal, KcalCard, MacroCards, MinorCard } from './Amounts.tsx';
-import styles from './Entry.module.css';
+import { MacroTiles } from './MacroTiles.tsx';
+import styles from './Meal.module.css';
+import type { MealView } from './read.ts';
 
 interface EntryTotalsProps {
-  view: EntryView & { analysis: AnalysisView | null };
+  view: MealView;
   /** La macro dont les lignes montrent leur part (J21). */
   macro: Macro | undefined;
   onMacro: (macro: Macro | undefined) => void;
 }
 
-/** Ce qu'apporte l'entrée, portions comprises. */
-export function EntryTotals({ view: { entry, lines, total, analysis }, macro, onMacro }: EntryTotalsProps) {
-  const limits = kcalLimits(lines);
+/** Ce qu'apporte ma part : les calories en très grand, face au nom ; ce que dit l'étiquette ; les trois macros. */
+export function EntryTotals({ view: { entry, lines, total, analysis, packagings }, macro, onMacro }: EntryTotalsProps) {
+  const limits = kcalLimits(lines, entry.portions);
+  const labels = packagings.filter(({ split, kcal }) => split && kcal !== null);
   const notes = [
+    ...labels.map(({ name, kcal, grams, unit }) => `${packagings.length > 1 ? `${name}, étiquette` : 'Étiquette'} : ${fmtKcal(kcal)} pour ${fmt(grams)}\u00a0${unit}`),
     total.kcal_unknown > 0 && 'Il manque des valeurs.',
     entry.needs_review === 1 && analysis?.checked && 'Vérifié par Claude',
-  ].filter((note) => note !== false && note !== undefined);
+  ].filter((note): note is string => !!note);
   return (
-    <div className={styles.total} role="group" aria-label="Total de l'entrée">
-      <KcalCard note={notes.join(' ')}>
+    <div className={styles.total} role="group" aria-label="Total du repas">
+      <div className={styles.kcal}>
         {entry.needs_review === 1 && (
-          <span role="img" aria-label="environ">
+          <span className={styles.about} role="img" aria-label="environ">
             ≈
           </span>
         )}
@@ -36,13 +38,31 @@ export function EntryTotals({ view: { entry, lines, total, analysis }, macro, on
           <Kcal entryId={entry.id} kcal={total.kcal} {...limits} />
         ) : (
           <p>
-            <BigKcal text={sumText(fmtKcal, total.kcal, total.kcal_unknown, total.lines)} />
+            <KcalText text={sumText(fmtKcal, total.kcal, total.kcal_unknown, total.lines)} />
           </p>
         )}
-      </KcalCard>
-      <MacroCards total={total} lines={total.lines} macro={macro} onMacro={onMacro} />
-      <MinorCard total={total} lines={total.lines} />
+      </div>
+      {notes.length > 0 && (
+        <div className={styles.notes}>
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </div>
+      )}
+      <MacroTiles total={total} macro={macro} onMacro={onMacro} />
     </div>
+  );
+}
+
+/** « au moins 1 140 kcal » : le nombre en très grand, les mots en petit, au-dessus et dessous. */
+function KcalText({ text }: { text: string }) {
+  const [, before, number] = /^(au moins )?(.*)\u00a0kcal$/.exec(text)!;
+  return (
+    <>
+      {before && <small>{before}</small>}
+      <b>{number}</b>
+      <small>{'\u00a0'}kcal</small>
+    </>
   );
 }
 
@@ -54,7 +74,7 @@ function Kcal({ entryId, kcal, min, max }: { entryId: number; kcal: number; min:
     // Part de la base et non de l'écran, qui n'a peut-être pas encore relu la dernière frappe.
     write(async (db) => {
       const now = await entryView(db, entryId);
-      const portions = now && wanted !== null ? portionsFor(now.lines, wanted) : null;
+      const portions = now && wanted !== null ? portionsFor(now.lines, wanted, now.entry.portions) : null;
       if (portions !== null) await setEntry(db, entryId, { portions });
     }),
   );
@@ -65,13 +85,13 @@ function Kcal({ entryId, kcal, min, max }: { entryId: number; kcal: number; min:
   return (
     <div ref={place} onBlur={() => setEditing(false)}>
       {editing ? (
-        <span className={styles.editing}>
-          <NumberInput label="Calories" className={styles.number} value={shown} onChange={change} decimals={0} integer min={min} max={max} />
+        <span className={styles.editing} style={{ '--chars': fmt(shown ?? 0).length } as CSSProperties}>
+          <NumberInput label="Calories" value={shown} onChange={change} decimals={0} integer min={min} max={max} />
           <small aria-hidden="true">kcal</small>
         </span>
       ) : (
         <button type="button" className={styles.touch} aria-label={`Calories, ${fmtKcal(shown)}, modifier`} onClick={edit}>
-          <BigKcal text={fmtKcal(shown)} />
+          <KcalText text={fmtKcal(shown)} />
         </button>
       )}
     </div>

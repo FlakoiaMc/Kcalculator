@@ -1,0 +1,188 @@
+/* Le contrôle low FODMAP (maquette LowFODMAP), puis la liste à modifier. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.titled {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.titled > h2 {
+  min-width: 0;
+  font: var(--t-title);
+  font-size: min(1.4706rem, 12vw);
+  letter-spacing: var(--t-title-tracking);
+  overflow-wrap: anywhere;
+}
+
+/* Son texte s'aligne au bord, comme le titre en face ; sa cible dépasse. */
+.edit {
+  display: block;
+  margin-right: -19px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* --------------------------------------------------------- « 7 sur 7 » */
+
+.count {
+  display: grid;
+  gap: 9px;
+  padding: 16px;
+  border-radius: 28px;
+  background: var(--pastel-sage);
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--on-sage);
+}
+
+.count > b {
+  font: var(--t-big);
+  font-size: max(1.6471rem, 9.2vw); /* 36 px sur la maquette ; grossit avec le texte */
+  letter-spacing: var(--t-big-tracking);
+  color: var(--text);
+}
+
+.bar {
+  display: flex;
+  gap: min(5px, 1.2%);
+}
+
+.bar > span {
+  flex: 1 1 0;
+  height: 13px;
+  border-radius: 5.4px;
+  background: var(--card);
+}
+
+.bar > [data-on] {
+  background: var(--carbs);
+}
+
+/* ------------------------------------------------- Un ingrédient, une puce */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chips > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 5px 13px 5px 6px;
+  border-radius: 21px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+}
+
+.chips > .refused {
+  background: var(--pastel-rose);
+}
+
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.words > small {
+  display: block;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
+  color: var(--text-2);
+}
+
+.refused small {
+  color: var(--on-rose);
+}
+
+.ok {
+  display: flex;
+  color: var(--carbs-icon);
+}
+
+.ok > svg {
+  stroke-width: 2.8;
+}
+
+.note {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+/* ------------------------------------------------------ Toujours écartés */
+
+.excluded {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.4rem), 1fr));
+  gap: 12px 4px;
+  padding: 14px 8px;
+  border-radius: 28px;
+  background: var(--pastel-rose);
+}
+
+.excluded > li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  font: var(--t-small);
+  font-weight: 700;
+  letter-spacing: var(--t-small-tracking);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.struck {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.struck > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--on-rose);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* La liste à modifier : le filet de la carte se place par rapport à sa rangée. */
+.rule {
+  position: relative;
+}
+
+/* En très grand texte, « Pamplemousse » tient à côté de son interrupteur. */
+.rule > button {
+  padding-inline: min(16px, 4vw);
+}
+
+.rule > button > :first-child {
+  font: var(--t-body);
+  font-size: min(0.8824rem, 7.4vw);
+  letter-spacing: var(--t-body-tracking);
+}

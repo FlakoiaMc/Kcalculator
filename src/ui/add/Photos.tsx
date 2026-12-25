@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { needsKey } from '../ai.ts';
 import { analysePhoto } from './analyse.ts';
 import { PhotoButton } from './PhotoButton.tsx';
+import type { TileLook } from './Tile.tsx';
 
 interface PhotoProps {
   /** Ce qui est tapé dans le champ de recherche. */
   note?: string;
-  tile?: 'light' | 'dark';
+  tile?: TileLook;
 }
 
-/** « Photo » et « Photothèque » (I5). */
+/** « Photo du plat » en tuile, « Photo » sous un texte ; et « Photothèque » (I5). */
 export const Photo = (props: PhotoProps) => <Send camera {...props} />;
 export const Gallery = (props: PhotoProps) => <Send {...props} />;
 
@@ -23,13 +24,14 @@ function Send({ camera = false, note = '', tile }: PhotoProps & { camera?: boole
   return (
     <PhotoButton
       camera={camera}
+      tone="card"
       icon={camera ? 'camera' : 'gallery'}
       {...(tile && { tile })}
       allow={needsKey}
       disabled={sending}
       onPhoto={(photo) => void send(photo)}
     >
-      {camera ? 'Photo' : 'Photothèque'}
+      {!camera ? 'Photothèque' : tile ? 'Photo du plat' : 'Photo'}
     </PhotoButton>
   );
 }

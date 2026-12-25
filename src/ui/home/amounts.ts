@@ -47,6 +47,16 @@ export function macroFigure(p: MacroOfDay): Figure {
   return { ...(p.unknown > 0 && { prefix: 'au plus' }), value: fmtGrams(left), state: agreed('restant') };
 }
 
+/** La même macro, en quelques lettres, dans le bandeau réduit : « 123 g », « + 75 g » de trop, « au plus 36 g » (J33, J19). */
+export function bandMacro({ eaten, target, unknown, mode }: Omit<MacroOfDay, 'feminine'>): string {
+  const grams = round(eaten);
+  if (target === null || mode === 'eaten')
+    return unknown > 0 && grams === 0 ? fmtGrams(null) : `${unknown > 0 ? 'au moins ' : ''}${fmtGrams(grams)}`;
+  const left = target - grams;
+  if (left < 0) return `${unknown > 0 ? 'au moins ' : ''}+\u00a0${fmtGrams(-left)}`;
+  return `${unknown > 0 ? 'au plus ' : ''}${fmtGrams(left)}`;
+}
+
 /** Fibres, sucres ou sel mangés, face au repère d'un adulte (J23). `unknown` sur `lines` : ce que le total ignore (J19). */
 export function guideFigure(key: keyof typeof GUIDES, eaten: number, unknown: number, lines: number): Figure & { ratio: number | null } {
   const { grams, limit } = GUIDES[key];

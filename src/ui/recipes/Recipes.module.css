@@ -1,0 +1,10 @@
+/* Ce que partagent les écrans de recettes ; chacun a sa feuille à lui pour le reste. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tags[data-white] > * {
+  background: var(--card);
+}

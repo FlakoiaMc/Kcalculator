@@ -1,9 +1,11 @@
 /** Lit l'export d'Open Food Facts en flux et garde les produits français les plus scannés (P10, partie 9). */
 import { isStoreCode, normalizeBarcode } from '../../src/core/barcode.ts';
+import { type Family, familyOfProduct } from '../../src/core/family.ts';
 import { roundTo } from '../../src/core/numbers.ts';
+import { packAddress } from '../../src/core/picture.ts';
 import { check } from '../../src/core/quality.ts';
 import { NUTRIENTS, type Nutrient, type Values } from '../../src/core/types.ts';
-import { readBrand } from '../../src/off/product.ts';
+import { MEALS, readBrand } from '../../src/off/product.ts';
 
 export interface PackProduct extends Values {
   code: string;
@@ -13,6 +15,12 @@ export interface PackProduct extends Values {
   /** Portion et contenu de l'emballage, dans l'unité de `basis`. */
   serving: number | null;
   content: number | null;
+  /** La fin de l'adresse de sa photo de face : « front_fr.1123 » ; packAddress refait le reste (A19). */
+  image: string | null;
+  /** Rangé dans « plats préparés » : il se décompose peut-être (P13). */
+  dish: 0 | 1;
+  /** S17 */
+  family: Family | null;
   scans: number;
 }
 
@@ -22,7 +30,8 @@ const NUTRIENT_COLUMNS: Record<Nutrient, string> = {
 };
 const COLUMNS = [
   'code', 'product_name', 'brands', 'quantity', 'product_quantity', 'serving_size', 'serving_quantity', 'categories_tags',
-  'countries_tags', 'unique_scans_n', 'energy-kj_100g', 'saturated-fat_100g', 'polyols_100g', 'alcohol_100g',
+  'food_groups_tags', 'image_small_url', 'countries_tags', 'unique_scans_n', 'energy-kj_100g', 'saturated-fat_100g', 'polyols_100g',
+  'alcohol_100g',
   ...Object.values(NUTRIENT_COLUMNS),
 ];
 const COUNTRY = 'en:france';
@@ -119,8 +128,17 @@ function readProduct(cell: Cell): PackProduct | Refusal {
     ...values,
     serving: servingUnit === basis ? amount(cell('serving_quantity')) : null,
     content: contentUnit === basis ? amount(cell('product_quantity')) : null,
+    image: imageOf(cell('image_small_url'), code),
+    dish: cell('categories_tags').split(',').includes(MEALS) ? 1 : 0,
+    family: familyOfProduct(cell('food_groups_tags').split(','), name),
     scans: number(cell('unique_scans_n')) ?? 0,
   };
+}
+
+/** Null si l'adresse n'est pas rangée comme les autres : on ne saurait pas la refaire. */
+function imageOf(url: string, code: string): string | null {
+  const ending = url.match(/\/([a-z]+_[a-z]{2}\.\d+)\.200\.jpg$/)?.[1];
+  return ending && packAddress(code, ending) === url ? ending : null;
 }
 
 /** Cellule vide ou illisible : valeur inconnue, jamais zéro. */

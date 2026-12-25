@@ -1,8 +1,10 @@
 import { addDays, dayOf, timeOf } from '../core/day.ts';
 import { entryName } from '../core/entryName.ts';
 import { plural } from '../core/format.ts';
-import { copyDay, copyEntries, copyTo, removeEntries, removeEntry, removeLine, restore, type LineView, type Snapshot } from '../db/journal.ts';
+import { copyDay, copyEntries, copyTo, entryView, removeEntries, removeEntry, removeLine, restore, type LineView, type Snapshot } from '../db/journal.ts';
+import { toLabel, toParts } from '../db/parts.ts';
 import { createRecipe } from '../db/recipes.ts';
+import { learnParts, type Learned } from '../off/parts.ts';
 import { writeFoods } from './foods.ts';
 import { DOUBLE_TAP, ignoreDoubleTap } from './kit/press.ts';
 import { write } from './live.ts';
@@ -46,10 +48,10 @@ export const copyYesterday = (day: string) =>
 export const copyInto = (entryIds: readonly number[], days: readonly string[]) =>
   once(`copy ${entryIds} ${days}`, async () => announce(await write((db) => copyTo(db, entryIds, days)), days.length));
 
-/** Les lignes d'une entrée deviennent une recette, qui s'ouvre (R5). */
-export const saveAsRecipe = (entryId: number, name: string) =>
+/** Les lignes d'une entrée deviennent une recette, qui s'ouvre (R5). Son nom se lit dans la base : à l'écran, celui qu'on vient de taper n'est pas encore revenu. */
+export const saveAsRecipe = (entryId: number) =>
   once(`recipe ${entryId}`, async () => {
-    const recipeId = await writeFoods((db) => createRecipe(db, { name, entryId }));
+    const recipeId = await writeFoods(async (db) => createRecipe(db, { name: (await entryView(db, entryId))?.title ?? '', entryId }));
     push({ name: 'recipe', recipeId });
   });
 
@@ -74,6 +76,22 @@ export const deleteEntry = (entryId: number) =>
   once(`entry ${entryId}`, async () => {
     const before = await write((db) => removeEntry(db, entryId));
     toast('Entrée supprimée', undo(before));
+  });
+
+/** « Revenir à l'étiquette » : ses aliments redeviennent le produit, en une ligne (P14). */
+export const backToLabel = (entryId: number, foodId: number) =>
+  once(`label ${entryId}`, async () => {
+    const before = await write((db) => toLabel(db, entryId, foodId));
+    toast("Revenu à l'étiquette", undo(before));
+  });
+
+/** « Décomposer » : le produit redevient ses aliments (P14). Sa liste se lit au besoin ; 'parts' : c'est fait, sinon rien n'a bougé. */
+export const splitPackage = (lineId: number, foodId: number) =>
+  once(`split ${lineId}`, async (): Promise<Learned> => {
+    const learned = await learnParts(foodId);
+    const before = learned === 'parts' ? await write((db) => toParts(db, lineId)) : null;
+    if (before) toast('Décomposé en aliments', undo(before));
+    return before ? 'parts' : learned === 'parts' ? 'short' : learned;
   });
 
 /** Rend vrai si l'entrée est partie avec sa dernière ligne (J1) : son écran n'a plus rien à montrer. */

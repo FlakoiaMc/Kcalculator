@@ -5,23 +5,11 @@ import {
   type Food,
   NUTRIENTS,
   type Quantity,
-  type Searchable,
   type Totals,
   type Values,
 } from '../core/types.ts';
 import type { Db, Row, SqlValue } from './db.ts';
-import {
-  absorbPortions,
-  absorbRecipe,
-  addedByHand,
-  createEntry,
-  ITS_FOOD,
-  keptQuantity,
-  markFromRecipe,
-  nextPosition,
-  put,
-  REREAD,
-} from './journal.ts';
+import { absorbPortions, addedByHand, addLoss, createEntry, entryView, ITS_FOOD, keptQuantity, nextPosition, put, REREAD } from './journal.ts';
 
 /** Une recette, écrite pour tout le plat (R1). */
 export interface Recipe {
@@ -30,9 +18,20 @@ export interface Recipe {
   yield_portions: number;
   /** Grammes du plat fini ; null : pas pesé. */
   cooked_weight: number | null;
+  /** null : la durée n'est pas connue. */
+  minutes: number | null;
+  /** Ma photo du plat (D12) ; null : ses aliments la remplacent. */
+  photo_file: string | null;
   is_favorite: 0 | 1;
   last_used_at: string | null;
+  /** 'mealdb' : une recette de la bibliothèque que j'ai modifiée ; 'link' : lue d'une page. null : écrite par moi (R12, R13). */
+  source: 'mealdb' | 'link' | null;
+  /** Son numéro chez TheMealDB, ou l'adresse de la page. */
+  source_ref: string | null;
 }
+
+/** Ce qui s'écrit d'une recette, en plus de ses lignes. */
+export type RecipePatch = Partial<Omit<Recipe, 'id' | 'is_favorite' | 'last_used_at'>>;
 
 export interface RecipeLine extends Values, Quantity {
   id: number;
@@ -53,23 +52,14 @@ export interface RecipeView {
   portion: Totals;
 }
 
-/** Une recette telle que la recherche la lit et l'affiche. Calories d'une portion, valeurs relues dans les fiches. */
-export interface RecipeItem extends Searchable {
-  id: number;
-  name: string;
-  kcal: number;
-  kcal_unknown: number;
-  yield_portions: number;
-  cooked_weight: number | null;
-  is_favorite: 0 | 1;
-}
-
 /** Une recette telle qu'en base avant un retrait, pour « Annuler ». */
 export interface RecipeSnapshot {
   recipe: Row;
   lines: Row[];
   /** Une ligne seule est partie. */
   lineId?: number;
+  /** Les repas notés d'elle : l'image qu'elle leur prêtait leur est restée. */
+  meals?: { id: number; photo_file: string | null }[];
 }
 
 const VALUES = NUTRIENTS.join(', ');
@@ -84,7 +74,7 @@ export async function recipeView(db: Db, id: number): Promise<RecipeView | null>
   // Demandées d'un coup, les lectures se suivent dans la file : aucune écriture ne passe entre elles.
   const [recipe, rows] = await Promise.all([
     db.get<Recipe>(
-      'SELECT id, name, yield_portions, cooked_weight, is_favorite, last_used_at FROM recipe WHERE id = ?',
+      'SELECT id, name, yield_portions, cooked_weight, minutes, photo_file, is_favorite, last_used_at, source, source_ref FROM recipe WHERE id = ?',
       [id],
     ),
     db.all<Omit<RecipeLine, 'amounts'>>(
@@ -102,23 +92,14 @@ export async function recipeView(db: Db, id: number): Promise<RecipeView | null>
   };
 }
 
-/** Toutes, la dernière notée d'abord, puis la dernière créée. */
-export const recipeItems = (db: Db): Promise<RecipeItem[]> =>
-  db.all<RecipeItem>(
-    `SELECT r.id, r.name, r.name AS label, NULL AS "group", NULL AS subgroup, r.yield_portions, r.cooked_weight, r.is_favorite,
-            TOTAL(l.factor * l.kcal) / r.yield_portions AS kcal, COUNT(l.id) - COUNT(l.kcal) AS kcal_unknown
-     FROM recipe r
-     LEFT JOIN (SELECT l.id, l.recipe_id, l.factor, ${REREAD} FROM recipe_line l ${ITS_FOOD}) l ON l.recipe_id = r.id
-     GROUP BY r.id ORDER BY r.last_used_at DESC, r.id DESC`,
-  );
-
 // -------------------------------------------------------------- Modifier
 
-/** Vide, ou tirée d'une entrée, ses lignes telles quelles pour une portion (R1, R5). */
-export const createRecipe = (db: Db, { name, entryId }: { name: string; entryId?: number }): Promise<number> =>
+/** Vide, ou tirée d'une entrée, ses lignes telles quelles pour une portion (R1, R5). `more` : d'où elle vient, ses minutes… (R12, R13). */
+export const createRecipe = (db: Db, { name, entryId, ...more }: { name: string; entryId?: number } & RecipePatch): Promise<number> =>
   db.tx(async (tx) => {
     if (!name.trim()) throw new Error('Une recette a besoin d’un nom.');
     const { lastId } = await tx.run('INSERT INTO recipe (name) VALUES (?)', [name.trim()]);
+    await setRecipe(tx, lastId, more);
     if (entryId === undefined) return lastId;
     const { changes } = await tx.run(
       `INSERT INTO recipe_line (recipe_id, ${KEPT}, ${VALUES})
@@ -126,20 +107,18 @@ export const createRecipe = (db: Db, { name, entryId }: { name: string; entryId?
       [lastId, entryId],
     );
     if (!changes) throw new Error(EMPTY);
+    // Pesé cuit, le plat garde ce poids : le même, noté de cette recette, compte autant (J37).
+    const { entry, grams } = (await entryView(tx, entryId))!;
+    if (entry.loss_g && grams) await setRecipe(tx, lastId, { cooked_weight: grams / entry.portions });
     return lastId;
   });
 
-/** Un nom vide garde l'ancien ; un poids null l'efface : plat pas pesé. */
-export async function setRecipe(
-  db: Db,
-  id: number,
-  patch: { name?: string; yield_portions?: number; cooked_weight?: number | null },
-): Promise<void> {
-  const { name, yield_portions, cooked_weight } = patch;
-  const changes: [string, SqlValue][] = [];
+const COLUMNS = ['yield_portions', 'cooked_weight', 'minutes', 'photo_file', 'source', 'source_ref'] as const;
+
+/** Un nom vide garde l'ancien ; null efface : plat pas pesé, durée inconnue, photo retirée. */
+export async function setRecipe(db: Db, id: number, { name, ...patch }: RecipePatch): Promise<void> {
+  const changes: [string, SqlValue][] = COLUMNS.flatMap((column) => (patch[column] === undefined ? [] : [[column, patch[column]]]));
   if (name?.trim()) changes.push(['name', name.trim()]);
-  if (yield_portions !== undefined) changes.push(['yield_portions', yield_portions]);
-  if (cooked_weight !== undefined) changes.push(['cooked_weight', cooked_weight]);
   if (!changes.length) return;
   await db.run(`UPDATE recipe SET ${changes.map(([column]) => `${column} = ?`)} WHERE id = ?`, [
     ...changes.map(([, value]) => value),
@@ -198,17 +177,26 @@ export const removeRecipeLine = (db: Db, lineId: number): Promise<RecipeSnapshot
     return { ...before, lineId };
   });
 
-/** Les repas notés ne changent pas (R5). */
+/**
+ * Les repas notés ne changent pas (R5) : ils gardent l'image qu'elle leur prêtait (J27), et ne renvoient plus à son numéro, que SQLite
+ * rendra à la prochaine recette.
+ */
 export const deleteRecipe = (db: Db, id: number): Promise<RecipeSnapshot> =>
   db.tx(async (tx) => {
     const before = await snapshot(tx, id);
     if (!before) throw new Error('Cette recette n’existe plus.');
+    const { photo_file, source, source_ref } = before.recipe;
+    const meals = await tx.all<{ id: number; photo_file: string | null }>('SELECT id, photo_file FROM entry WHERE from_recipe = ?', [`recipe:${id}`]);
+    await tx.run('UPDATE entry SET photo_file = COALESCE(photo_file, ?), from_recipe = ? WHERE from_recipe = ?', [
+      ...[photo_file!, source === 'mealdb' ? `mealdb:${source_ref}` : null],
+      `recipe:${id}`,
+    ]);
     await tx.run('DELETE FROM recipe WHERE id = ?', [id]);
-    return before;
+    return { ...before, meals };
   });
 
 /** « Annuler » : la ligne seule si la recette est restée, pour garder ce qui y a changé depuis ; sinon la recette entière. */
-export const restoreRecipe = (db: Db, { lineId, ...before }: RecipeSnapshot): Promise<void> =>
+export const restoreRecipe = (db: Db, { lineId, meals = [], ...before }: RecipeSnapshot): Promise<void> =>
   db.tx(async (tx) => {
     const found = await snapshot(tx, before.recipe.id as number);
     if (JSON.stringify(found) === JSON.stringify(before)) return; // déjà annulé
@@ -220,6 +208,7 @@ export const restoreRecipe = (db: Db, { lineId, ...before }: RecipeSnapshot): Pr
     }
     const recipe_id = await put(tx, 'recipe', before.recipe);
     for (const line of before.lines) await put(tx, 'recipe_line', { ...line, recipe_id });
+    for (const { id, photo_file } of meals) await tx.run('UPDATE entry SET photo_file = ?, from_recipe = ? WHERE id = ?', [photo_file, `recipe:${recipe_id}`, id]);
   });
 
 // ----------------------------------------------------------------- Noter
@@ -238,18 +227,27 @@ export const logRecipe = (
     if (!recipe) throw new Error('Cette recette n’existe plus.');
     const { entryId, day, time, portions } = to;
     const alone = entryId === undefined;
-    if (!alone) await absorbRecipe(tx, entryId);
-    const id = alone ? await createEntry(tx, { day, time, name: recipe.name, portions }) : entryId;
+    const { cooked_weight, yield_portions } = recipe;
+    const id = alone ? await createEntry(tx, { day, time, name: recipe.name, portions, from_recipe: `recipe:${recipeId}` }) : entryId;
+    const first = await nextPosition(tx, id);
     const { changes } = await tx.run(
       `INSERT INTO entry_line (entry_id, position, food_id, name, quantity, unit_label, unit_amount, basis, ${VALUES})
-       SELECT ?1, ?2 + ROW_NUMBER() OVER (ORDER BY l.position, l.id) - 1, l.food_id, l.name, l.quantity * ?3 / ?4,
-              l.unit_label, l.unit_amount, l.basis, ${REREAD}
+       SELECT ?1, ?2 + ROW_NUMBER() OVER (ORDER BY l.position, l.id) - 1, l.food_id, l.name,
+              l.quantity * ?3 / ?4 / (SELECT portions FROM entry WHERE id = ?1), l.unit_label, l.unit_amount, l.basis, ${REREAD}
        FROM recipe_line l ${ITS_FOOD} WHERE l.recipe_id = ?5 ORDER BY l.position, l.id`,
-      [id, await nextPosition(tx, id), alone ? 1 : portions, recipe.yield_portions, recipeId],
+      [id, first, portions, yield_portions, recipeId],
     );
     if (!changes) throw new Error(EMPTY);
-    if (!alone) await addedByHand(tx, id);
-    else if (!(await absorbPortions(tx, id))) await markFromRecipe(tx, id); // une seule ligne n'a pas de portions (J4)
+    if (cooked_weight !== null) {
+      // Pesée cuite, elle pèse moins que ses lignes, ou plus (J37). Un aliment à la pièce, sans poids : on ne sait pas de combien.
+      const raw = await tx.get<{ grams: number }>(
+        "SELECT TOTAL(quantity * unit_amount) AS grams FROM recipe_line WHERE recipe_id = ? HAVING MAX(basis = 'piece') = 0",
+        [recipeId],
+      );
+      if (raw) await addLoss(tx, id, ((raw.grams - cooked_weight) * portions) / yield_portions);
+    }
+    if (alone) await absorbPortions(tx, id); // une seule ligne n'a pas de portions (J4)
+    else await addedByHand(tx, id);
     await tx.run("UPDATE recipe SET last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [recipeId]);
     return id;
   });

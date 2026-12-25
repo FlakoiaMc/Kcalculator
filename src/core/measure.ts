@@ -43,18 +43,19 @@ export interface Counter {
   step: (x: number, direction: 1 | -1) => number | null;
 }
 
-const counter = (size: number, min: number, max: number): Counter => ({
+/** `small` : jusqu'à tant, un à la fois. */
+const counter = (size: number, min: number, max: number, small = 0): Counter => ({
   min,
   max,
   step(x, direction) {
-    const next = x + direction * size;
+    const next = x + direction * (direction === 1 ? (x < small ? 1 : size) : x <= small ? 1 : size);
     return (direction === 1 ? next <= max : next >= min) ? next : null;
   },
 });
 
 export const PORTIONS = counter(0.5, 0.05, 50); // J3
 // J12. La base refuse zéro : un centième est la plus petite quantité qui se voit à l'écran.
-const WEIGHT = counter(10, 0.01, 5000);
+const WEIGHT = counter(10, 0.01, 5000, 20); // 9 g d'œuf dans un plat : dix de plus n'aurait pas de sens
 const MEASURE = counter(0.5, 0.01, 100);
 export const counterOf = (unit: Unit): Counter => (isWeight(unit.label) ? WEIGHT : MEASURE);
 
@@ -71,19 +72,27 @@ function fmtAmount(x: number, basis: Basis, aloud: boolean): string {
   return `${fmt(x, decimals)}${aloud ? ' ' : '\u00a0'}${unit}`;
 }
 
+/** « part (300 g) », « paquet (500 g) » (P4) : leur poids s'écrit derrière, comme pour une part de recette. */
+const PACKED = /^(part|paquet) \(/;
+
+/** Combien de mesures : « 2 × œuf sans coquille », « 1 part ». */
+export function countText({ quantity, unit_label }: Quantity, aloud = false): string {
+  const packed = PACKED.exec(unit_label)?.[1];
+  const words = packed ? [plural(roundTo(quantity, 2), packed)] : [aloud ? 'fois' : '×', unit_label];
+  return [fmt(quantity, 2), ...words].join(aloud ? ' ' : '\u00a0');
+}
+
 function parts(q: Quantity, basis: Basis, aloud: boolean): string[] {
   const weight = fmtAmount(q.quantity * q.unit_amount, basis, aloud);
   // Moins d'un centième de mesure s'écrirait « 0 × » : le poids seul est plus juste.
   if (q.unit_label === BASE_LABELS[basis] || roundTo(q.quantity, 2) === 0) return [weight];
   // L'IA peut compter en ml un aliment dont la fiche est en grammes (I8).
   if (isWeight(q.unit_label)) return [fmtAmount(q.quantity, q.unit_label, aloud), weight];
-  const count = [fmt(q.quantity, 2), aloud ? 'fois' : '×', q.unit_label].join(aloud ? ' ' : '\u00a0');
-  // « 1 × part (15 g) » a déjà dit son poids (P4).
-  const said = q.quantity === 1 && q.unit_label.endsWith(`(${fmt(q.unit_amount, 1)} ${basis})`);
-  return said ? [count] : [count, weight];
+  const count = countText(q, aloud);
+  return PACKED.test(q.unit_label) && !aloud ? [`${count}, ${weight}`] : [count, weight];
 }
 
-/** « 150 g », « 2 × œuf sans coquille · 100 g », « 1 pièce ». */
+/** « 150 g », « 2 × œuf sans coquille · 100 g », « 1 part, 300 g », « 1 pièce ». */
 export function fmtQuantity(q: Quantity, basis: Basis): string {
   return parts(q, basis, false).join(' · ');
 }

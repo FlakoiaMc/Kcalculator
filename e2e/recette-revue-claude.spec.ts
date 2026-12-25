@@ -4,7 +4,7 @@ import { addDays } from '../src/core/day.ts';
 import type { Db } from '../src/db/db.ts';
 import { recordCall } from '../src/db/spending.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude, lostNetwork, meal, type ClaudeCall } from './claude.ts';
 import { simulateOff } from './off.ts';
 
@@ -37,12 +37,12 @@ async function image(page: Page) {
 }
 async function shoot(page: Page, name = 'Photothèque') {
   const file = await image(page);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page, name).click()]);
   await chooser.setFiles(file);
 }
 async function describe(page: Page, text: string) {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Décrire').click();
   await page.getByRole('textbox', { name: 'Décris ton repas' }).fill(text);
   await button(page, 'Lire la phrase').click();
@@ -75,7 +75,7 @@ test('I18 I19 règle 1 : corrigée, gardée, retirée, ajoutée ; calories de la
   await expect(button(page, /^Riz blanc, cuit.*200 grammes, 310 kilocalories/)).toBeVisible();
   await expect(button(page, /^Tomate.*80 grammes, 15 kilocalories/)).toBeVisible();
   await expect(button(page, /^Huile d'olive.*10 grammes, 90 kilocalories/)).toBeVisible();
-  await expect(page.getByRole('group', { name: "Total de l'entrée" })).toContainText('415');
+  await expect(page.getByRole('group', { name: 'Total du repas' })).toContainText('415');
   expect([count(calls, 'analyse'), count(calls, 'relecture')]).toEqual([1, 1]);
   await button(page, 'Retour').click();
   await settings(page);
@@ -168,8 +168,8 @@ test('I17 options éteintes : la photo et l’étiquette passent quand même par
 test('sans clé : la photo le dit, mène à Réglages, et rien n’attend ni ne part', async ({ page }) => {
   const calls = await fakeClaude(page, () => FIRST, { key: null });
   await openApp(page, { now, seed });
-  for (const tile of ['Photo', 'Photothèque']) {
-    await button(page, 'Ajouter').click();
+  for (const tile of ['Photo du plat', 'Photothèque']) {
+    await plus(page).click();
     await button(page, tile).click();
     await expect(page.getByRole('heading', { name: 'Ajoute ta clé pour analyser une photo.' })).toBeVisible();
     await button(page, 'Ouvrir Réglages').click();
@@ -183,7 +183,7 @@ test('P1 un code-barres ne passe jamais par Claude, clé et options allumées', 
   const calls = await fakeClaude(page, () => FIRST);
   const asked = await simulateOff(page, { '3017620422003': 'Skyr nature' });
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await button(page, 'Taper le code').click();
   await page.getByRole('textbox').last().fill('3017620422003');
@@ -196,7 +196,7 @@ test('P1 un code-barres ne passe jamais par Claude, clé et options allumées', 
 test('I12 I18 photo sans réseau : elle attend, puis les deux lectures partent une fois', async ({ page, context }) => {
   const calls = await fakeClaude(page, twice, { check: true });
   await openApp(page, { now, seed });
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await context.setOffline(true);
   await shoot(page);
   await expect(page.getByText('En attente du réseau')).toBeVisible();
@@ -287,7 +287,7 @@ test('I17 réseau sans débit, phrase chez Claude : elle attend et se remplit un
   const calls = await fakeClaude(page, () => FIRST);
   const back = await lostNetwork(page);
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Décrire').click();
   await page.getByRole('textbox', { name: 'Décris ton repas' }).fill('riz tomate banane');
   await button(page, 'Détailler avec Claude').click();
@@ -315,7 +315,7 @@ for (const [phrase, wanted, most] of SAID)
     await openApp(page, { now, seed });
     await describe(page, phrase);
     await expect(lines(page).first()).toBeVisible();
-    const kcal = Number((await page.getByRole('group', { name: "Total de l'entrée" }).innerText()).match(/(\d[\d\s]*)(?=\s*(kcal|$|\n))/)?.[1]?.replace(/\s/g, ''));
+    const kcal = Number((await page.getByRole('group', { name: 'Total du repas' }).innerText()).match(/(\d[\d\s]*)(?=\s*(kcal|$|\n))/)?.[1]?.replace(/\s/g, ''));
     const names = await lines(page).evaluateAll((all) => all.map((el) => el.getAttribute('aria-label') ?? el.textContent ?? ''));
     expect.soft(names, 'lignes').toHaveLength(wanted);
     expect(kcal, names.join(' | ')).toBeLessThanOrEqual(most);

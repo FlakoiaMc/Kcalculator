@@ -35,7 +35,8 @@ test('S2 « 7 jours » compare à une pesée d’il y a sept jours, pas treize',
       await weigh(db, TODAY, 80);
     },
   });
-  await tab(page, 'Progrès');
+  await tab(page, 'Analyse');
+  await page.getByRole('radio', { name: 'Corps' }).check({ force: true });
   const said = clean(await button(page, /^Variations/).innerText());
   expect(said).toContain('Depuis le début −4 kg');
   expect.soft(said, 'écart sur 13 jours').not.toContain('7 jours −1,5 kg');
@@ -54,9 +55,10 @@ test('S3 S4 une semaine : la moyenne mangée et le budget portent sur les mêmes
       await eat('2026-12-19', 700, true);
     },
   });
-  await tab(page, 'Progrès');
+  await tab(page, 'Analyse');
   await expect(main(page).getByText(/^1.500\s*kcal sur 2\s*jours\s; 5\s*jours laissés de côté$/)).toBeVisible();
-  await page.getByRole('radiogroup', { name: 'Période des calories' }).getByRole('radio', { name: /^90/ }).check({ force: true });
+  await button(page, /^Période : /).click();
+  await button(page, '90 derniers jours').click();
   const rows = page.getByRole('table', { name: /^Mangé et budget/ }).getByRole('row');
   await expect(rows).toHaveCount(14);
   const last = clean((await rows.last().textContent())!);
@@ -77,7 +79,7 @@ test('S3 un jour vide, incomplet ou en attente n’entre pas dans la moyenne', a
       await eat('2026-12-18', 3000);
     },
   });
-  await tab(page, 'Progrès');
+  await tab(page, 'Analyse');
   // (1 800 + 2 001 + 3 000) ÷ 3 = 2 267 ; macros 5, 11 et 4 g pour 100 kcal.
   await expect(main(page).getByText(/^2.267\s*kcal sur 3\s*jours\s; 4\s*jours laissés de côté$/)).toBeVisible();
   const macros = clean(await page.getByRole('region', { name: 'Macros par jour, en moyenne' }).innerText());

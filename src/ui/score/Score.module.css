@@ -1,100 +1,28 @@
-.card {
-  padding: 0;
-  overflow: hidden;
-}
-
-.press {
+.total {
   display: grid;
-  gap: 8px;
-  width: 100%;
-  padding: 14px 18px 16px;
-  transition: background-color 0.25s;
+  gap: 10px;
 }
 
-.press:active {
-  background: var(--fill);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 10px;
-}
-
-.name {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+.total > p {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .quiet {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
 .number {
-  font-size: 2.75rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  font: var(--t-big);
+  letter-spacing: var(--t-big-tracking);
 }
 
 .of {
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
   color: var(--text-2);
-}
-
-.bar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--soft, var(--fill));
-  overflow: hidden;
-}
-
-.bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--tone, var(--text));
-}
-
-.icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--soft, var(--fill));
-  color: var(--tone, var(--text));
-}
-
-.protein {
-  --tone: var(--protein);
-  --soft: var(--protein-soft);
-}
-
-.fiber {
-  --tone: var(--fiber);
-  --soft: var(--fiber-soft);
-}
-
-.sugars {
-  --tone: var(--sugars);
-  --soft: var(--sugars-soft);
-}
-
-.salt {
-  --tone: var(--salt);
-  --soft: var(--salt-soft);
-}
-
-.total {
-  display: grid;
-  gap: 10px;
 }
 
 /* Le barème, replié : on vient voir ses points, pas un règlement. */
@@ -109,7 +37,8 @@
   gap: 12px;
   min-height: 56px;
   padding: 10px 16px;
-  font-weight: 600;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   list-style: none;
   cursor: pointer;
 }
@@ -134,10 +63,12 @@
 }
 
 .rules dt {
-  font-weight: 600;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .rules dd {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }

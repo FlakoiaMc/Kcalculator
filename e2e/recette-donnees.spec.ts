@@ -9,7 +9,7 @@ import { openNode } from '../src/db/node.ts';
 import { addPending, correctFood } from '../src/db/products.ts';
 import { addRecipeFood, createRecipe, setFavorite, setRecipe } from '../src/db/recipes.ts';
 import { duplicateSetup, renameSetup } from '../src/db/setups.ts';
-import { addFood, openApp } from './app.ts';
+import { addFood, openApp, openBody, plus } from './app.ts';
 import { fakeClaude, meal } from './claude.ts';
 import { month, plate, TODAY } from './decor.ts';
 
@@ -21,8 +21,6 @@ const KEY = 'sk-ant-essai-secret';
 const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
-/** Le + flottant. */
-const plus = (page: Page) => page.locator('button[aria-label="Ajouter"]');
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 
 /** De tout : le mois du décor, et une ligne au moins dans chaque table. */
@@ -174,7 +172,7 @@ test('D4 une phrase de correction interrompue : la feuille se rouvre avec elle',
   await openApp(page, { now });
   await plus(page).click();
   await search(page).fill('150 g de riz blanc cuit');
-  await button(page, /^Détailler avec l.IA/).click();
+  await button(page, 'Détailler avec Claude').click();
   await page.getByRole('main').getByRole('button', { name: /riz/i }).first().click();
   await button(page, "C'est bon").waitFor();
   await button(page, 'Corriger').click();
@@ -188,7 +186,7 @@ test('D4 une correction interrompue puis laissée ne rouvre pas l’entrée à c
   await openApp(page, { now });
   await plus(page).click();
   await search(page).fill('150 g de riz blanc cuit');
-  await button(page, /^Détailler avec l.IA/).click();
+  await button(page, 'Détailler avec Claude').click();
   await page.getByRole('main').getByRole('button', { name: /riz/i }).first().click();
   await button(page, 'Corriger').click();
   await page.getByRole('dialog').getByRole('textbox').fill('C’était de la semoule');
@@ -211,7 +209,7 @@ test('D4 J5 après une correction interrompue, le repas suivant ne rejoint pas c
   await openApp(page, { now });
   await plus(page).click();
   await search(page).fill('150 g de riz blanc cuit');
-  await button(page, /^Détailler avec l.IA/).click();
+  await button(page, 'Détailler avec Claude').click();
   await page.getByRole('main').getByRole('button', { name: /riz/i }).first().click();
   await button(page, 'Corriger').click();
   await page.getByRole('dialog').getByRole('textbox').fill('C’était de la semoule');
@@ -261,7 +259,8 @@ test('D4 chaque saisie interrompue se retrouve', async ({ page }) => {
   // Une recette à la portion
   await plus(page).click();
   await search(page).fill('chili du');
-  await page.getByRole('dialog').getByRole('button', { name: /^Chili du dimanche/ }).first().click();
+  await button(page, 'Plus : Chili du dimanche').click();
+  await button(page, 'Choisir ma part').click();
   await page.getByRole('textbox', { name: 'Portions' }).fill('2,5');
   await kill(page);
   await expect.soft(page.getByRole('textbox', { name: 'Portions' }), 'une recette à la portion').toHaveValue('2,5', { timeout: 1000 });
@@ -352,9 +351,10 @@ test.describe('réseau coupé', () => {
     await open('fiche', () => menu('granola', 'Granola maison', /^Modifier/));
     await open('recette', () => menu('chili du', 'Chili du dimanche', /^(Ouvrir|Modifier)/));
     await open('calendrier', () => page.locator('h1 button').click());
-    await open('score', () => button(page, /^Score/).click());
-    await open('progrès', () => tab(page, 'Progrès'));
-    await open('pesées', async () => (await tab(page, 'Progrès'), button(page, /^Visé|^Choisir un poids visé/).click()));
+    await open('score', () => button(page, 'Score du jour').click());
+    await open('recettes', () => tab(page, 'Recettes'));
+    await open('analyse', () => tab(page, 'Analyse'));
+    await open('pesées', async () => (await openBody(page), button(page, /^Visé|^Choisir un poids visé/).click()));
     await open('réglages', () => tab(page, 'Réglages'));
     await open('vérifier la clé', async () => (await tab(page, 'Réglages'), await button(page, 'Vérifier').click(), page.getByText('Pas de réseau.').waitFor()));
     for (const name of [/^Cibles/, /^Mon objectif/, /^Mon corps/, /^Sources/]) await open(String(name), async () => (await tab(page, 'Réglages'), button(page, name).click()));

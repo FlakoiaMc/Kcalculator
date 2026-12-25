@@ -9,6 +9,7 @@ import { NUTRIENTS, type LineOrigin } from '../core/types.ts';
 import type { Db, SqlValue } from './db.ts';
 import { foodById, foodItems, recentFoodIds } from './foods.ts';
 import { absorbPortions, createEntry, nextPosition, removeEntries } from './journal.ts';
+import { FRIDGE_SCAN } from './stock.ts';
 
 /** Un appel plus vieux a été coupé avec l'appli (I12). */
 export const STALE = 120_000;
@@ -198,12 +199,13 @@ export const fillEntry = (db: Db, id: number, answer: AiAnalysis, foodIds: reado
 
 const ORIGINS: Record<AiLine['origine'], LineOrigin> = { donnee: 'given', vue: 'seen', supposee: 'assumed' };
 
-/** Une ligne née de l'IA. Sa position est son rang dans la réponse : le lien avec ses alternatives (I10). */
+/** Une ligne née de l'IA, dans ma part (J3). Sa position est son rang dans la réponse : le lien avec ses alternatives (I10). */
 async function writeLine(tx: Db, entryId: number, position: number, line: AiLine, foodId: number | null): Promise<void> {
   const found = foodId === null ? null : await foodById(tx, foodId);
   const { quantity: q } = toQuantity(line, found?.food.basis ?? 'g', found?.units ?? []);
+  const { portions } = (await tx.get<{ portions: number }>('SELECT portions FROM entry WHERE id = ?', [entryId]))!;
   const row: Record<string, SqlValue> = {
-    ...{ entry_id: entryId, position, origin: ORIGINS[line.origine], ...q },
+    ...{ entry_id: entryId, position, origin: ORIGINS[line.origine], ...q, quantity: q.quantity / portions },
     ...(found ? { food_id: foodId, name: found.food.name, basis: found.food.basis } : { name: line.nom || 'Aliment' }), // I11
     ...(found && Object.fromEntries(NUTRIENTS.map((n) => [n, found.food[n]]))),
   };
@@ -228,9 +230,11 @@ export const applyChanges = (db: Db, entryId: number, changes: readonly Change[]
       if (line && answer && sameFood(line, answer)) {
         const units = line.food_id === null ? [] : ((await foodById(tx, line.food_id))?.units ?? []);
         const { quantity: q } = toQuantity(answer, line.basis, units);
-        await tx.run('UPDATE entry_line SET quantity = ?, unit_label = ?, unit_amount = ?, origin = ? WHERE id = ?', [
-          ...[q.quantity, q.unit_label, q.unit_amount, ORIGINS[answer.origine], line.id],
-        ]);
+        // Claude a vu et rendu ma part ; la base garde une portion (J3).
+        await tx.run(
+          'UPDATE entry_line SET quantity = ? / (SELECT portions FROM entry WHERE id = entry_id), unit_label = ?, unit_amount = ?, origin = ? WHERE id = ?',
+          [q.quantity, q.unit_label, q.unit_amount, ORIGINS[answer.origine], line.id],
+        );
         continue;
       }
       // Un autre aliment prend une place neuve : les alternatives de l'ancien ne le concernent pas.
@@ -303,10 +307,13 @@ export async function knownChoice(db: Db, line: AiLine): Promise<number | null> 
 
 // ------------------------------------------------------- Photos (D12)
 
-/** Les photos encore citées par une entrée ou une recette : les autres s'effacent au lancement. */
+/** Les photos encore citées par une entrée, une recette ou le dernier scan du frigo (F8) : les autres s'effacent au lancement. */
 export async function keptPhotos(db: Db): Promise<string[]> {
   const rows = await db.all<{ photo_file: string }>(
-    'SELECT photo_file FROM entry WHERE photo_file IS NOT NULL UNION SELECT photo_file FROM recipe WHERE photo_file IS NOT NULL',
+    `SELECT photo_file FROM entry WHERE photo_file IS NOT NULL
+     UNION SELECT photo_file FROM recipe WHERE photo_file IS NOT NULL
+     UNION SELECT p.value ->> 'file' FROM app_state s, json_each(s.value, '$.photos') p WHERE s.key = '${FRIDGE_SCAN}'
+     UNION SELECT value ->> '$.value.recipe.photo' FROM app_state WHERE key = 'draft.link' AND value ->> '$.value.recipe.photo' IS NOT NULL`,
   );
   return rows.map((row) => row.photo_file);
 }

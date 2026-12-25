@@ -1,3 +1,4 @@
+import type { Family } from './family.ts';
 import { fmt, fmtGrams, fmtKcal } from './format.ts';
 import { baseUnit } from './measure.ts';
 import { check } from './quality.ts';
@@ -10,6 +11,8 @@ export interface FoodDraft {
   basis: Basis;
   values: Values;
   unit: { label: string; amount: number | null };
+  /** Facultative (S17) ; null : aucune. */
+  family: Family | null;
 }
 
 export interface FoodProblem {
@@ -61,12 +64,13 @@ export const blankFood = (name: string): FoodDraft => ({
   basis: 'g',
   values: { kcal: null, protein: null, carbs: null, fat: null, fiber: null, sugars: null, salt: null },
   unit: { label: '', amount: null },
+  family: null,
 });
 
 export function draftOf(food: Food, units: readonly FoodUnit[]): FoodDraft {
   const values = Object.fromEntries(NUTRIENTS.map((key) => [key, food[key]])) as Values;
   const { label, amount } = units.find(({ origin }) => origin === 'user') ?? { label: '', amount: null };
-  return { name: food.name, basis: food.basis, values, unit: { label, amount } };
+  return { name: food.name, basis: food.basis, values, unit: { label, amount }, family: food.family };
 }
 
 /**
@@ -147,8 +151,8 @@ export function doubtOf({
 }
 
 /** Une mesure à moitié remplie reste là, pour que foodProblem le dise. */
-export function inputOf({ name, basis, values, unit }: FoodDraft): FoodInput {
+export function inputOf({ name, basis, values, unit, family = null }: FoodDraft): FoodInput {
   const label = unit.label.trim();
   const empty = !label && unit.amount === null;
-  return { name: name.trim(), basis, ...values, unit: empty ? null : { label, amount: unit.amount ?? 0 } };
+  return { name: name.trim(), basis, ...values, unit: empty ? null : { label, amount: unit.amount ?? 0 }, family };
 }

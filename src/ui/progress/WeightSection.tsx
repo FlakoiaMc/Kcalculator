@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { addDays } from '../../core/day.ts';
-import { fmt, signed } from '../../core/format.ts';
+import { changes, type Measure, type Reading } from '../../core/trends.ts';
 import { Button, Icon, Panel, Segments } from '../kit/index.ts';
 import { push } from '../nav.ts';
-import { changes, type Weighing } from '../../core/trends.ts';
+import { MEASURES } from './body/measure.ts';
 import { WeightChart } from './WeightChart.tsx';
 import styles from './Progress.module.css';
 
@@ -16,36 +16,33 @@ const RANGES = [
 const openWeights = () => push({ name: 'weights' });
 
 interface WeightSectionProps {
+  measure: Measure;
   /** La plus ancienne d'abord. */
-  list: readonly Weighing[];
-  /** La part du chemin vers le poids visé. */
-  share: number | null;
+  list: readonly Reading[];
+  /** Ce qui est visé, dans la même mesure. */
   goal: number | null;
   today: string;
 }
 
-/** « Courbe de poids » (S2), et ce qu'elle a bougé. */
-export function WeightSection({ list, share, goal, today }: WeightSectionProps) {
+/** « Courbe de poids » ou « de masse grasse » (S2, S25), et ce qu'elle a bougé (S14). */
+export function WeightSection({ measure, list, goal, today }: WeightSectionProps) {
   const [range, setRange] = useState(90);
+  const words = MEASURES[measure];
   const shown = range ? list.filter(({ day }) => day >= addDays(today, -range)) : list;
   return (
     <Panel className={styles.block}>
-      <div className={styles.head}>
-        <h2 className={styles.title}>Courbe de poids</h2>
-        {/* Jamais « 100 % » avant d'y être. */}
-        {share !== null && <span className={styles.pill}>{fmt(Math.floor(share * 100 + 1e-9))}{'\u00a0'}% du chemin</span>}
-      </div>
+      <h2 className={styles.title}>{words.curve}</h2>
       {list.length < 2 ? (
         <>
-          <p className={styles.quiet}>{list.length ? 'Encore une pesée pour tracer la courbe.' : 'La courbe se trace dès deux pesées.'}</p>
+          <p className={styles.quiet}>{list.length ? words.one : words.empty}</p>
           <Button onPress={openWeights}>{list.length ? 'Ajouter une pesée passée' : 'Ajouter une pesée'}</Button>
         </>
       ) : (
         <>
           {shown.length < 2 ? (
-            <p className={styles.quiet}>Moins de deux pesées sur cette période.</p>
+            <p className={styles.quiet}>{words.few}</p>
           ) : (
-            <WeightChart key={range} list={shown} goal={goal} today={today} />
+            <WeightChart key={`${measure}${range}`} measure={measure} list={shown} goal={goal} today={today} />
           )}
           <Segments label="Période de la courbe" options={RANGES} value={range} onChange={setRange} />
           <button type="button" className={styles.changes} onClick={openWeights}>
@@ -53,13 +50,10 @@ export function WeightSection({ list, share, goal, today }: WeightSectionProps) 
               Variations
               <Icon name="next" size="1rem" />
             </span>
-            {changes(list, today).map(({ label, kg }) => (
+            {changes(list, today).map(({ label, by }) => (
               <span key={label} className={styles.change}>
                 <span className={styles.tiny}>{label} </span>
-                <span className={styles.figure}>
-                  {kg === null ? '?' : signed(kg, 1)}
-                  {'\u00a0'}kg{' '}
-                </span>
+                <span className={styles.figure}>{words.change(by)} </span>
               </span>
             ))}
           </button>

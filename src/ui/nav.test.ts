@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
-import { back, closeSheet, goTab, openSheet, push, setDay, startNav, useNav } from './nav.ts';
+import { back, closeSheet, goTab, openSheet, push, setDay, startNav, useNav, moment } from './nav.ts';
 
 /** L'histoire d'un navigateur : `go` répond plus tard, `pushState` efface ce qui suit. */
 class FakeWindow extends EventTarget {
@@ -211,10 +211,11 @@ test('J5 un nouveau jour : la feuille d’ajout restée ouverte ne complète plu
   mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-24T22:00:00') });
   stop();
   stop = startNav(page as unknown as Window);
-  openSheet({ name: 'add', entryId: 12 });
+  openSheet({ name: 'add', section: 'dinner', entryId: 12 });
   at('2026-12-25T08:00:00');
   show();
-  assert.deepEqual(useNav.getState().layers.map((layer) => layer.kind === 'sheet' && layer.sheet), [{ name: 'add' }]);
+  const sheets = useNav.getState().layers.map((layer) => layer.kind === 'sheet' && layer.sheet);
+  assert.deepEqual(sheets, [{ name: 'add', section: 'breakfast' }]); // la section du matin qui vient (J31)
 
   push({ name: 'entry', entryId: 12 });
   openSheet({ name: 'add', entryId: 12 });
@@ -274,4 +275,33 @@ test('J15 un double toucher ne traverse pas la feuille qui se ferme : au même e
   await new Promise((resolve) => setTimeout(resolve, 420));
   tap(200);
   assert.deepEqual(reached, [100, 100, 200, 200]);
+});
+
+test('J15 le doigt se reconnaît quand il se pose, même si son clic se dit de souris, comme dans WebKit ; la souris, elle, clique deux fois', () => {
+  const reached: string[] = [];
+  const tap = (pointerType: string) => {
+    page.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType }));
+    const event = Object.assign(new Event('click', { cancelable: true }), { clientX: 100, clientY: 300, detail: 1, pointerType: 'mouse' });
+    page.dispatchEvent(event);
+    if (!event.defaultPrevented) reached.push(pointerType);
+  };
+  tap('touch');
+  closeSheet();
+  tap('touch');
+  assert.deepEqual(reached, ['touch']);
+  tap('mouse');
+  assert.deepEqual(reached, ['touch', 'mouse']);
+});
+
+test('J31 où et quand naît une entrée : le jour affiché, la section de la feuille, à son heure', (t) => {
+  t.after(() => mock.timers.reset());
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-24T14:32:00') });
+  useNav.setState({ layers: [], day: '2026-12-23' });
+  assert.deepEqual(moment(), { day: '2026-12-23', time: '14:32' });
+  openSheet({ name: 'add', section: 'breakfast' });
+  assert.deepEqual(moment(), { day: '2026-12-23', time: '08:00' });
+  push({ name: 'scanner' }); // il couvre la feuille : ce qu'il ajoute lui appartient
+  assert.deepEqual(moment(), { day: '2026-12-23', time: '08:00' });
+  openSheet({ name: 'add', section: 'lunch' });
+  assert.deepEqual(moment(), { day: '2026-12-23', time: '14:32' });
 });

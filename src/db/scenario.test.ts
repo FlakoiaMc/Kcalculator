@@ -31,7 +31,7 @@ const corpus = JSON.parse(
 const V1: Reference = {
   version: '1',
   foods: corpus.map((a) => ({
-    ...{ code: a.code!, name: a.libelle!, food_group: a.groupe!, food_subgroup: a.sous_groupe ?? null },
+    ...{ code: a.code!, name: a.libelle!, food_group: a.groupe!, food_subgroup: a.sous_groupe ?? null, family: null },
     ...{ kcal: a.kcal!, protein: a.proteines!, carbs: a.glucides!, fat: a.lipides! },
     ...{ fiber: a.fibres ?? null, sugars: a.sucres ?? null, salt: null },
   })),
@@ -75,7 +75,7 @@ test('scénario de référence, étapes 1 à 5, 8, 10 et 11', async (t) => {
   await t.test('3. changer les portions, puis les calories', async () => {
     await setEntry(db, lunch, { portions: 2 });
     near((await total(lunch)).kcal, 791.08);
-    assert.equal((await entryView(db, lunch))!.lines.find((line) => line.id === riceLine)!.quantity, 150);
+    assert.equal((await entryView(db, lunch))!.lines.find((line) => line.id === riceLine)!.quantity, 300); // dans ma part (J3)
     const one = (await total(lunch)).kcal / 2;
     await setEntry(db, lunch, { portions: 600 / one });
     near((await total(lunch)).kcal, 600);

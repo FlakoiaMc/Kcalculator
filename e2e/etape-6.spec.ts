@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFood, openApp } from './app.ts';
+import { addFood, openApp, plus } from './app.ts';
 
 /**
  * Recette de l'étape 6 (PRD, parties 12 et 17), par l'écran seul : un repas devient une recette, se note au poids, se copie
@@ -56,9 +56,10 @@ test('étape 6 un repas devient une recette ; la modifier ne change pas le repas
   await button(page, 'Retour').click();
   await expect(main(page).getByText(kcal('326')).first(), 'le repas noté ne bouge pas (R5)').toBeVisible();
 
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await search(page).fill('riz de midi');
-  await page.getByRole('dialog').getByRole('button', { name: /^Riz de midi/ }).first().click();
+  await button(page, 'Plus : Riz de midi').click();
+  await button(page, 'Choisir ma part').click();
   const portion = page.getByRole('dialog', { name: /Riz de midi|Portion/ });
   await portion.getByRole('radio', { name: /servi|poids|grammes/i }).click();
   await portion.getByRole('textbox').fill('250');
@@ -70,7 +71,7 @@ test('étape 6 un repas devient une recette ; la modifier ne change pas le repas
 
 test('étape 6 une étoile met l’aliment en tête de la feuille d’ajout', async ({ page }) => {
   await lunch(page);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await search(page).fill('comté');
   await button(page, 'Plus : Comté').click();
   await button(page, 'Mettre en favori').click();

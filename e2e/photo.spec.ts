@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude, meal } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -34,10 +34,10 @@ async function shoot(page: Page, name: string) {
 test('I5 une photo en quatre gestes : son entrée au journal, à l’heure du moment', async ({ page }) => {
   const calls = await fakeClaude(page, () => meal({ nom: 'riz blanc', etat: 'cuit', grammes: 150 }));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await expect(button(page, 'Étiquette')).toBeVisible();
   await checkScreen(page, 'saisie-facons');
-  expect(await shoot(page, 'Photo')).toBe('environment');
+  expect(await shoot(page, 'Photo du plat')).toBe('environment');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText(/12:3\d/)).toBeVisible();
   await expect.poll(() => calls.filter(({ usage }) => usage === 'analyse').length).toBe(1);
@@ -47,26 +47,26 @@ test('I5 une photo en quatre gestes : son entrée au journal, à l’heure du mo
 test('I5 le texte déjà tapé part comme note, avec une photo de la photothèque', async ({ page }) => {
   const calls = await fakeClaude(page, () => meal({ nom: 'riz blanc', etat: 'cuit', grammes: 150 }));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill('sans la sauce');
   expect(await shoot(page, 'Photothèque')).toBeNull();
   await expect.poll(() => calls[0]?.text).toContain('sans la sauce');
   expect(calls[0]!.photo).toBeGreaterThan(0);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await expect(field(page)).toHaveValue('');
 });
 
 test('I4 une phrase en deux gestes : dès trois lettres, une entrée à son nom', async ({ page }) => {
   const calls = await fakeClaude(page, () => new Promise(() => {}));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill('bl');
   await expect(button(page, 'Créer “bl”')).toBeVisible();
-  await expect(button(page, "Détailler avec l'IA")).toHaveCount(0);
+  await expect(button(page, 'Détailler avec Claude')).toHaveCount(0);
   await field(page).fill('plat de mamie');
-  await expect(button(page, "Détailler avec l'IA")).toBeVisible();
+  await expect(button(page, 'Détailler avec Claude')).toBeVisible();
   await checkScreen(page, 'saisie-phrase');
-  await button(page, "Détailler avec l'IA").dblclick();
+  await button(page, 'Détailler avec Claude').dblclick();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('plat de mamie')).toHaveCount(1);
   await expect.poll(() => calls.length).toBe(1);
@@ -76,17 +76,17 @@ test('I4 une phrase en deux gestes : dès trois lettres, une entrée à son nom'
 test('I5 sans clé, une photo le dit et mène à Réglages ; rien n’est mis en attente', async ({ page }) => {
   await fakeClaude(page, () => meal(), { key: null });
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
-  for (const name of ['Photo', 'Photothèque']) {
+  await plus(page).click();
+  for (const name of ['Photo du plat', 'Photothèque']) {
     await button(page, name).click();
     await expect(page.getByText(NO_KEY)).toBeVisible();
     await page.goBack();
     await expect(page.getByText(NO_KEY)).toBeHidden();
   }
-  await button(page, 'Photo').click();
+  await button(page, 'Photo du plat').click();
   await checkScreen(page, 'saisie-sans-cle');
   await button(page, 'Ouvrir Réglages').click();
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
   await button(page, 'Accueil').click();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
 });

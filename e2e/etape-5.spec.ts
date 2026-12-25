@@ -63,10 +63,11 @@ test('étape 5 un objectif crée son setup ; « seche » le retrouve ; revenir a
   await button(page, /^Setup/).click();
   await button(page, /^Sèche(?! agressive)/).click();
   await button(page, 'Utiliser').click();
-  await page.getByRole('searchbox').fill('seche');
+  const search = page.getByRole('searchbox', { name: 'Chercher un setup' }); // l'estimation, qui s'en va, en a un pour les sports
+  await search.fill('seche');
   await expect(page.getByRole('button', { name: /^Sèche/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Mes cibles/ })).toHaveCount(0);
-  await page.getByRole('searchbox').fill('');
+  await search.fill('');
   await page.getByRole('button', { name: /^Mes cibles/ }).click();
   await button(page, 'Retour').click();
   await expect(field(page, 'Calories')).toHaveValue(/^2.200$/);

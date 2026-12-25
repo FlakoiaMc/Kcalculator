@@ -1,0 +1,73 @@
+/* Matin, Midi, Soir : où ira ce qu'on ajoute (J31). La choisie prend sa couleur (E3). */
+.track {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 28px;
+  background: var(--fill);
+}
+
+.option {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  min-width: 0;
+}
+
+.option > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 46px;
+  border-radius: 23px;
+  font: var(--t-body);
+  /* Trois noms courts sur une ligne, même à 320 px en très grand texte. */
+  font-size: min(0.8824rem, 6.4vw);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+  transition: background-color 0.25s;
+}
+
+.option > input:checked + span {
+  background: var(--tile);
+  color: var(--on-tile);
+}
+
+[data-keys] .option > input:focus-visible + span {
+  outline: 2px solid var(--text);
+}
+
+.breakfast {
+  --tile: var(--morning-tile);
+  --on-tile: var(--morning-text);
+}
+
+.lunch {
+  --tile: var(--noon-tile);
+  --on-tile: var(--noon-text);
+}
+
+.dinner {
+  --tile: var(--evening-tile);
+  --on-tile: var(--evening-text);
+}
+
+/* En très grand texte, le mot suffit. */
+@media (max-width: 22rem) {
+  .option svg {
+    display: none;
+  }
+}

@@ -1,12 +1,11 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, skipWelcome } from './app.ts';
+import { openApp, plus, skipWelcome } from './app.ts';
 import { DIST, publish } from './publication.ts';
 
 /** L'accueil est affiché, donc la base est ouverte. */
-const add = (page: Page) => page.getByRole('button', { name: 'Ajouter', exact: true });
-const shown = (page: Page) => expect(add(page)).toBeVisible();
+const shown = (page: Page) => expect(plus(page)).toBeVisible();
 const cached = (page: Page) => page.evaluate(async () => void (await navigator.serviceWorker.ready));
 
 test.use({ serviceWorkers: 'allow' });
@@ -32,7 +31,7 @@ test('partie 15 ouverte une fois, réseau coupé : rechargée ou rouverte, elle 
   const site = await publish();
   await page.goto(site.url);
   await cached(page);
-  await add(page).click();
+  await plus(page).click();
   await field(page).fill('œuf');
   await expect(first(page)).toHaveText(/^Oeuf cru.*140\skcal/);
   await page.waitForTimeout(500); // le temps d'écrire le brouillon (D4)
@@ -89,7 +88,7 @@ test.describe('avant l’installation', () => {
       await route.abort('internetdisconnected');
     });
     await openApp(page);
-    await add(page).click();
+    await plus(page).click();
     await expect(page.getByText("La base d'aliments se prépare.")).toBeVisible();
 
     // Réseau coupé pendant la copie : elle reprend à son retour.
@@ -104,7 +103,7 @@ test.describe('avant l’installation', () => {
   test('règle 6 Ciqual n’arrive pas, alors que le téléphone se croit en ligne : ça se dit, puis ça se réessaie seul', async ({ page }) => {
     await page.route('**/ciqual.sqlite', (route) => route.fulfill({ status: 503 }));
     await openApp(page, { now: '2026-12-24T12:30' });
-    await add(page).click();
+    await plus(page).click();
     await expect(page.getByText("La base d'aliments se chargera dès que tu auras du réseau.")).toBeVisible();
     await expect(page.getByText('Quelque chose n’a pas marché')).toHaveCount(0);
     await page.unrouteAll();

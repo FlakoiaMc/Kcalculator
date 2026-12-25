@@ -14,9 +14,24 @@ export const eatenOf = (fact: DayFact | undefined): number | null =>
 export interface Weighing {
   day: string;
   kg: number;
+  /** En %. Absente ou null : pas mesurée ce jour-là, jamais zéro (S25, règle 3). */
+  body_fat?: number | null;
 }
 
-/** La part du chemin faite, de la première pesée au poids visé. null : il était déjà atteint au départ. */
+/** Ce qui se suit et se vise, sous le nom de sa colonne : le poids, ou la masse grasse (S25). */
+export type Measure = 'kg' | 'body_fat';
+
+/** Un point d'une courbe. */
+export interface Reading {
+  day: string;
+  value: number;
+}
+
+/** Les pesées qui portent cette mesure, et elle seule. */
+export const readings = (list: readonly Weighing[], measure: Measure): Reading[] =>
+  list.flatMap(({ day, [measure]: value }) => (value == null ? [] : [{ day, value }]));
+
+/** La part du chemin faite, de la première mesure à celle qui est visée. null : elle était déjà atteinte au départ. */
 export function goalShare(first: number, last: number, goal: number): number | null {
   if (first === goal) return null;
   return Math.min(Math.max((last - first) / (goal - first), 0), 1);
@@ -26,20 +41,20 @@ export function goalShare(first: number, last: number, goal: number): number | n
 const SLACK = { 7: 3, 30: 7, 90: 15 } as const;
 type Period = keyof typeof SLACK;
 
-/** L'écart entre la dernière pesée et celle d'il y a `days` jours. null : pas de pesée d'alors, ni assez près pour en tenir lieu. */
-export function change(list: readonly Weighing[], days: Period, today: string): number | null {
+/** L'écart entre la dernière mesure et celle d'il y a `days` jours. null : pas de mesure d'alors, ni assez près pour en tenir lieu. */
+export function change(list: readonly Reading[], days: Period, today: string): number | null {
   const last = list.at(-1);
   const from = list.findLast(({ day }) => day <= addDays(today, -days));
   if (!last || !from || from === last || from.day < addDays(today, -days - SLACK[days])) return null;
-  return roundTo(last.kg - from.kg, 1);
+  return roundTo(last.value - from.value, 1);
 }
 
 /** « Variations » : 7, 30, 90 jours et depuis le début. */
-export function changes(list: readonly Weighing[], today: string): { label: string; kg: number | null }[] {
-  const whole = list.length > 1 ? roundTo(list.at(-1)!.kg - list[0]!.kg, 1) : null;
+export function changes(list: readonly Reading[], today: string): { label: string; by: number | null }[] {
+  const whole = list.length > 1 ? roundTo(list.at(-1)!.value - list[0]!.value, 1) : null;
   return [
-    ...([7, 30, 90] as const).map((days) => ({ label: `${days}\u00a0jours`, kg: change(list, days, today) })),
-    { label: 'Depuis le début', kg: whole },
+    ...([7, 30, 90] as const).map((days) => ({ label: `${days}\u00a0jours`, by: change(list, days, today) })),
+    { label: 'Depuis le début', by: whole },
   ];
 }
 

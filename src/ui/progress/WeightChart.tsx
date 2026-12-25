@@ -2,22 +2,32 @@ import { useState } from 'react';
 import { dayLong, dayTitle, daysBetween } from '../../core/day.ts';
 import { Chart, yOf } from './Chart.tsx';
 import { weightScale } from './scale.ts';
-import { smoothPath, type Weighing } from '../../core/trends.ts';
-import { fmtKg, shortDay } from './words.ts';
+import { smoothPath, type Measure, type Reading } from '../../core/trends.ts';
+import { MEASURES } from './body/measure.ts';
+import { shortDay } from './words.ts';
 import styles from './Progress.module.css';
 
-/** La courbe du poids, dès deux pesées, avec le poids visé (S2). Un trait neutre : monter ou descendre ne se juge pas. */
-export function WeightChart({ list, goal, today }: { list: readonly Weighing[]; goal: number | null; today: string }) {
+interface WeightChartProps {
+  measure: Measure;
+  /** Deux au moins, la plus ancienne d'abord. */
+  list: readonly Reading[];
+  goal: number | null;
+  today: string;
+}
+
+/** La courbe du poids, ou de la masse grasse, dès deux mesures, avec ce qui est visé (S2, S25). Un trait neutre : monter ou descendre ne se juge pas. */
+export function WeightChart({ measure, list, goal, today }: WeightChartProps) {
+  const { name, text, goal: goalName } = MEASURES[measure];
   const [picked, pick] = useState<string>();
   const first = list[0]!;
   const last = list.at(-1)!;
   const shown = list.find(({ day }) => day === picked);
-  const scale = weightScale([...list.map(({ kg }) => kg), ...(goal === null ? [] : [goal])]);
+  const scale = weightScale([...list.map(({ value }) => value), ...(goal === null ? [] : [goal])]);
   const length = daysBetween(first.day, last.day);
   const at = (day: string) => daysBetween(first.day, day) / length;
   const x = (day: string) => `${100 * at(day)}%`;
-  const y = (kg: number) => `${yOf(kg, scale)}%`;
-  const line = smoothPath(list.map(({ day, kg }) => ({ x: 100 * at(day), y: yOf(kg, scale) })));
+  const y = (value: number) => `${yOf(value, scale)}%`;
+  const line = smoothPath(list.map(({ day, value }) => ({ x: 100 * at(day), y: yOf(value, scale) })));
 
   const pickNearest = (point: number | null) => {
     if (point === null) return pick(undefined);
@@ -35,13 +45,13 @@ export function WeightChart({ list, goal, today }: { list: readonly Weighing[]; 
             x: 100 * at(shown.day),
             content: (
               <>
-                <strong>{fmtKg(shown.kg)}</strong>
+                <strong>{text(shown.value)}</strong>
                 <span>{dayTitle(shown.day, today)}</span>
               </>
             ),
           }
         }
-        table={{ caption: 'Poids', head: ['Jour', 'Poids'], rows: list.map(({ day, kg }) => [dayLong(day, today), fmtKg(kg)]) }}
+        table={{ caption: name, head: ['Jour', name], rows: list.map(({ day, value }) => [dayLong(day, today), text(value)]) }}
       >
         <svg className={styles.drawing} viewBox="0 0 100 100" preserveAspectRatio="none">
           <linearGradient id="weight-fade" x2="0" y2="1">
@@ -57,7 +67,7 @@ export function WeightChart({ list, goal, today }: { list: readonly Weighing[]; 
           {list
             .filter((item) => item === shown || item === last)
             .map((item) => (
-              <circle key={item.day} className={styles.dot} cx={x(item.day)} cy={y(item.kg)} r={item === shown ? 7 : 5} />
+              <circle key={item.day} className={styles.dot} cx={x(item.day)} cy={y(item.value)} r={item === shown ? 7 : 5} />
             ))}
         </svg>
       </Chart>
@@ -65,7 +75,7 @@ export function WeightChart({ list, goal, today }: { list: readonly Weighing[]; 
         <p className={styles.legend}>
           <span>
             <span className={styles.goalKey} aria-hidden="true" />
-            {`Poids visé : ${fmtKg(goal)}`}
+            {`${goalName} : ${text(goal)}`}
           </span>
         </p>
       )}

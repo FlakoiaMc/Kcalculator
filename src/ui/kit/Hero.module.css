@@ -1,0 +1,74 @@
+div.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  /* Une carte de plus : `div`, pour passer devant .panel quel que soit l'ordre des feuilles de style. */
+  padding: 18px 16px 16px;
+}
+
+/* La jauge garde sa largeur ; ce qui la suit prend toute la carte. */
+.hero > * {
+  width: 100%;
+}
+
+.big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--size-touch);
+  transition: opacity 0.2s;
+}
+
+.big:active {
+  opacity: 0.55;
+}
+
+/* Tout ce qui est dans l'arc suit sa largeur : même en très grand texte, rien ne touche les blocs. */
+.number {
+  font: var(--t-giant);
+  font-size: min(4rem, 20.9cqi, calc(84cqi / var(--chars)));
+  letter-spacing: var(--t-giant-tracking);
+  white-space: nowrap;
+}
+
+.small {
+  margin-top: 2px;
+  font: var(--t-body);
+  font-size: min(0.8824rem, 5.4cqi);
+  font-weight: 600;
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+}
+
+.prefix {
+  margin: 0 0 -1cqi;
+  font-size: min(0.7647rem, 4.6cqi);
+  line-height: 1.1;
+}
+
+/* Le budget est dépassé : le mot se lit sur l'encre, comme les hachures (E4). */
+.over {
+  margin-top: 4px;
+  padding: 3px 12px 4px;
+  border-radius: 13px;
+  background: var(--text);
+  font-weight: 700;
+  color: var(--card);
+}
+
+/* « au moins 120 kcal de trop » : les trois lignes se serrent, sinon la première touche les blocs à 320 px. */
+.prefix ~ .over {
+  margin-top: 1cqi;
+  padding: 0.4cqi 12px 0.8cqi;
+}
+
+.chip {
+  display: flex;
+  margin-top: 2px;
+}
+
+.chip > button {
+  font-size: min(0.8235rem, 5.2cqi);
+}

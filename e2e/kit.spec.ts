@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { audit } from './ecran.ts';
 
 /**
@@ -120,7 +120,7 @@ test.describe('feuille', () => {
   });
 
   test('confirmation : « Annuler » ne fait rien ; l’action ferme la feuille, puis agit', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     const ask = page.getByRole('button', { name: 'Confirmer' });
     const question = sheet(page, 'Supprimer « Pain maison » ?');
     await ask.click();
@@ -214,7 +214,7 @@ test.describe('clavier', () => {
 
 test.describe('panne', () => {
   test('un écran qui plante se retire : une fois l’erreur lue, l’écran du dessous répond', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     await page.getByRole('button', { name: 'Écran qui plante' }).click();
     const panel = page.getByRole('alertdialog');
     await expect(panel).toContainText('panne inventée');
@@ -224,7 +224,7 @@ test.describe('panne', () => {
   });
 
   test('un onglet qui plante laisse les autres en service et se relance', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     await page.getByRole('button', { name: 'Onglet qui plante' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Fermer' }).click();
     await page.getByRole('button', { name: 'Accueil' }).click();
@@ -304,7 +304,7 @@ test.describe('saisie interrompue', () => {
     test('D4 la recherche revient à chaque relance ; terminée, elle ne revient plus', async ({ page }) => {
       const field = page.getByLabel('Chercher un aliment');
       await openApp(page, { seed: async () => {} });
-      await add(page).click();
+      await plus(page).click();
       await field.fill('quinoua');
       for (const time of ['première', 'seconde']) {
         await page.waitForTimeout(500); // le temps de l'écrire
@@ -447,7 +447,7 @@ test.describe('champs', () => {
   const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 
   test('nombre : « , » ou « . », écrit à la française une fois quitté', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     const weight = field(page, 'Poids');
     await expect(weight).toHaveAttribute('inputmode', 'decimal');
     for (const text of ['81,4', '81.4', ' 81,40 ']) {
@@ -472,7 +472,7 @@ test.describe('champs', () => {
 
   test('J14 nombre : un chiffre tapé aussitôt après le toucher n’est pas repris par la sélection', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-24T12:40') });
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     await page.clock.pauseAt(new Date('2026-12-24T12:41'));
     const weight = field(page, 'Poids');
     await weight.tap();
@@ -515,7 +515,7 @@ test.describe('champs', () => {
   });
 
   test('nombre facultatif : vidé, il redevient inconnu et montre « ? »', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     const weight = field(page, 'Poids');
     await weight.fill('81');
     await weight.blur();
@@ -541,7 +541,7 @@ test.describe('champs', () => {
   });
 
   test('compteur : au bout, le bouton est grisé', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     const counter = page.getByRole('group', { name: 'Compteur' });
     const [less, more] = [counter.getByRole('button', { name: 'Moins' }), counter.getByRole('button', { name: 'Plus' })];
     await more.click();
@@ -552,7 +552,7 @@ test.describe('champs', () => {
   });
 
   test('pastilles : de vrais boutons radio, au doigt et au clavier', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     const chips = page.getByRole('radiogroup', { name: 'Pastilles' });
     await expect(chips.getByRole('radio', { name: 'g', exact: true })).toBeChecked();
     await chips.getByRole('radio', { name: 'œuf sans coquille' }).tap();
@@ -573,14 +573,16 @@ test.describe('champs', () => {
     await expect(name).toHaveValue('Salade de lentilles, carottes râpées, jambon et une tranche de pain');
   });
 
-  test('jour, heure, repas : trois pastilles qui ouvrent un choix', async ({ page }) => {
+  test('jour, heure, section : trois pastilles qui ouvrent un choix', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-24T12:40'));
     await open(page);
     await page.getByRole('button', { name: /^Oeuf cru, riz/ }).click();
     await page.getByLabel('Heure').fill('19:45');
     await expect(page.getByLabel('Heure')).toHaveValue('19:45');
-    await page.getByRole('combobox', { name: 'Repas' }).selectOption({ label: 'Dîner' });
-    await expect(page.getByRole('combobox', { name: 'Repas' })).toHaveValue('dinner');
+    const section = page.getByRole('combobox', { name: 'Section' });
+    await expect(section.getByRole('option')).toHaveText(['Matin', 'Midi', 'Soir']);
+    await section.selectOption({ label: 'Soir' });
+    await expect(section).toHaveValue('dinner');
     await page.getByRole('button', { name: "Jour, Aujourd'hui" }).click();
     await page.getByRole('button', { name: 'mardi 22 décembre' }).click();
     await expect(page.getByRole('button', { name: 'Jour, mardi 22 décembre' })).toBeVisible();
@@ -590,7 +592,7 @@ test.describe('champs', () => {
 test.describe('annonce', () => {
   test('part après 5 s ; la suivante la remplace', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-24T12:40') });
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     await page.clock.pauseAt(new Date('2026-12-24T12:41'));
     const status = page.getByRole('status');
     await page.getByRole('button', { name: 'Annonce longue' }).click();
@@ -603,7 +605,7 @@ test.describe('annonce', () => {
   });
 
   test('« Annuler » touché deux fois de suite n’atteint pas ce qu’il y a dessous', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     await page.getByRole('button', { name: 'Annonce', exact: true }).click();
     const undo = page.getByRole('button', { name: 'Annuler' });
     await expect(undo).toBeVisible();
@@ -687,7 +689,7 @@ test.describe('jours', () => {
 });
 
 test('calendrier, plusieurs jours : chaque toucher en ajoute ou en retire un', async ({ page }) => {
-  await page.goto('./?tab=progress');
+  await page.goto('./?tab=analysis');
   const day = (name: string, pressed: boolean) => page.getByRole('button', { name, exact: true, pressed });
   await day('vendredi 25 décembre', true).tap();
   await day('dimanche 27 décembre', false).tap();
@@ -707,7 +709,7 @@ test.describe('panneau d’erreur', () => {
   test('texte à copier, sans clé ; rien d’autre ne répond avant de le fermer', async ({ page, context, browserName }) => {
     const chromium = browserName === 'chromium'; // le seul à laisser un essai lire le presse-papiers
     if (chromium) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     await page.getByRole('button', { name: 'Erreur', exact: true }).click();
     const panel = page.getByRole('alertdialog', { name: "Quelque chose n'a pas marché." });
     await expect(panel).toContainText('CHECK constraint failed');
@@ -715,7 +717,7 @@ test.describe('panneau d’erreur', () => {
     await expect(page.getByRole('button')).toHaveCount(2);
     await panel.getByRole('button', { name: 'Copier' }).click();
     await expect(panel.getByRole('button', { name: 'Copié' })).toBeVisible();
-    if (chromium) expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Écran : Progrès\s+Code : Error\s+Message : CHECK/);
+    if (chromium) expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Écran : Analyse\s+Code : Error\s+Message : CHECK/);
     await panel.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.getByRole('button', { name: 'Erreur', exact: true })).toBeVisible();
   });
@@ -730,11 +732,11 @@ test.describe('affichage', () => {
     menu: ['tab=home', /^Plus : Oeuf/],
     'entrée, une ligne ouverte': ['tab=home', /^Oeuf cru, riz/, /^Riz blanc/],
     cibles: ['tab=home', /^1.961 − 633$/],
-    'fiche d’aliment': ['tab=progress', "Fiche d'aliment"],
-    composants: ['tab=progress'],
-    annonce: ['tab=progress', 'Annonce longue'],
-    confirmation: ['tab=progress', 'Confirmer'],
-    erreur: ['tab=progress', 'Erreur'],
+    'fiche d’aliment': ['tab=analysis', "Fiche d'aliment"],
+    composants: ['tab=analysis'],
+    annonce: ['tab=analysis', 'Annonce longue'],
+    confirmation: ['tab=analysis', 'Confirmer'],
+    erreur: ['tab=analysis', 'Erreur'],
     icônes: ['tab=settings'],
   };
   // Dans ce WebKit, la hampe du grand chiffre dépasse son bouton de 9 px sans être coupée (overflow visible) : même
@@ -742,7 +744,7 @@ test.describe('affichage', () => {
   const INK = /^hors de son cadre : \S+ \([\d\s]+<span>\)$/;
   for (const [name, [query, ...taps]] of Object.entries(VIEWS)) {
     test(`${name} : 44 px sous le doigt, contraste de 4,5, rien de coupé jusqu’à 320 px et 200 % de texte`, async ({ page, browserName }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' }); // l'iPhone est en sombre, l'appli reste claire (E1)
       for (const [width, text] of [[390, 100], [320, 100], [390, 200], [320, 200]] as const) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(`./?${query}&text=${text}`);
@@ -751,11 +753,8 @@ test.describe('affichage', () => {
           await button.evaluate((element) => element.scrollIntoView({ block: 'center' })); // sinon la barre d'onglets le couvre
           await button.click();
         }
-        for (const colorScheme of ['light', 'dark'] as const) {
-          await page.emulateMedia({ colorScheme });
-          const problems = (await page.evaluate(audit)).filter((problem) => browserName !== 'webkit' || !INK.test(problem));
-          expect.soft(problems, `${width} px, texte à ${text} %, ${colorScheme}`).toEqual([]);
-        }
+        const problems = (await page.evaluate(audit)).filter((problem) => browserName !== 'webkit' || !INK.test(problem));
+        expect.soft(problems, `${width} px, texte à ${text} %`).toEqual([]);
       }
     });
   }
@@ -792,13 +791,23 @@ test.describe('affichage', () => {
   });
 
   test('le texte ne se sélectionne pas, sauf dans un champ et dans l’erreur à copier', async ({ page }) => {
-    await page.goto('./?tab=progress');
+    await page.goto('./?tab=analysis');
     const selection = () => page.evaluate(() => getSelection()!.toString().trim());
     await page.getByRole('heading', { name: 'Boutons' }).dblclick();
     expect(await selection()).toBe('');
     await page.getByRole('button', { name: 'Erreur', exact: true }).click();
-    await page.getByText('CHECK constraint').dblclick();
-    expect(await selection()).not.toBe('');
+    const report = page.getByText('CHECK constraint');
+    // Sur un mot : entre deux, WebKit ne prend que l'espace.
+    const position = await report.evaluate((element) => {
+      const text = element.firstChild!;
+      const range = document.createRange();
+      range.setStart(text, text.textContent!.indexOf('CHECK'));
+      range.setEnd(text, range.startOffset + 5);
+      const [word, box] = [range.getBoundingClientRect(), element.getBoundingClientRect()];
+      return { x: word.x - box.x + word.width / 2, y: word.y - box.y + word.height / 2 };
+    });
+    await report.dblclick({ position });
+    expect(await selection()).toBe('CHECK');
   });
 });
 

@@ -1,0 +1,16 @@
+# Version low FODMAP d'une recette (R17) : ce qui se retire, ce qui se remplace. Trois changements au plus.
+# Un aliment remplaçant prend le poids de l'ancien ; ses valeurs viennent de la fiche citée. Ciqual n'a pas de produit sans lactose : mêmes valeurs que l'ordinaire.
+de;par;fiche;condition
+oignon, échalote, poireau, ail, ail en poudre, oignon en poudre;rien;;
+oignon nouveau;ciboulette, 10 g par part;11003;
+lait;lait sans lactose;celle du lait;
+crème entière;crème sans lactose;celle de la crème;
+yaourt;yaourt sans lactose;celle du yaourt;
+farine de blé;farine sans gluten;celle de la farine;sans levure de boulanger : un pain ou une brioche ne se remplace pas
+pâtes, nouille aux œufs, nouille udon;pâtes sans gluten;celle des pâtes;
+pain, chapelure;pain sans gluten;7130;
+semoule, couscous, boulgour;quinoa;celle du quinoa cuit;
+bouillon, bouillon cube;bouillon sans ail ni oignon;celle du bouillon;
+miel;sirop d'érable;31034;
+poivron rouge, poivron jaune;poivron vert;20086;
+champignon;pleurote;celle de la pleurote;

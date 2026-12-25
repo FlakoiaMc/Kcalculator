@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dayTitle } from '../../core/day.ts';
 import { fmt, fmtGrams, fmtKcal, headline } from '../../core/format.ts';
+import { dayBlocks } from '../../core/gauge.ts';
 import {
   Badge, Button, EmptyState, FloatingButton, Hero, List, MacroDots, MACROS, Page, Row, Section, StatCard, StatRow, WeekStrip,
 } from '../kit/index.ts';
@@ -42,13 +43,15 @@ export function DemoHome() {
       <WeekStrip day={day} today={today} onPick={setDay} />
       <Hero
         {...headline({ budget, eaten, unknown: 0, mode })}
-        ratio={eaten / budget}
+        blocks={dayBlocks({ breakfast: eaten / 3, lunch: eaten / 2, dinner: eaten / 6 }, budget)}
+        over={eaten > budget}
         onPress={() => setMode(mode === 'eaten' ? 'remaining' : 'eaten')}
-      >
-        <Button onPress={() => push({ name: 'targets' })}>
-          {fmt(budget)} − {fmt(eaten)}
-        </Button>
-      </Hero>
+        chip={
+          <Button small onPress={() => push({ name: 'targets' })}>
+            {`${fmt(budget)} − ${fmt(eaten)}`}
+          </Button>
+        }
+      />
       <StatRow>
         {MACROS.map(({ key, label }) => (
           <StatCard
@@ -71,10 +74,10 @@ export function DemoHome() {
         </EmptyState>
       ) : (
         <>
-          <Section title="Petit-déjeuner" aside={fmtKcal(237)}>
+          <Section title="Matin" aside={fmtKcal(237)}>
             <List>{entry('Yaourt nature, flocon d’avoine, banane', '08:10', 237, { protein: 9, carbs: 41, fat: 4 })}</List>
           </Section>
-          <Section title="Déjeuner" aside="au moins 396 kcal">
+          <Section title="Midi" aside="au moins 396 kcal">
             <List>
               {entry('Oeuf cru, riz blanc, tomate sans précision', '12:30', 396, { protein: 18, carbs: 54, fat: 11 }, true)}
               {entry('Barre aux céréales du placard', '13:05', null, { protein: null, carbs: null, fat: null })}

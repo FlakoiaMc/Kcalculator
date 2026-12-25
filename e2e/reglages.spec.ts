@@ -102,6 +102,7 @@ test("D8 Sources porte les deux mentions ; ses liens s'ouvrent hors de l'appli",
   await expect(page.getByText(`Empreinte de la table : ${CIQUAL_VERSION}`), 'A7').toBeVisible();
   await expect(page.getByRole('link', { name: 'Licence CC BY 4.0' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Licence ODbL' })).toBeVisible();
+  for (const mention of ['TheMealDB', 'Ademe', 'Monash University', 'CC BY-SA']) await expect(page.getByText(mention).first()).toBeAttached();
   await checkScreen(page, 'sources');
 
   await context.route(/^https:/, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
@@ -115,5 +116,5 @@ test("D8 Sources porte les deux mentions ; ses liens s'ouvrent hors de l'appli",
 
 test('D8 README.md porte les mêmes mentions', async () => {
   const readme = await readFile('README.md', 'utf8');
-  for (const mention of [ANSES, 'CC BY 4.0', 'Open Food Facts', 'ODbL']) expect(readme).toContain(mention);
+  for (const mention of [ANSES, 'CC BY 4.0', 'Open Food Facts', 'ODbL', 'CC BY-SA', 'TheMealDB', 'Ademe', 'Monash University', 'Manrope']) expect(readme).toContain(mention);
 });

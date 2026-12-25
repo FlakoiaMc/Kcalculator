@@ -5,7 +5,7 @@ import { addFood as addLine, createEntry } from '../src/db/journal.ts';
 import { createRecipe } from '../src/db/recipes.ts';
 import { saveTargets } from '../src/db/targets.ts';
 import { writeState } from '../src/db/state.ts';
-import { databaseFile, openApp } from './app.ts';
+import { databaseFile, openApp, plus } from './app.ts';
 import { fakeClaude, meal } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -21,7 +21,9 @@ async function lunch(db: Db, open = true) {
   for (const code of ['9104', '13039', '22000']) await addLine(db, entryId, await idOf(db, code), g(100));
   if (open) await writeState(db, 'draft.decor', { value: 0, layers: [{ id: 1, kind: 'screen', screen: { name: 'entry', entryId } }], day: DAY, leftOn: DAY });
 }
-const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: new RegExp(`^${name}`) });
+/** La rangée entière : le nom d'un côté, la quantité de l'autre (J35). */
+const line = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
+const row = (page: Page, name: string) => line(page, name).getByRole('button', { name: new RegExp(`^${name}`) });
 async function dropRice(page: Page) {
   await page.getByRole('button', { name: /^Plus : Riz blanc/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
@@ -35,10 +37,10 @@ test('J15 « Annuler » le retrait d’une ligne garde la quantité changée ent
   const field = page.getByRole('textbox', { name: 'Quantité' });
   await field.fill('250');
   await field.press('Enter');
-  await expect(row(page, 'Pomme')).toContainText('250 g');
+  await expect(line(page, 'Pomme')).toContainText('250 g');
   await button(page, 'Annuler').click();
   await expect(row(page, 'Riz blanc')).toBeVisible();
-  await expect(row(page, 'Pomme')).toContainText('250 g');
+  await expect(line(page, 'Pomme')).toContainText('250 g');
 });
 
 test('J15 « Annuler » le retrait d’une ligne garde l’aliment ajouté entre-temps', async ({ page }) => {
@@ -139,7 +141,7 @@ for (const place of ['indexeddb', 'opfs'] as const)
     test.skip(place === 'opfs' && browserName === 'webkit');
     if (place === 'opfs') {
       await openApp(page, { storage: 'opfs' });
-      await expect(button(page, 'Ajouter')).toBeVisible();
+      await expect(plus(page)).toBeVisible();
     } else {
       await openApp(page, { now, seed: (db) => lunch(db, false) });
       await expect(page.getByRole('listitem').filter({ hasText: 'Riz blanc' })).toBeVisible();
@@ -195,9 +197,9 @@ test('D13 D9 D7 base disparue : un fichier refusé le dit, une sauvegarde ramèn
 test('D13 D9 base disparue, « Repartir de zéro » : un journal vide, sans reposer la question', async ({ page }) => {
   await lost(page);
   await button(page, 'Repartir de zéro').click();
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await page.reload();
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
 });
 
 test('mesure : deux ans de données', async ({ page }) => {
@@ -229,7 +231,7 @@ test('mesure : deux ans de données', async ({ page }) => {
     opens.push(Date.now() - t);
   }
   let t = Date.now();
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await expect(page.getByRole('searchbox', { name: 'Chercher un aliment' })).toBeVisible();
   const sheet = Date.now() - t;
   t = Date.now();
@@ -310,7 +312,7 @@ test('J14 D4 une quantité tapée, l’appli tuée sans quitter le champ : elle 
   await page.waitForTimeout(1000);
   await page.reload();
   if (!(await page.getByRole('textbox', { name: 'Nom' }).isVisible())) await button(page, /^(Riz blanc|Pomme|Oeuf).*/).first().click();
-  await expect(row(page, 'Pomme')).toContainText('250 g');
+  await expect(line(page, 'Pomme')).toContainText('250 g');
 });
 
 test('J15 R1 « Annuler » le retrait d’une ligne de recette garde la quantité changée entre-temps', async ({ page }) => {
@@ -327,8 +329,8 @@ test('J15 R1 « Annuler » le retrait d’une ligne de recette garde la quantit�
   const field = page.getByRole('textbox', { name: 'Quantité' });
   await field.fill('250');
   await field.press('Enter');
-  await expect(row(page, 'Pomme')).toContainText('250 g');
+  await expect(line(page, 'Pomme')).toContainText('250 g');
   await button(page, 'Annuler').click();
   await expect(row(page, 'Riz blanc')).toBeVisible();
-  await expect(row(page, 'Pomme')).toContainText('250 g');
+  await expect(line(page, 'Pomme')).toContainText('250 g');
 });

@@ -6,6 +6,7 @@ import { ageOn, BODY_LIMITS } from '../../core/estimate.ts';
 import { fmt, fmtGrams, fmtKcal, signed } from '../../core/format.ts';
 import { roundTo } from '../../core/numbers.ts';
 import type { Db } from '../../db/db.ts';
+import { NURSING_LOSS, NursingRows } from '../estimate/NursingRows.tsx';
 import { ignoreDoubleTap } from '../kit/press.ts';
 import { Button, List, MACROS, Panel, Row, StatCard, StatRow } from '../kit/index.ts';
 import { useLayer } from '../layer.ts';
@@ -29,7 +30,7 @@ const QUESTIONS: Record<Step, { title: string; help?: string }> = {
   day: { title: 'À quoi ressemble ta journée ?', help: 'Sans compter le sport.' },
   sport: { title: 'Combien de séances de sport par semaine ?', help: 'Facultatif.' },
   goal: { title: 'Quel est ton objectif ?', help: 'À droite, l’écart avec ce que tu dépenses.' },
-  weight: { title: 'Quel poids vises-tu ?', help: 'Facultatif. Il se trace sur la courbe de Progrès.' },
+  weight: { title: 'Quel poids vises-tu ?', help: 'Facultatif. Il se trace sur la courbe d’Analyse.' },
   plan: { title: 'Ton plan' },
 };
 
@@ -62,8 +63,8 @@ export function WelcomeScreen({ step }: { step: number }) {
   }, [top]);
   if (!known) return null;
 
-  const { sex, birth, height } = known.body;
-  const answers: Answers = { sex, birth, height, kg: known.kg, goalKg: known.goalKg, ...given };
+  const { sex, nursing, birth, height } = known.body;
+  const answers: Answers = { sex, nursing: nursing ?? null, birth, height, kg: known.kg, goalKg: known.goalKg, ...given };
   const name = STEPS[step]!;
   const plan = name === 'plan' ? planOf(answers, known.body, known.week, today) : null;
   const shown = plan?.floor ?? plan?.result;
@@ -148,7 +149,12 @@ function Question({ name, answers, today, onAnswer }: QuestionProps) {
         </>
       );
     case 'sex':
-      return <Options label="Sexe" layout="pair" options={SEXES} value={answers.sex} onChange={(sex) => onAnswer({ sex })} />;
+      return (
+        <div className={styles.fields}>
+          <Options label="Sexe" layout="pair" options={SEXES} value={answers.sex} onChange={(sex) => onAnswer({ sex })} />
+          {answers.sex === 'female' && <NursingRows nursing={answers.nursing ?? null} today={today} onChange={(nursing) => onAnswer({ nursing })} />}
+        </div>
+      );
     case 'birth':
       return (
         <div className={styles.fields}>
@@ -233,9 +239,12 @@ function Question({ name, answers, today, onAnswer }: QuestionProps) {
 function PlanView({ plan }: { plan: Plan | null }) {
   const hasKey = useHasKey();
   if (!plan) return <p className={styles.after}>Il manque une réponse. Reviens en arrière pour la donner.</p>;
-  const { result, floor, fitted } = plan;
+  const { input, result, floor, fitted } = plan;
   const { target, percents } = floor ?? result;
-  const message = [floor && floorText(result.target.kcal, result.bmr), fitted, problem(target)].filter(Boolean).join(' ');
+  const losing = GOALS.find(({ id }) => id === input.goal)!.delta < 0;
+  const message = [floor && floorText(result.target.kcal, result.rest), fitted, problem(target), result.milk > 0 && losing && NURSING_LOSS]
+    .filter(Boolean)
+    .join(' ');
   return (
     <>
       <div className={styles.plan}>
@@ -260,7 +269,7 @@ function PlanView({ plan }: { plan: Plan | null }) {
       <p className={styles.after}>Tu pourras tout changer dans Cibles.</p>
       {!hasKey && (
         <List>
-          <Row icon="key" title="Photo et étiquette" detail="Claude les lit, avec une clé à ajouter dans Réglages." />
+          <Row icon="key" title="Photo, frigo et étiquette" detail="Claude les lit, avec une clé à ajouter dans Réglages." />
         </List>
       )}
       <p className={styles.note}>Calcul à 12 % près. Il ne remplace pas un avis médical.</p>

@@ -6,7 +6,7 @@ import { buildPack } from './write.ts';
 
 const product = (code: string, name: string, brand: string | null = null): PackProduct => ({
   code, name, brand, basis: 'g', kcal: 387, protein: 8, carbs: 65, fat: 10, fiber: null, sugars: 0, salt: 0.11,
-  serving: 30, content: null, scans: 9,
+  serving: 30, content: null, image: 'front_fr.4', dish: 0, family: 'refined_grain', scans: 9,
 });
 const products = [product('00018166', 'Biscuits aux œufs', 'Bjorg'), product('3000000000011', 'Pâtes complètes')];
 
@@ -21,7 +21,7 @@ test('P10 le fichier rend les produits dans l’ordre des scans ; une valeur inc
   const db = open(bytes);
   assert.deepEqual({ ...db.prepare('SELECT * FROM product WHERE id = 1').get() }, {
     id: 1, code: '00018166', name: 'Biscuits aux œufs', brand: 'Bjorg', basis: 'g', kcal: 387, protein: 8, carbs: 65,
-    fat: 10, fiber: null, sugars: 0, salt: 0.11, serving: 30, content: null,
+    fat: 10, fiber: null, sugars: 0, salt: 0.11, serving: 30, content: null, image: 'front_fr.4', dish: 0, family: 'refined_grain',
   });
   assert.deepEqual({ ...db.prepare('SELECT * FROM meta').get() }, { key: 'version', value: version });
   db.close();

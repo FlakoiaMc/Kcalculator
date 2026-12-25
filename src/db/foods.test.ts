@@ -34,24 +34,27 @@ const note = async (db: Db, foodId: number, quantity = q(100), { day = '2026-12-
   );
 };
 
-test('A9 l’index de recherche : « nom, marque », groupes de Ciqual, calories corrigées', async () => {
+test('A9 A19 l’index de recherche : « nom, marque », groupes de Ciqual, calories corrigées, de quoi montrer une image', async () => {
   const db = await fresh();
   const egg = await reference(db, 'Oeuf, cru', 'ciqual', 140);
   await reference(db, 'Yaourt nature', 'off', 60, 'Marque test');
   await db.run("INSERT INTO food_correction (food_id, field, value) VALUES (?, 'kcal', 142)", [egg]);
-  await db.run("UPDATE food SET is_favorite = 1, quality_note = 'sucres > glucides' WHERE source = 'off'");
+  await db.run("UPDATE food SET is_favorite = 1, quality_note = 'sucres > glucides', image_url = 'https://exemple.org/yaourt.jpg' WHERE source = 'off'");
   const bar = await createFood(db, input('Barre maison', { basis: 'piece' }));
   assert.deepEqual(await foodItems(db), [
     {
-      ...{ id: egg, source: 'ciqual', name: 'Oeuf, cru', brand: null, basis: 'g', kcal: 142, is_favorite: 0, quality_note: null },
+      ...{ id: egg, source: 'ciqual', source_code: 'Oeuf, cru', name: 'Oeuf, cru', brand: null, image_url: null },
+      ...{ basis: 'g', kcal: 142, is_favorite: 0, quality_note: null },
       ...{ label: 'Oeuf, cru', group: '04', subgroup: 'oeufs' },
     },
     {
-      ...{ id: 2, source: 'off', name: 'Yaourt nature', brand: 'Marque test', basis: 'g', kcal: 60, is_favorite: 1 },
+      ...{ id: 2, source: 'off', source_code: 'Yaourt nature', name: 'Yaourt nature', brand: 'Marque test', image_url: 'https://exemple.org/yaourt.jpg' },
+      ...{ basis: 'g', kcal: 60, is_favorite: 1 },
       ...{ quality_note: 'Plus de sucres que de glucides.', label: 'Yaourt nature, Marque test', group: '04', subgroup: 'oeufs' },
     },
     {
-      ...{ id: bar, source: 'personal', name: 'Barre maison', brand: null, basis: 'piece', kcal: null, is_favorite: 0 },
+      ...{ id: bar, source: 'personal', source_code: null, name: 'Barre maison', brand: null, image_url: null },
+      ...{ basis: 'piece', kcal: null, is_favorite: 0 },
       ...{ quality_note: null, label: 'Barre maison', group: null, subgroup: null },
     },
   ]);
@@ -119,6 +122,7 @@ test('A12 créer un aliment : seul le nom est obligatoire, un champ vide est inc
       ...{ id, source: 'personal', source_code: null, name: 'Quinoua', brand: null, food_group: null, food_subgroup: null },
       ...{ basis: 'g', kcal: null, protein: null, carbs: null, fat: null, fiber: null, sugars: null, salt: null },
       ...{ quality_note: null, is_favorite: 0, corrections: 0 },
+      ...{ family: null, image_url: null, is_dish: 0, parts_at: null },
     },
     units: [],
   });

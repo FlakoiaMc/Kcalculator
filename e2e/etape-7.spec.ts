@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 
 /**
  * Recette de l'étape 7 (PRD, parties 9 et 17), par l'écran seul, avec le vrai pack et le réseau coupé : vingt codes et vingt
@@ -45,7 +45,7 @@ async function offline(page: Page) {
 
 test('étape 7 réseau coupé, vingt codes jamais scannés sont reconnus, avec leurs calories', async ({ page }) => {
   await offline(page);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await button(page, 'Taper le code').click();
   const code = page.locator('input[inputmode=numeric]');
@@ -65,7 +65,7 @@ test('étape 7 réseau coupé, vingt codes jamais scannés sont reconnus, avec l
 
 test('étape 7 réseau coupé, vingt noms sont retrouvés ; un produit s’ajoute et compte', async ({ page }) => {
   await offline(page);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   for (const [typed, found] of NAMES) {
     await search(page).fill(typed);
     await expect(sheet(page).getByRole('listitem').filter({ hasText: found }).first(), typed).toBeVisible();

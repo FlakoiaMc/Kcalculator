@@ -201,7 +201,7 @@ for (const storage of ['opfs', 'indexeddb'] as const) {
         await window.bench.openSchema(db);
         const foods = Array.from({ length: 3500 }, (_, i) => ({
           ...{ code: String(10_000 + i), name: `Œuf numéro ${i}, cuit à l'étouffée, sans matière grasse ajoutée` },
-          ...{ food_group: 'viandes, œufs, poissons et assimilés', food_subgroup: null, kcal: i / 10, protein: 12.5, carbs: 0.7 },
+          ...{ food_group: 'viandes, œufs, poissons et assimilés', food_subgroup: null, family: null, kcal: i / 10, protein: 12.5, carbs: 0.7 },
           ...{ fat: null, fiber: 0, sugars: 0.3, salt: 0.25 },
         }));
         const units = foods.map(({ code }) => ({ code, label: 'œuf', kind: 'piece' as const, amount: 50, position: 1 }));
@@ -510,8 +510,11 @@ test.describe('démarrage', () => {
     await expect(page.getByRole('heading')).toBeInViewport();
     await expect(button(page, 'Réessayer')).not.toBeInViewport();
     await page.mouse.move(200, 400);
-    await page.mouse.wheel(0, 9_000);
-    await expect(button(page, 'Réessayer')).toBeInViewport({ ratio: 1 });
+    // Sur une machine chargée, le premier coup de molette se perd parfois : on défile encore, comme on le ferait.
+    await expect(async () => {
+      await page.mouse.wheel(0, 9_000);
+      await expect(button(page, 'Réessayer')).toBeInViewport({ ratio: 1, timeout: 1_000 });
+    }).toPass();
   });
 
   test('la base ne répond jamais : après dix secondes, on le dit', async ({ page }) => {

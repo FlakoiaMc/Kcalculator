@@ -1,0 +1,552 @@
+{
+ "source": "Open Food Facts, licence ODbL, lu le 25 décembre 2026",
+ "plats": [
+  {
+   "nom": "Plat cuisiné Moussaka Boeuf & Aubergines avec une touche de menthe douce",
+   "code": "3302740044786",
+   "etiquette": {
+    "kcal": 128,
+    "protein": 7.7,
+    "carbs": 6.6,
+    "fat": 7.6,
+    "fiber": 1.1,
+    "sugars": 3.7,
+    "salt": 0.67
+   },
+   "ingredients": [
+    {
+     "nom": "Aubergines",
+     "ciqual": "20053",
+     "estime": 20.5,
+     "ecrit": 21
+    },
+    {
+     "nom": "viande de bœuf",
+     "ciqual": "6102",
+     "estime": 15.5,
+     "ecrit": 16
+    },
+    {
+     "nom": "tomates",
+     "ciqual": "20385",
+     "estime": 13.5,
+     "ecrit": 14,
+     "ingredients": [
+      {
+       "nom": "tomates",
+       "ciqual": "20385",
+       "estime": 8.52
+      },
+      {
+       "nom": "jus de tomates",
+       "ciqual": "20385",
+       "estime": 2.49
+      },
+      {
+       "nom": "jus de citron concentré",
+       "ciqual": "2028",
+       "estime": 2.49
+      }
+     ]
+    },
+    {
+     "nom": "courgettes",
+     "ciqual": "20020",
+     "estime": 12.5,
+     "ecrit": 13
+    },
+    {
+     "nom": "eau",
+     "ciqual": "18066",
+     "estime": 4.55
+    },
+    {
+     "nom": "oignons",
+     "ciqual": "20034",
+     "estime": 4.55
+    },
+    {
+     "nom": "concentré de tomates",
+     "ciqual": "20068",
+     "estime": 4.55
+    },
+    {
+     "nom": "emmental",
+     "ciqual": "12115",
+     "estime": 4.55,
+     "ecrit": 4.3
+    },
+    {
+     "nom": "huile de tournesol",
+     "ciqual": "17440",
+     "estime": 4.55
+    },
+    {
+     "nom": "amidon de riz",
+     "ciqual": "96781",
+     "estime": 4.55
+    },
+    {
+     "nom": "poudre de lait écrémé",
+     "ciqual": "19054",
+     "estime": 4.55
+    },
+    {
+     "nom": "gélatine de bœuf",
+     "ciqual": "6102",
+     "estime": 2.62
+    },
+    {
+     "nom": "huile de colza",
+     "ciqual": "17130",
+     "estime": 1.46
+    },
+    {
+     "nom": "beurre",
+     "ciqual": "16400",
+     "estime": 0.08
+    },
+    {
+     "nom": "sel",
+     "ciqual": "11058",
+     "estime": 0.08
+    },
+    {
+     "nom": "ail",
+     "ciqual": "11000",
+     "estime": 0
+    },
+    {
+     "nom": "menthe douce",
+     "ciqual": "11027",
+     "estime": 0,
+     "ecrit": 0.1
+    },
+    {
+     "nom": "herbes de provence",
+     "ciqual": "11060",
+     "estime": 0,
+     "ecrit": 0.09,
+     "ingredients": [
+      {
+       "nom": "basilic",
+       "ciqual": "11033",
+       "estime": 0
+      },
+      {
+       "nom": "origan",
+       "ciqual": "11035",
+       "estime": 0
+      },
+      {
+       "nom": "romarin",
+       "ciqual": "11068",
+       "estime": 0
+      },
+      {
+       "nom": "thym",
+       "ciqual": "11070",
+       "estime": 0
+      }
+     ]
+    },
+    {
+     "nom": "épices",
+     "ciqual": "11081",
+     "estime": 0
+    },
+    {
+     "nom": "Viande de bœuf",
+     "ciqual": "6102",
+     "estime": 1.91
+    }
+   ],
+   "attendu": [
+    [
+     "6102",
+     21.3
+    ],
+    [
+     "20053",
+     21.2
+    ],
+    [
+     "20385",
+     14.1
+    ],
+    [
+     "20020",
+     13.2
+    ],
+    [
+     "18066",
+     6.7
+    ],
+    [
+     "12115",
+     4.8
+    ],
+    [
+     "20068",
+     4.6
+    ],
+    [
+     "20034",
+     4.5
+    ],
+    [
+     "19054",
+     3.4
+    ],
+    [
+     "96781",
+     2.8
+    ],
+    [
+     "17440",
+     2.8
+    ],
+    [
+     "11058",
+     0.6
+    ]
+   ]
+  },
+  {
+   "nom": "Cabillaud sauce Citron riz aux petits légumes",
+   "code": "3166353931402",
+   "etiquette": {
+    "kcal": 141,
+    "protein": 8.6,
+    "carbs": 13,
+    "fat": 5.9,
+    "fiber": 0.8,
+    "sugars": 0.7,
+    "salt": 0.67
+   },
+   "ingredients": [
+    {
+     "nom": "Cabillaud",
+     "ciqual": "26043",
+     "estime": 30.5,
+     "ecrit": 31
+    },
+    {
+     "nom": "riz cuit",
+     "ciqual": "9100",
+     "estime": 27.35,
+     "ecrit": 27.6
+    },
+    {
+     "nom": "carottes",
+     "ciqual": "20009",
+     "estime": 13.65,
+     "ecrit": 13.9
+    },
+    {
+     "nom": "eau",
+     "ciqual": "18066",
+     "estime": 13.13
+    },
+    {
+     "nom": "crème fraîche",
+     "ciqual": "19402",
+     "estime": 5.27,
+     "ecrit": 5.3
+    },
+    {
+     "nom": "huile de colza",
+     "ciqual": "17130",
+     "estime": 5.27
+    },
+    {
+     "nom": "brocolis",
+     "ciqual": "20057",
+     "estime": 2.35,
+     "ecrit": 2.6
+    },
+    {
+     "nom": "farine de blé",
+     "ciqual": "9410",
+     "estime": 0.5
+    },
+    {
+     "nom": "jus de citron concentré",
+     "ciqual": "2028",
+     "estime": 0.5,
+     "ecrit": 1
+    },
+    {
+     "nom": "zestes de citron",
+     "ciqual": "13125",
+     "estime": 0.55,
+     "ecrit": 0.8
+    },
+    {
+     "nom": "sel",
+     "ciqual": "11058",
+     "estime": 0.94
+    },
+    {
+     "nom": "curcuma",
+     "ciqual": "11089",
+     "estime": 0
+    }
+   ],
+   "attendu": [
+    [
+     "26043",
+     35.6
+    ],
+    [
+     "18066",
+     17.3
+    ],
+    [
+     "9100",
+     16.4
+    ],
+    [
+     "20009",
+     15.9
+    ],
+    [
+     "19402",
+     6.2
+    ],
+    [
+     "20057",
+     4.1
+    ],
+    [
+     "17130",
+     4
+    ],
+    [
+     "11058",
+     0.6
+    ]
+   ]
+  },
+  {
+   "nom": "la Brandade à la Morue",
+   "code": "3571492210019",
+   "etiquette": {
+    "kcal": 158,
+    "protein": 8.2,
+    "carbs": 7.7,
+    "fat": 10,
+    "fiber": null,
+    "sugars": 0.8,
+    "salt": 0.66
+   },
+   "ingredients": [
+    {
+     "nom": "Pommes de terre",
+     "ciqual": "4003",
+     "estime": 37.03,
+     "ecrit": 37
+    },
+    {
+     "nom": "morue",
+     "ciqual": "26043",
+     "estime": 30.03,
+     "ecrit": 30,
+     "ingredients": [
+      {
+       "nom": "Gadus spp",
+       "ciqual": "26043",
+       "estime": 31.7
+      }
+     ]
+    },
+    {
+     "nom": "huile de tournesol",
+     "ciqual": "17440",
+     "estime": 9.44
+    },
+    {
+     "nom": "églefin",
+     "ciqual": "26122",
+     "estime": 7.5,
+     "ecrit": 8,
+     "ingredients": [
+      {
+       "nom": "Melanogrammus aeglefinus",
+       "ciqual": "26122",
+       "estime": 7.5
+      }
+     ]
+    },
+    {
+     "nom": "eau",
+     "ciqual": "18066",
+     "estime": 4.87
+    },
+    {
+     "nom": "oignons",
+     "ciqual": "20034",
+     "estime": 0.92
+    },
+    {
+     "nom": "flocons de pommes de terre",
+     "ciqual": "4022",
+     "estime": 0.92,
+     "ingredients": [
+      {
+       "nom": "pommes de terre",
+       "ciqual": "4003",
+       "estime": 0.57
+      },
+      {
+       "nom": "extrait de curcuma",
+       "ciqual": null,
+       "estime": 0.35
+      }
+     ]
+    },
+    {
+     "nom": "Lait en poudre",
+     "ciqual": "19044",
+     "estime": 0.92
+    },
+    {
+     "nom": "ail",
+     "ciqual": "11000",
+     "estime": 0.54,
+     "ecrit": 0.29
+    },
+    {
+     "nom": "sel",
+     "ciqual": "11058",
+     "estime": 0.54
+    },
+    {
+     "nom": "persil",
+     "ciqual": "11014",
+     "estime": 0.28,
+     "ecrit": 0.06
+    },
+    {
+     "nom": "poivre",
+     "ciqual": "11015",
+     "estime": 0.28
+    }
+   ],
+   "attendu": [
+    [
+     "4003",
+     38.1
+    ],
+    [
+     "26043",
+     31.3
+    ],
+    [
+     "17440",
+     9.8
+    ],
+    [
+     "18066",
+     8.7
+    ],
+    [
+     "26122",
+     8.7
+    ],
+    [
+     "20034",
+     2.8
+    ],
+    [
+     "11058",
+     0.6
+    ]
+   ]
+  },
+  {
+   "nom": "Lentilles Cuisinées à l'Auvergnate",
+   "code": "3021690201123",
+   "etiquette": {
+    "kcal": 48.29,
+    "protein": 6.1,
+    "carbs": 10,
+    "fat": 3.2,
+    "fiber": 2.8,
+    "sugars": 0.8,
+    "salt": 0.7
+   },
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "ciqual": "18066",
+     "estime": 62.11
+    },
+    {
+     "nom": "lentilles précuites",
+     "ciqual": "20359",
+     "estime": 27.5,
+     "ecrit": 28
+    },
+    {
+     "nom": "couenne de porc",
+     "ciqual": "28001",
+     "estime": 0.98
+    },
+    {
+     "nom": "saindoux",
+     "ciqual": "16520",
+     "estime": 0.98
+    },
+    {
+     "nom": "oignons",
+     "ciqual": "20034",
+     "estime": 0.79,
+     "ecrit": 1
+    },
+    {
+     "nom": "arôme naturel",
+     "ciqual": null,
+     "estime": 2
+    },
+    {
+     "nom": "farine de BLE",
+     "ciqual": "9410",
+     "estime": 0.08
+    },
+    {
+     "nom": "carottes",
+     "ciqual": "20009",
+     "estime": 0.45,
+     "ecrit": 0.7
+    },
+    {
+     "nom": "graisse de canard",
+     "ciqual": "16550",
+     "estime": 2
+    },
+    {
+     "nom": "plante aromatique",
+     "ciqual": "11080",
+     "estime": 0
+    },
+    {
+     "nom": "arôme naturel de poivre et arômes naturels",
+     "ciqual": null,
+     "estime": 2
+    },
+    {
+     "nom": "chlorure de calcium",
+     "ciqual": null,
+     "estime": 1.11
+    },
+    {
+     "nom": "arôme naturel de CELERI",
+     "ciqual": "20023",
+     "estime": 0
+    }
+   ],
+   "attendu": null
+  }
+ ]
+}

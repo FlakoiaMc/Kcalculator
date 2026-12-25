@@ -18,17 +18,17 @@ import { Crash, DemoKit } from './DemoKit.tsx';
 /**
  * Tout le kit, en développement seulement : `npm run dev`, puis /Kcalculator/src/ui/gallery/.
  * Aucune base : des données inventées, en mémoire ; les brouillons, dans sessionStorage.
- * `?tab=progress` : les composants un par un ; `?text=200` : texte à 200 % ; `?tabs=1` : sans barre d'onglets.
+ * `?tab=analysis` : les composants un par un ; `?text=200` : texte à 200 % ; `?tabs=1` : sans barre d'onglets.
  */
 const params = new URLSearchParams(location.search);
 document.documentElement.style.fontSize = params.has('text') ? `${(17 * Number(params.get('text'))) / 100}px` : '';
 
 const TABS: readonly TabItem[] = [
   { tab: 'home', label: 'Accueil', icon: 'home' },
-  { tab: 'progress', label: 'Kit', icon: 'progress' },
+  { tab: 'analysis', label: 'Kit', icon: 'progress' },
   { tab: 'settings', label: 'Réglages', icon: 'settings' },
 ];
-const PAGES: Record<Tab, ReactNode> = { home: <DemoHome />, progress: <DemoKit />, settings: <DemoKit icons /> };
+const PAGES: Record<Tab, ReactNode> = { home: <DemoHome />, recipes: null, analysis: <DemoKit />, settings: <DemoKit icons /> };
 
 function renderLayer(layer: Layer): ReactNode {
   if (layer.kind === 'screen') {

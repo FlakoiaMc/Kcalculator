@@ -5,6 +5,8 @@ import type { Db, Params } from './db.ts';
 import { createFood, deleteFood, quantitiesToAdd, recentFoodIds, updateFood } from './foods.ts';
 import {
   addFood,
+  addFoods,
+  bornFromPack,
   changeFood,
   copyable,
   copyDay,
@@ -13,12 +15,13 @@ import {
   createEntry,
   dayView,
   entryView,
-  markFromRecipe,
   removeEntries,
   removeEntry,
   removeLine,
   restore,
   setEntry,
+  setGrams,
+  setPer100,
   setQuantity,
 } from './journal.ts';
 import { openSchema } from './migrate.ts';
@@ -54,12 +57,13 @@ async function fresh() {
 
 /** 2 œufs, 150 g de riz, 200 ml de lait : 464,5 kcal. */
 async function lunch({ db, egg, rice, milk }: Awaited<ReturnType<typeof fresh>>, portions = 1) {
-  const id = await createEntry(db, { ...NOON, portions });
+  const id = await createEntry(db, NOON);
   const lines = [
     await addFood(db, id, egg, q(2, 'œuf', 50)),
     await addFood(db, id, rice, q(150)),
     await addFood(db, id, milk, q(200, 'ml')),
   ] as const;
+  if (portions !== 1) await setEntry(db, id, { portions });
   return { id, lines };
 }
 
@@ -100,7 +104,7 @@ test('J1 une entrée s’ouvre avec ses lignes dans l’ordre, leurs apports et 
   assert.deepEqual((await view(s.db, id)).lines.map((l) => l.id), [lines[1], lines[2], lines[0]]);
 });
 
-test('J9 le jour range ses entrées par repas, puis par heure, puis par ordre d’arrivée', async () => {
+test('J9 le jour range ses entrées par section, puis par heure, puis par ordre d’arrivée ; J6 un goûter est dans Midi', async () => {
   const { db, rice } = await fresh();
   const add = async (time: string, name: string, meal?: 'dinner') => {
     const id = await createEntry(db, { day: D23, time, name, ...(meal && { meal }) });
@@ -184,13 +188,13 @@ test('J5 un aliment disparu entre-temps ne laisse pas une entrée vide', async (
   assert.deepEqual(await dump(db), before);
 });
 
-test('J6 le repas se déduit de l’heure, sauf s’il est donné', async () => {
+test('J6 la section se déduit de l’heure, sauf si elle est donnée ; un goûter d’avant le reste', async () => {
   const { db } = await fresh();
   const meal = async (time: string, given?: 'snack') =>
     (await view(db, await createEntry(db, { day: D23, time, ...(given && { meal: given }) }))).entry.meal;
   assert.deepEqual(
-    [await meal('10:59'), await meal('11:00'), await meal('15:00'), await meal('18:00'), await meal('18:00', 'snack')],
-    ['breakfast', 'lunch', 'snack', 'dinner', 'snack'],
+    [await meal('10:59'), await meal('11:00'), await meal('16:59'), await meal('17:00'), await meal('18:00', 'snack')],
+    ['breakfast', 'lunch', 'lunch', 'dinner', 'snack'],
   );
 });
 
@@ -209,15 +213,17 @@ test('D3 la ligne copie les valeurs du jour, correction comprise, et ne les reli
 
 // --------------------------------------------------------------- Modifier
 
-test('J3 deux portions doublent le total ; les lignes restent pour une portion', async () => {
+test('J3 deux portions doublent le total et ce qu’il y a dans ma part ; la base garde les lignes pour une portion', async () => {
   const s = await fresh();
   const { id } = await lunch(s);
-  const before = await quantities(s.db, id);
+  const stored = async () => (await s.db.all<{ quantity: number }>('SELECT quantity FROM entry_line ORDER BY id')).map((l) => l.quantity);
+  const before = [await stored(), await quantities(s.db, id)] as const;
   await setEntry(s.db, id, { portions: 2 });
   const { entry, total } = await view(s.db, id);
   assert.equal(entry.portions, 2);
   near(total.kcal, 929);
-  assert.deepEqual(await quantities(s.db, id), before);
+  assert.deepEqual(await stored(), before[0]);
+  assert.deepEqual(await quantities(s.db, id), before[1].map(([quantity, ...unit]) => [(quantity as number) * 2, ...unit]));
 });
 
 test('J4 une ligne seule absorbe les portions', async () => {
@@ -250,7 +256,7 @@ test('J1 retirer la dernière ligne supprime l’entrée', async () => {
   assert.deepEqual(await dump(db), { entries: [], lines: [], analyses: [] });
 });
 
-test('J7 changer l’heure redéduit le repas ; changer le repas laisse l’heure', async () => {
+test('J7 changer l’heure redéduit la section ; changer la section laisse l’heure', async () => {
   const s = await fresh();
   const { id } = await lunch(s);
   const now = async () => {
@@ -353,6 +359,100 @@ test('I9 la première modification à la main lève le « ≈ » et signe la lig
   assert.deepEqual(await state(alone.id), [0, 'user']);
 });
 
+// ------------------------------------------------------------- Ma part
+
+test('J3 deux parts : l’écran montre 4 œufs et 300 g de riz, la base garde une portion', async () => {
+  const s = await fresh();
+  const { id } = await lunch(s);
+  await setEntry(s.db, id, { portions: 2 });
+  const { lines, total, grams } = await view(s.db, id);
+  assert.deepEqual(lines.map((l) => [l.quantity, l.amounts.kcal]), [[4, 280], [300, 465], [400, 184]]);
+  near(total.kcal, 929);
+  near(grams, 900);
+  assert.deepEqual(await s.db.all('SELECT quantity FROM entry_line ORDER BY id'), [{ quantity: 2 }, { quantity: 150 }, { quantity: 200 }]);
+});
+
+test('J3 ce qui se tape ou s’ajoute est dans ma part : divisé par les portions avant d’être écrit', async () => {
+  const s = await fresh();
+  const { id, lines } = await lunch(s);
+  await setEntry(s.db, id, { portions: 2 });
+  await setQuantity(s.db, lines[1], q(200));
+  await addFood(s.db, id, s.egg, q(100));
+  assert.deepEqual((await view(s.db, id)).lines.map((l) => l.quantity), [4, 200, 400, 100]);
+  near((await view(s.db, id)).total.kcal, 280 + 310 + 184 + 140);
+  assert.deepEqual((await s.db.all<{ quantity: number }>('SELECT quantity FROM entry_line ORDER BY id')).map((l) => l.quantity), [2, 100, 200, 50]);
+  await changeFood(s.db, lines[1], s.egg); // garde le poids (J13)
+  assert.deepEqual((await view(s.db, id)).lines[1]!.quantity, 200);
+});
+
+test('J3 en grammes, ce sont les portions qui changent, de 0,05 à 50 ; à la pièce, ma part n’a pas de poids', async () => {
+  const s = await fresh();
+  const { id } = await lunch(s); // 100 + 150 + 200 g
+  await setGrams(s.db, id, 900);
+  const { entry, grams, total } = await view(s.db, id);
+  assert.deepEqual([entry.portions, grams], [2, 900]);
+  near(total.kcal, 929);
+  await setGrams(s.db, id, 1);
+  assert.equal((await view(s.db, id)).entry.portions, 0.05);
+  await addFood(s.db, id, s.pizza, q(1, 'pièce'));
+  assert.equal((await view(s.db, id)).grams, null);
+  await setGrams(s.db, id, 500); // rien à régler
+  assert.equal((await view(s.db, id)).entry.portions, 0.05);
+});
+
+test('J36 pour 100 g : la part ne bouge pas, les autres lignes se partagent le reste, chacune dans sa mesure', async () => {
+  const s = await fresh();
+  const { id, lines } = await lunch(s, 2); // 900 g : 2 × (100 + 150 + 200)
+  await setPer100(s.db, lines[1], 50); // de 33,3 à 50 g de riz pour 100 g
+  const { lines: now, grams, entry } = await view(s.db, id);
+  near(grams, 900);
+  assert.equal(entry.portions, 2);
+  near(now[1]!.quantity, 450);
+  assert.equal(now[0]!.unit_label, 'œuf');
+  near(now[0]!.quantity * 50, 150); // 200 g d'œuf et 400 de lait se partagent 450 g
+  near(now[2]!.quantity, 300);
+});
+
+test('J37 un plat pesé cuit retient ce que la cuisson a fait perdre : une ligne ajoutée, changée ou retirée change la part d’autant', async () => {
+  const s = await fresh();
+  const id = await createEntry(s.db, { ...NOON, portions: 2, loss_g: 50, from_recipe: 'recipe:12' }); // 300 g de riz sec en font 250 cuits
+  const weighed = async () => (await view(s.db, id)).grams;
+  const rice = await addFood(s.db, id, s.rice, q(600));
+  assert.equal(await weighed(), 500);
+  await setQuantity(s.db, rice, q(700));
+  assert.equal(await weighed(), 600);
+  const egg = await addFood(s.db, id, s.egg, q(2, 'œuf', 50));
+  assert.equal(await weighed(), 700);
+  const removed = await removeLine(s.db, egg);
+  assert.deepEqual([(await view(s.db, id)).entry.portions, await weighed()], [1, 700]); // une seule ligne : son poids à elle (J4)
+  await restore(s.db, removed);
+  assert.deepEqual([(await view(s.db, id)).entry.portions, await weighed()], [2, 700]);
+  // Annulé après une autre modification, le plat a toujours perdu ce qu'il a perdu.
+  const again = await removeLine(s.db, egg);
+  await setEntry(s.db, id, { time: '20:15' });
+  await restore(s.db, again);
+  assert.deepEqual([(await view(s.db, id)).entry.time, await weighed()], ['20:15', 700]);
+});
+
+test('J37 J14 un poids retapé chiffre à chiffre passe par moins que la perte : la part retrouve son poids cuit', async () => {
+  const s = await fresh();
+  const id = await createEntry(s.db, { ...NOON, loss_g: 200 }); // une sauce : 300 g de lignes, 100 g cuits
+  const rice = await addFood(s.db, id, s.rice, q(250));
+  await addFood(s.db, id, s.egg, q(50));
+  const weighed = async (typed: number) => (await setQuantity(s.db, rice, q(typed)), (await view(s.db, id)).grams);
+  assert.deepEqual([await weighed(2), await weighed(26), await weighed(260)], [52, 76, 110]); // « 2 », « 26 », puis « 260 »
+});
+
+test('J16 une copie reprend la recette, le poids de la part et l’emballage d’origine', async () => {
+  const s = await fresh();
+  const id = await createEntry(s.db, { ...NOON, portions: 2, loss_g: 20, from_recipe: 'mealdb:53006' });
+  await addFoods(s.db, id, [{ foodId: s.rice, q: q(100) }, { foodId: s.egg, q: q(40) }], { from: s.pizza });
+  const { created } = await copyEntries(s.db, [id], { day: D24, time: '20:00' });
+  const { entry, lines, grams } = await view(s.db, created[0]!);
+  assert.deepEqual([entry.from_recipe, entry.portions, lines.map((l) => l.from_food_id)], ['mealdb:53006', 2, [s.pizza, s.pizza]]);
+  assert.deepEqual([grams, (await view(s.db, id)).grams], [100, 100]); // 140 g de lignes, 20 perdus dans chaque part
+});
+
 // --------------------------------------------------------------- Annuler
 
 /** Une entrée analysée, aux positions trouées, plus une autre qui ne doit jamais bouger. */
@@ -451,7 +551,8 @@ test('J15 annuler le retrait d’une ligne garde ce qui a changé depuis : quant
   await restore(db, removed);
   const { entry, lines: now } = await view(db, id);
   assert.deepEqual([entry.day, entry.time, entry.portions], [D24, '20:15', 2]);
-  assert.deepEqual(now.map((l) => [l.name, l.quantity]).sort(), [['Lait', 200], ['Oeuf, cru', 3], ['Oeuf, cru', 80], ['Riz blanc, cuit', 150]]);
+  // Dans ma part de 2 portions (J3) : 400 ml de lait et 300 g de riz n'ont pas bougé, 3 œufs et 80 g y ont été tapés.
+  assert.deepEqual(now.map((l) => [l.name, l.quantity]).sort(), [['Lait', 400], ['Oeuf, cru', 3], ['Oeuf, cru', 80], ['Riz blanc, cuit', 300]]);
   assert.ok(now.some((l) => l.id === added));
 });
 
@@ -464,17 +565,6 @@ test('J15 J4 portions absorbées, puis l’autre ligne corrigée : la ligne rend
   const { entry, lines: now } = await view(db, id);
   assert.equal(entry.portions, 1);
   assert.deepEqual(now.map((l) => [l.name, l.quantity]), [['Riz blanc, cuit', 250], ['Lait', 400]]);
-});
-
-test('J15 R4 portions de recette absorbées par un ajout : la ligne rendue les prend aussi', async () => {
-  const { db, id, egg, lines } = await analysed(2);
-  await markFromRecipe(db, id);
-  const removed = await removeLine(db, lines[1]);
-  await addFood(db, id, egg, q(80));
-  await restore(db, removed);
-  const { entry, lines: now } = await view(db, id);
-  assert.equal(entry.portions, 1);
-  assert.equal(now.find((l) => l.name.startsWith('Riz'))!.quantity, 300);
 });
 
 test('J15 annuler après la suppression de la fiche rend la ligne, sans son lien', async () => {
@@ -676,6 +766,31 @@ test('partie 16 lire, noter, copier et annuler ne parcourent jamais tout le jour
   }
 });
 
+test('A20 P14 un emballage détaillé par Claude : ses aliments le retiennent, les lignes d’à côté non', async () => {
+  const s = await fresh();
+  const id = await createEntry(s.db, NOON);
+  const pack = await addFood(s.db, id, s.pizza, { quantity: 1, unit_label: 'pièce', unit_amount: 1 });
+  await addFood(s.db, id, s.milk, q(200, 'ml'));
+  await s.db.tx((tx) =>
+    bornFromPack(tx, id, s.pizza, async () => {
+      await tx.run('DELETE FROM entry_line WHERE id = ?', [pack]);
+      await addFoods(tx, id, [{ foodId: s.rice, q: q(100) }, { foodId: s.egg, q: q(50) }], { origin: 'seen' });
+    }),
+  );
+  const { lines } = (await entryView(s.db, id))!;
+  assert.deepEqual(lines.map((line) => [line.name, line.from_food_id]), [['Lait', null], ['Riz blanc, cuit', s.pizza], ['Oeuf, cru', s.pizza]]);
+  // Seul dans son repas : la première ligne neuve reprend son numéro et sa place.
+  const alone = await createEntry(s.db, NOON);
+  const line = await addFood(s.db, alone, s.pizza, { quantity: 1, unit_label: 'pièce', unit_amount: 1 });
+  await s.db.tx((tx) =>
+    bornFromPack(tx, alone, s.pizza, async () => {
+      await tx.run('DELETE FROM entry_line WHERE id = ?', [line]);
+      await addFoods(tx, alone, [{ foodId: s.rice, q: q(100) }, { foodId: s.egg, q: q(50) }], { origin: 'seen' });
+    }),
+  );
+  assert.deepEqual((await entryView(s.db, alone))!.lines.map((one) => one.from_food_id), [s.pizza, s.pizza]);
+});
+
 test('J17 copyable compte les entrées d’un jour qui se copient : pas celles en attente', async () => {
   const { db, rice } = await fresh();
   assert.equal(await copyable(db, D23), 0);
@@ -690,7 +805,7 @@ test('J17 copyable compte les entrées d’un jour qui se copient : pas celles e
 test('J22 un déjeuner copié sur trois jours : mêmes heures, mêmes repas, valeurs relues (J16)', async () => {
   const s = await fresh();
   const { id } = await lunch(s, 2);
-  await setEntry(s.db, id, { meal: 'snack' }); // choisi à la main
+  await setEntry(s.db, id, { meal: 'snack' }); // un goûter de la V1 : la copie en reste un (J16)
   const coffee = await createEntry(s.db, { day: D23, time: '13:10', name: 'Café' });
   await addFood(s.db, coffee, s.milk, q(100, 'ml'));
   const before = await dayView(s.db, D23);
@@ -702,10 +817,10 @@ test('J22 un déjeuner copié sur trois jours : mêmes heures, mêmes repas, val
   for (const day of days) {
     const { entries } = await dayView(s.db, day);
     assert.deepEqual(entries.map((e) => [e.title, e.entry.time, e.entry.meal, e.entry.portions]), [
-      ['Café', '13:10', 'lunch', 1],
       ['Oeuf, riz blanc, lait', '12:30', 'snack', 2],
+      ['Café', '13:10', 'lunch', 1],
     ]);
-    near(entries[1]!.total.kcal, 2 * (464.5 + 150));
+    near(entries[0]!.total.kcal, 2 * (464.5 + 150));
   }
   assert.deepEqual(await dayView(s.db, D23), before);
   await removeEntries(s.db, created); // « Annuler »
@@ -726,4 +841,31 @@ test('J22 copier vers plusieurs jours : tout ou rien', async () => {
   const before = await dump(s.db);
   await assert.rejects(copyTo(s.db, [id], [D24, '2026-02-30']));
   assert.deepEqual(await dump(s.db), before);
+});
+
+test('J27 de quoi montrer un repas : sa photo, sinon celle de sa recette, sinon son emballage', async () => {
+  const { db, rice, egg } = await fresh();
+  const picture = async (id: number) => (await view(db, id)).picture;
+  const id = await createEntry(db, { ...NOON, from_recipe: 'mealdb:53006' });
+  await addFood(db, id, rice, q(100));
+  assert.deepEqual(await picture(id), { photo: null, dish: 'mealdb:53006', pack: null });
+  await db.run("UPDATE entry SET photo_file = 'a.jpg' WHERE id = ?", [id]);
+  assert.equal((await picture(id)).photo, 'a.jpg');
+
+  // Une recette de la bibliothèque que j'ai modifiée garde la photo de l'originale ; la mienne passe devant.
+  await db.run("INSERT INTO recipe (id, name, photo_file, source, source_ref) VALUES (12, 'Moussaka', 'b.jpg', 'mealdb', '53006')");
+  const mine = await createEntry(db, { ...NOON, from_recipe: 'recipe:12' });
+  await addFood(db, mine, rice, q(100));
+  assert.deepEqual(await picture(mine), { photo: 'b.jpg', dish: 'mealdb:53006', pack: null });
+
+  // Un produit noté tel quel, puis un emballage décomposé : la photo du produit dans les deux cas.
+  await db.run("UPDATE food SET image_url = 'https://a/pack.jpg' WHERE id = ?", [egg]);
+  const product = await createEntry(db, NOON);
+  await addFood(db, product, egg, q(100));
+  assert.equal((await picture(product)).pack, 'https://a/pack.jpg');
+  const parts = await createEntry(db, NOON);
+  await addFoods(db, parts, [{ foodId: rice, q: q(50) }, { foodId: rice, q: q(20) }], { from: egg });
+  assert.equal((await picture(parts)).pack, 'https://a/pack.jpg');
+  await addFood(db, product, rice, q(10)); // à deux, ce n'est plus la photo du repas
+  assert.equal((await picture(product)).pack, null);
 });

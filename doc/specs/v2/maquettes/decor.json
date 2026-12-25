@@ -1,0 +1,325 @@
+{
+ "lire": "Le décor des maquettes du jour : mêmes repas, mêmes chiffres. Il remplit la base des essais avant une capture à comparer (npm run maquettes).",
+ "maintenant": "2026-12-25T18:30",
+ "cible": {
+  "kcal": 1961,
+  "protein": 192,
+  "carbs": 136,
+  "fat": 72
+ },
+ "semaine": [
+  {
+   "jour": "2026-12-21",
+   "repas": [
+    {
+     "heure": "12:00",
+     "nom": "Journée notée",
+     "lignes": [
+      {
+       "nom": "Journée notée",
+       "grammes": 100,
+       "pour100": {
+        "kcal": 1863,
+        "protein": 120,
+        "carbs": 180,
+        "fat": 60,
+        "fiber": 20,
+        "sugars": 60,
+        "salt": 4
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jour": "2026-12-22",
+   "repas": [
+    {
+     "heure": "12:00",
+     "nom": "Journée notée",
+     "lignes": [
+      {
+       "nom": "Journée notée",
+       "grammes": 100,
+       "pour100": {
+        "kcal": 1961,
+        "protein": 120,
+        "carbs": 180,
+        "fat": 60,
+        "fiber": 20,
+        "sugars": 60,
+        "salt": 4
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jour": "2026-12-23",
+   "repas": [
+    {
+     "heure": "12:00",
+     "nom": "Journée notée",
+     "lignes": [
+      {
+       "nom": "Journée notée",
+       "grammes": 100,
+       "pour100": {
+        "kcal": 2300,
+        "protein": 120,
+        "carbs": 180,
+        "fat": 60,
+        "fiber": 20,
+        "sugars": 60,
+        "salt": 4
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jour": "2026-12-24",
+   "repas": [
+    {
+     "heure": "12:00",
+     "nom": "Journée notée",
+     "lignes": [
+      {
+       "nom": "Journée notée",
+       "grammes": 100,
+       "pour100": {
+        "kcal": 1902,
+        "protein": 120,
+        "carbs": 180,
+        "fat": 60,
+        "fiber": 20,
+        "sugars": 60,
+        "salt": 4
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "jour": {
+  "matin": [
+   {
+    "heure": "08:05",
+    "lignes": [
+     {
+      "nom": "Yaourt grec",
+      "grammes": 157,
+      "pour100": {
+       "kcal": 62,
+       "protein": 8,
+       "carbs": 3.9,
+       "fat": 1.6,
+       "fiber": 0,
+       "sugars": 4,
+       "salt": 0.1
+      }
+     },
+     {
+      "nom": "Granola maison",
+      "grammes": 41,
+      "pour100": {
+       "kcal": 450,
+       "protein": 10,
+       "carbs": 62,
+       "fat": 17,
+       "fiber": 7,
+       "sugars": 18,
+       "salt": 0.05
+      }
+     },
+     {
+      "nom": "Framboises",
+      "ciqual": "13015",
+      "grammes": 67
+     }
+    ]
+   }
+  ],
+  "midi": [
+   {
+    "heure": "12:40",
+    "nom": "Bol poulet, œuf, chou rouge",
+    "lignes": [
+     {
+      "nom": "Poulet grillé",
+      "ciqual": "36018",
+      "grammes": 107
+     },
+     {
+      "nom": "Œuf dur",
+      "ciqual": "22010",
+      "grammes": 66
+     },
+     {
+      "nom": "Chou rouge",
+      "ciqual": "20014",
+      "grammes": 48
+     },
+     {
+      "nom": "Riz blanc cuit",
+      "ciqual": "9104",
+      "grammes": 101
+     },
+     {
+      "nom": "Maïs doux",
+      "ciqual": "20066",
+      "grammes": 8
+     },
+     {
+      "nom": "Pois chiches",
+      "ciqual": "20532",
+      "grammes": 44
+     },
+     {
+      "nom": "Carotte",
+      "ciqual": "20009",
+      "grammes": 22
+     },
+     {
+      "nom": "Salade verte",
+      "ciqual": "25604",
+      "grammes": 38
+     },
+     {
+      "nom": "Huile d'olive",
+      "ciqual": "17270",
+      "grammes": 8
+     }
+    ]
+   },
+   {
+    "heure": "16:10",
+    "nom": "Pomme, amandes",
+    "lignes": [
+     {
+      "nom": "Pomme",
+      "ciqual": "13039",
+      "grammes": 149
+     },
+     {
+      "nom": "Amandes",
+      "ciqual": "15000",
+      "grammes": 15
+     }
+    ]
+   }
+  ],
+  "soir": []
+ },
+ "variantes": {
+  "soir noté": {
+   "soir": [
+    {
+     "heure": "19:30",
+     "nom": "Moussaka",
+     "lignes": [
+      {
+       "nom": "Aubergine cuite",
+       "ciqual": "20002",
+       "grammes": 72
+      },
+      {
+       "nom": "Bœuf haché, 15 %",
+       "ciqual": "6255",
+       "grammes": 72
+      },
+      {
+       "nom": "Pomme de terre",
+       "ciqual": "4003",
+       "grammes": 57
+      },
+      {
+       "nom": "Tomate cuite",
+       "ciqual": "20358",
+       "grammes": 51
+      },
+      {
+       "nom": "Yaourt à la grecque",
+       "ciqual": "19860",
+       "grammes": 30
+      },
+      {
+       "nom": "Œuf",
+       "ciqual": "22000",
+       "grammes": 9
+      },
+      {
+       "nom": "Parmesan",
+       "ciqual": "12120",
+       "grammes": 6
+      },
+      {
+       "nom": "Huile d'olive",
+       "ciqual": "17270",
+       "grammes": 3
+      }
+     ]
+    }
+   ]
+  },
+  "budget dépassé": {
+   "soir": [
+    {
+     "heure": "20:10",
+     "nom": "Bol façon burrito, tortillas",
+     "lignes": [
+      {
+       "nom": "Tortilla de blé",
+       "ciqual": "7815",
+       "grammes": 107
+      },
+      {
+       "nom": "Bœuf haché, 10 %",
+       "ciqual": "6253",
+       "grammes": 120
+      },
+      {
+       "nom": "Haricots rouges",
+       "ciqual": "20524",
+       "grammes": 127
+      },
+      {
+       "nom": "Maïs doux",
+       "ciqual": "20066",
+       "grammes": 84
+      },
+      {
+       "nom": "Avocat",
+       "ciqual": "13004",
+       "grammes": 40
+      },
+      {
+       "nom": "Emmental râpé",
+       "ciqual": "12118",
+       "grammes": 7
+      },
+      {
+       "nom": "Riz blanc cuit",
+       "ciqual": "9104",
+       "grammes": 61
+      },
+      {
+       "nom": "Tomate cuite",
+       "ciqual": "20358",
+       "grammes": 77
+      },
+      {
+       "nom": "Salade verte",
+       "ciqual": "25604",
+       "grammes": 24
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -5,13 +5,12 @@ import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
 import { addFood as addLine, createEntry } from '../src/db/journal.ts';
 import { saveTargets } from '../src/db/targets.ts';
-import { openApp } from './app.ts';
+import { openApp, openBody, plus } from './app.ts';
 import { fakeClaude, meal } from './claude.ts';
 import { month, plate, PHOTO, TODAY } from './decor.ts';
 
 const now = `${TODAY}T14:10`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
-const plus = (page: Page) => page.getByLabel('Ajouter', { exact: true });
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
 /** Deux touchers au même endroit de l'écran, quoi qu'il y ait dessous au second. */
 async function twice(page: Page, what: Locator, gap = 120) {
@@ -28,7 +27,7 @@ const welcome = (page: Page) => page.getByRole('region', { name: 'Bienvenue' });
 const next = (page: Page) => button(page, 'Continuer').click();
 const pick = (page: Page, name: string | RegExp) => page.getByRole('radio', { name, exact: typeof name === 'string' }).check();
 const h1 = (page: Page) => welcome(page).getByRole('heading', { level: 1 });
-const box = (page: Page, name: string) => page.getByRole('textbox', { name });
+const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 async function toBody(page: Page) {
   await next(page);
   await pick(page, 'Homme');
@@ -117,7 +116,7 @@ test('C23 Premier lancement : rechargé à chaque question, jusqu’au plan, pui
   expect(await welcome(page).innerText()).toBe(plan);
   await button(page, 'Commencer').click();
   await expect(plus(page)).toBeVisible();
-  await tab(page, 'Progrès');
+  await openBody(page);
   await expect(page.getByText(/80\skg/).first()).toBeVisible();
   await expect(button(page, /^Visé : 75\skg/)).toBeVisible();
 });
@@ -259,14 +258,15 @@ test('S10 Score : cinq journées refaites à la main', async ({ page }) => {
       await page.getByRole('dialog').getByRole('button', { name: /vendredi 18 décembre/ }).click();
     } else await button(page, new RegExp(` ${+day.slice(8)} décembre`)).first().click();
     await page.waitForTimeout(500);
-    seen.push(await page.getByRole('button', { name: /^Score du jour/ }).ariaSnapshot());
+    seen.push(await page.getByRole('button', { name: /^Score du jour : / }).ariaSnapshot());
   }
-  for (const [i, [day, , , score]] of DAYS.entries()) expect.soft(seen[i]!.replace(/\s+/g, ' '), day).toMatch(new RegExp(`(^|[^0-9])(${score}) ?/ ?100`));
+  for (const [i, [day, , , score]] of DAYS.entries()) expect.soft(seen[i]!.replace(/\s+/g, ' '), day).toMatch(new RegExp(`Score du jour : (${score}) sur 100`));
 });
 
 // ───────────── Photo d'un repas ─────────────
 const main = (page: Page) => page.getByRole('main');
-const entryImg = (page: Page) => page.getByRole('region', { name: 'Entrée' }).locator('img');
+/** En tête du repas ouvert ; sa vignette attend dans la barre. */
+const entryImg = (page: Page) => page.getByRole('region', { name: 'Repas', exact: true }).locator('[data-scroll] > :first-child img');
 const PLATE = /^Poulet, riz/;
 /** Les noms de fichiers rangés. */
 const files = (page: Page) =>
@@ -349,7 +349,7 @@ const three3 = async (db: Db) => {
   await weigh(db, '2026-12-16', 79.8);
 };
 const openWeights = async (page: Page) => {
-  await tab(page, 'Progrès');
+  await openBody(page);
   await button(page, /^(Visé|Choisir un poids visé)/).click();
 };
 test('S13 Pesées : double toucher sur « Supprimer », puis sur « Annuler » : une seule part, une seule revient', async ({ page }) => {
@@ -371,13 +371,13 @@ test('S13 Pesées : double toucher sur « Enregistrer », puis valeurs absurdes'
   await openWeights(page);
   await button(page, 'Ajouter une pesée').click();
   for (const kg of ['', '0', '29', '301', 'abc', '-80']) {
-    await box(page, 'Poids').and(page.getByRole('dialog').getByRole('textbox')).fill(kg);
+    await box(page, 'Poids').fill(kg);
     await expect(button(page, 'Enregistrer'), kg).toBeDisabled();
   }
-  await page.getByRole('dialog').getByRole('textbox').first().fill('79,55');
+  await box(page, 'Poids').fill('79,55');
   await twice(page, button(page, 'Enregistrer'));
   await page.waitForTimeout(600);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(box(page, 'Poids')).toHaveCount(0);
   await expect(weights(page)).toHaveCount(4);
 });
 test('S13 Pesées : poids visé tapé, puis retour sans quitter le champ : il est gardé', async ({ page }) => {
@@ -390,7 +390,7 @@ test('S13 Pesées : poids visé tapé, puis retour sans quitter le champ : il es
 });
 test('S13 Pesées : feuille « Peser » ouverte à 23 h 59, enregistrée après minuit', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T23:58`, seed: three3 });
-  await tab(page, 'Progrès');
+  await openBody(page);
   await button(page, 'Peser').click();
   await page.getByRole('dialog').getByRole('textbox').first().fill('79,1');
   await page.clock.setSystemTime(new Date('2026-12-25T00:04'));
@@ -411,11 +411,11 @@ test('Décrire : sans clé, touché deux fois, retour pendant la phrase, puis la
   await page.waitForTimeout(400);
   await page.reload();
   await expect(field).toHaveValue('riz au curry');
-  await twice(page, button(page, "Détailler avec l'IA"));
+  await twice(page, button(page, 'Détailler avec Claude'));
   await page.waitForTimeout(1500);
   expect(calls.filter(({ usage }) => usage === 'analyse').length).toBe(1);
   await expect(main(page).getByRole('listitem')).toHaveCount(1);
-  await expect(page.getByRole('region', { name: 'Entrée' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Repas', exact: true })).toHaveCount(0);
 });
 
 test('A14 Listes : l’étoile retirée quitte Favoris ; double toucher sur + dans chaque liste n’ajoute qu’une fois', async ({ page }) => {
@@ -552,7 +552,7 @@ test('C23 Premier lancement : le poids tapé, puis « Passer » plus loin : « C
   await toGoal(page);
   await button(page, 'Passer').click();
   await expect(welcome(page)).toHaveCount(0);
-  await tab(page, 'Progrès');
+  await openBody(page);
   await expect(page.getByText(/^80\skg$/).first()).toBeVisible();
 });
 test('C23 Premier lancement : bloqué par les protéines (homme, 160 kg, Sèche −20 %), le plan proposé se prend', async ({ page }) => {
@@ -579,13 +579,14 @@ test('C23 Premier lancement : bloqué par les protéines (homme, 160 kg, Sèche 
 for (const gap of [120, 220, 300]) {
   test(`J7 J14 « Jour » d’une entrée touché deux fois (${gap} ms) ne déplace pas le repas`, async ({ page }) => {
     await openApp(page, { now, seed: month });
+    await button(page, /^lundi 21 décembre/).click(); // aujourd'hui, le jour n'a pas de pastille
     await button(page, PLATE).click();
-    await twice(page, button(page, "Jour, Aujourd'hui"), gap);
+    await twice(page, button(page, /^Jour, /), gap);
     await page.waitForTimeout(700);
     await page.screenshot({ path: `.captures/recette-nouveautes-jour-${gap}.png` });
     // Le calendrier reste ouvert : l'écran dessous est caché, pas parti.
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('button', { name: "Jour, Aujourd'hui", includeHidden: true })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /^Jour, lundi 21/i, includeHidden: true })).toHaveCount(1);
   });
   test(`S13 Pesées : « Date » touchée deux fois (${gap} ms) ne change pas le jour`, async ({ page }) => {
     await openApp(page, { now, seed: three3 });

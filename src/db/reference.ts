@@ -1,3 +1,4 @@
+import type { Family } from '../core/family.ts';
 import { NUTRIENTS, type FoodUnit, type Values } from '../core/types.ts';
 import type { Db } from './db.ts';
 import { readState, writeState } from './state.ts';
@@ -5,11 +6,11 @@ import { readState, writeState } from './state.ts';
 /** Contenu de public/ciqual.sqlite. */
 export interface Reference {
   version: string;
-  foods: (Values & { code: string; name: string; food_group: string | null; food_subgroup: string | null })[];
+  foods: (Values & { code: string; name: string; food_group: string | null; food_subgroup: string | null; family: Family | null })[];
   units: (Omit<FoodUnit, 'origin'> & { code: string })[];
 }
 
-const FOOD = ['name', 'food_group', 'food_subgroup', ...NUTRIENTS] as const;
+const FOOD = ['name', 'food_group', 'food_subgroup', 'family', ...NUTRIENTS] as const;
 
 export async function readReference(ref: Db): Promise<Reference> {
   const [meta, foods, units] = await Promise.all([
@@ -28,11 +29,13 @@ export async function applyReference(db: Db, { version, foods, units }: Referenc
        ON CONFLICT (source, source_code) DO UPDATE SET ${FOOD.map((c) => `${c} = excluded.${c}`).join(', ')}`,
       foods.map((food) => [food.code, ...FOOD.map((c) => food[c])]),
     );
-    // Un aliment sorti de la table reste tant qu'un repas, une recette ou un choix de l'utilisateur le cite.
+    // Un aliment sorti de la table reste tant qu'un repas, une recette, un emballage, le frigo ou un choix de l'utilisateur le cite.
     await tx.run(
       `DELETE FROM food WHERE source = 'ciqual' AND source_code NOT IN (SELECT value FROM json_each(?)) AND NOT is_favorite
          AND id NOT IN (SELECT food_id FROM entry_line WHERE food_id IS NOT NULL
                   UNION SELECT food_id FROM recipe_line WHERE food_id IS NOT NULL
+                  UNION SELECT part_id FROM food_part
+                  UNION SELECT food_id FROM stock WHERE food_id IS NOT NULL
                   UNION SELECT food_id FROM food_correction
                   UNION SELECT food_id FROM food_match
                   UNION SELECT food_id FROM food_unit WHERE origin = 'user')`,

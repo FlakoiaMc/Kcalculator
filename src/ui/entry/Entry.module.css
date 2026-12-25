@@ -1,141 +1,11 @@
-/* ------------------------------------------------- La photo et la barre */
+/* Une recette et un produit ; le repas ouvert, lui, est dans Meal.module.css. */
 
-.cover {
-  height: 280px;
-  margin-inline: calc(-1 * var(--page));
-}
+/* -------------------------------------------------------------- En tête */
 
-.cover > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Avec une photo, la barre passe dessus : « Retour » et ⋯ deviennent deux ronds, puis elle reprend un fond. */
-section:has(> [data-scroll] .cover) > header {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  padding-top: calc(var(--safe-top) + 6px);
-  padding-bottom: 6px;
-  transition: background-color 0.2s;
-  pointer-events: none;
-}
-
-section:has(> [data-scroll] .cover[data-past]) > header {
-  background: var(--bg);
-}
-
-section:has(> [data-scroll] .cover:not([data-past])) > header {
-  border-color: transparent;
-}
-
-section:has(> [data-scroll] .cover:not([data-past])) > header > span {
-  visibility: hidden;
-}
-
-section:has(> [data-scroll] .cover) > header button {
-  pointer-events: auto;
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-
-/* « Retour » reste écrit, pour VoiceOver. */
-section:has(> [data-scroll] .cover) > header > button {
-  flex: none;
-  justify-content: center;
-  width: 44px;
-  margin: 0;
-  padding: 0;
-  font-size: 0;
-}
-
-section:has(> [data-scroll] .cover) > header > button > svg {
-  width: 24px;
-  height: 24px;
-}
-
-section:has(> [data-scroll] .cover) > header > div {
-  flex: none;
-  min-width: 44px;
-}
-
-section:has(> [data-scroll] .cover) > header > span {
-  margin-inline: auto;
-}
-
-/* Une feuille qui remonte sur la photo. */
-.sheet {
-  position: relative;
-  margin: -48px calc(-1 * var(--page)) 0;
-  padding: 18px var(--page) 0;
-  border-radius: 28px 28px 0 0;
-  background: var(--bg);
-}
-
-.top,
-.sheet {
+.top {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-}
-
-.drawings {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  height: 132px;
-  border-radius: var(--radius);
-  background: linear-gradient(160deg, var(--protein-soft), var(--fat-soft));
-  font-size: 56px;
-  line-height: 1.2;
-}
-
-/* -------------------------------------------------- Jour, heure, repas, nom */
-
-.when {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.when > li {
-  min-height: 0;
-  padding: 0;
-}
-
-.when > li > label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.when > li > div {
-  flex: none;
-  max-width: 100%;
-}
-
-.when > li > div > * {
-  min-width: 0;
-  margin: 0;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  font-weight: 600;
-}
-
-.when > li > div > input {
-  width: 5.25rem;
-}
-
-.when > li > div > select {
-  field-sizing: content;
 }
 
 .title textarea {
@@ -146,24 +16,17 @@ section:has(> [data-scroll] .cover) > header > span {
 .title [data-copy]::after,
 .title textarea {
   padding: 7px 4px;
-  font-size: min(1.5rem, 12.5vw);
-  font-weight: 800;
-  line-height: 1.2;
+  font: var(--t-title);
+  font-size: min(1.4706rem, 12.5vw);
+  letter-spacing: var(--t-title-tracking);
 }
 
 /* ------------------------------------------------------------- Nombres */
 
-.total,
-.inSheet {
+.total {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-}
-
-/* Sur une feuille, déjà blanche, une carte se détache par sa teinte. */
-.inSheet {
-  --card: var(--bg);
-  --shadow: none;
 }
 
 .kcalCard {
@@ -184,74 +47,34 @@ section:has(> [data-scroll] .cover) > header > span {
 }
 
 .kcalText {
+  container-type: inline-size;
   flex: 1 1 9rem;
   min-width: 0;
 }
 
+/* Borné : en grand texte, « 1 140 kcal » tient encore sur sa ligne. */
 .kcal {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 8px;
-  font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font: var(--t-big);
+  font-size: min(2.8235rem, 24cqi);
+  letter-spacing: var(--t-big-tracking);
 }
 
 .kcal small {
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0;
+  margin-inline: 2px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
-.name {
-  font-size: 0.875rem;
+.name,
+.note {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
-}
-
-.touch {
-  min-height: 44px;
-  text-align: left;
-}
-
-.touch:active {
-  opacity: 0.6;
-}
-
-.editing {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-}
-
-.number {
-  width: calc(4.75ch + 20px);
-  max-width: 100%;
-  min-height: 44px;
-  margin-left: -10px;
-  padding: 0 10px;
-  border-radius: 12px;
-  background: var(--fill);
-  font-size: inherit;
-}
-
-/* La part d'une macro (J21) : toute la carte se touche. */
-.macro {
-  display: grid;
-  border-radius: var(--radius);
-  text-align: left;
-  transition: transform 0.2s var(--ease);
-}
-
-.macro:active {
-  transform: scale(0.97);
-}
-
-.macro[aria-pressed='true'] > div {
-  box-shadow: inset 0 0 0 2px var(--text);
 }
 
 .minors {
@@ -275,33 +98,20 @@ section:has(> [data-scroll] .cover) > header > span {
 }
 
 .grams {
-  font-weight: 700;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .grams > small {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 400;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   color: var(--text-2);
 }
 
-.fiber,
-.sugars,
-.salt {
+.guide {
   display: flex;
-  padding-top: 0.15rem;
-}
-
-.fiber {
-  color: var(--fiber);
-}
-
-.sugars {
-  color: var(--sugars);
-}
-
-.salt {
-  color: var(--salt);
+  color: var(--guide-icon);
 }
 
 /* -------------------------------------------------------------- Lignes */
@@ -331,27 +141,12 @@ section:has(> [data-scroll] .cover) > header > span {
 /* Le nom d'un aliment, face à ses calories. En entier, il nomme la rangée et son menu ; l'œil lit le nom court (A11). */
 :has(> .emoji) + * > :first-child > :first-child {
   font-size: 0;
-  font-weight: 600;
 }
 
 .shown {
-  font-size: 1rem;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   white-space: normal;
-}
-
-.product {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.product > :last-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.product > .emoji {
-  flex: none;
 }
 
 .editor {
@@ -359,11 +154,6 @@ section:has(> [data-scroll] .cover) > header > span {
   /* Un nom de mesure très long passe à la ligne au lieu d'élargir la carte. */
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-}
-
-.note {
-  font-size: 0.875rem;
-  color: var(--text-2);
 }
 
 .doubt {
@@ -376,6 +166,8 @@ section:has(> [data-scroll] .cover) > header > span {
 .doubt > p {
   flex: 1 1 11rem;
   min-width: 0;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
 }
 
 /* Le badge passe à la ligne sans emporter le dernier mot du nom. */
@@ -402,33 +194,13 @@ section:has(> [data-scroll] .cover) > header > span {
 }
 
 .sent {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 
 .state {
-  font-weight: 600;
-}
-
-/* ------------------------------------------------------------ En bas */
-
-.foot {
-  flex: 1 1 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* Chacun la largeur de ses mots : « Noter à nouveau » tient sur une ligne. */
-.foot > button {
-  flex: 1 1 auto;
-  width: auto;
-  padding-inline: 14px;
-}
-
-.news {
-  display: block;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-2);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }

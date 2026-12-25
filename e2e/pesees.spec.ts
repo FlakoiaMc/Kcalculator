@@ -9,9 +9,13 @@ import { checkScreen } from './ecran.ts';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const screen = (page: Page) => page.getByRole('region', { name: 'Pesées' });
 const rows = (page: Page, name: string) => screen(page).getByRole('list', { name }).getByRole('listitem');
+const toBody = async (page: Page) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Analyse' }).click();
+  await page.getByRole('radio', { name: 'Corps' }).check({ force: true });
+};
 const open = async (page: Page, seed: (db: Db) => Promise<void> = async () => {}) => {
   await openApp(page, { now: '2026-12-24T18:30', seed });
-  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  await toBody(page);
   await button(page, /^(Visé|Choisir un poids visé)/).click();
   await expect(screen(page).getByRole('heading', { name: 'Pesées' })).toBeVisible();
 };
@@ -70,6 +74,14 @@ test('S2 le poids visé se choisit, se garde et s’efface', async ({ page }) =>
   await expect(button(page, 'Choisir un poids visé')).toBeVisible();
 });
 
+test('S1 « 102,4 kg » tient à côté de la balance, même à 320 px', async ({ page }) => {
+  await open(page, (db) => weigh(db, '2026-12-24', 102.4));
+  await page.setViewportSize({ width: 320, height: 844 });
+  // D'un seul coup : mesurés l'un après l'autre, l'écran qui glisse encore les décale.
+  const gap = await screen(page).evaluate((box) => box.querySelector('[data-decor]')!.getBoundingClientRect().left - box.querySelector('small')!.getBoundingClientRect().right);
+  expect(gap).toBeGreaterThan(0);
+});
+
 test('S1 trois mois de pesées : l’écran', async ({ page }) => {
   await open(page, month);
   await expect(screen(page).getByRole('list', { name: 'Octobre 2026' })).toBeAttached();
@@ -82,7 +94,8 @@ test('S1 de l’accueil au poids enregistré : trois gestes, le clavier ouvert d
     const counted = Object.assign(window, { gestures: 0 });
     addEventListener('click', () => counted.gestures++, true);
   });
-  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Analyse' }).click();
+  await expect(page.getByRole('heading', { name: 'Calories par jour' }), 'l’onglet a lu la dernière pesée').toBeVisible();
   // Lu avant la fin du toucher : plus tard, iOS n'ouvre pas le clavier.
   const ready = await button(page, 'Peser').evaluate((peser: HTMLElement) => {
     peser.click();
@@ -97,6 +110,7 @@ test('S1 de l’accueil au poids enregistré : trois gestes, le clavier ouvert d
   await button(page, 'Enregistrer').click();
   await expect(page.getByText(/^79,9\skg notés\.$/)).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { gestures: number }).gestures)).toBe(3);
+  await page.getByRole('radio', { name: 'Corps' }).check({ force: true });
   await expect(page.getByRole('main').getByText(/^79,9\skg$/).first()).toBeVisible();
 });
 
@@ -129,7 +143,7 @@ test('D4 une correction interrompue se rouvre avec son poids et sa date ; quitt�
   await relaunch();
   await expect(screen(page), 'enregistrée').toHaveCount(0);
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  await toBody(page);
   await button(page, 'Choisir un poids visé').click();
   await button(page, 'Ajouter une pesée').click();
   await field.fill('77');

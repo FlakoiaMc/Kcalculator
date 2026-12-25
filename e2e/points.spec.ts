@@ -60,7 +60,7 @@ test('J23 fibres, sucres et sel sous les macros, sur l’accueil et dans l’ent
   await expect(button(page, 'Page suivante : Calories et macros')).toBeVisible();
   await checkScreen(page, 'points-fibres');
   await button(page, /^Plat témoin, sauce/).click();
-  const whole = page.getByRole('group', { name: "Total de l'entrée" });
-  for (const text of [/au moins\s*12\sg\s*Fibres/, /48\sg\s*Sucres/, /4,2\sg\s*Sel/]) await expect(whole).toContainText(text);
+  const own = page.getByRole('region', { name: 'Repas', exact: true }).getByRole('group', { name: 'Fibres, sucres et sel' });
+  for (const text of [/au moins\s*12\sg\s*Fibres/, /48\sg\s*Sucres/, /4,2\sg\s*Sel/]) await expect(own).toContainText(text);
   await checkScreen(page, 'points-entree');
 });

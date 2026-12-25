@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { check } from '../src/core/quality.ts';
 import type { Values } from '../src/core/types.ts';
@@ -80,6 +81,26 @@ test('P6 corrigée depuis une ligne, la fiche ne change que cette ligne, puis re
   await expect(rows(page, RICE).nth(0)).toHaveAccessibleName(/ 200 kilocalories$/);
 });
 
+test('A19 la fiche d’un produit montre la photo de son emballage, même sans calories', async ({ page }) => {
+  const image = 'https://images.openfoodfacts.org/images/products/330/274/004/7534/front_fr.41.200.jpg';
+  // Avant d'ouvrir : l'accueil la demande déjà.
+  await page.route('https://images.openfoodfacts.org/**', async (route) =>
+    route.fulfill({ body: await readFile('doc/specs/v2/maquettes/images/produits/lasagnes.jpg'), headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await openEntry(page, async (db, entryId) => {
+    const id = await product(db, 'Lasagnes à la bolognaise', { kcal: 133 });
+    await db.run('UPDATE food SET image_url = ?, kcal = NULL', [image]);
+    await addFood(db, entryId, id, HUNDRED);
+  });
+  await act(page, 'Lasagnes à la bolognaise', 'Corriger la fiche');
+  const head = page.getByRole('group', { name: 'Valeurs pour 100 g' });
+  await expect(head.locator('img')).toHaveAttribute('src', new RegExp(`#${image}$`));
+  await expect(head).toContainText('?');
+  await field(page, 'Calories').fill('133');
+  await expect(head).toContainText('133');
+  await checkScreen(page, 'fiche-emballage');
+});
+
 test('P5 une ligne en kilojoules le dit et se corrige d’un geste', async ({ page }) => {
   await openEntry(page, async (db, entryId) => addFood(db, entryId, await product(db, 'Barre céréales', { kcal: 1046 }), HUNDRED));
   await expect(page.getByText('valeurs douteuses', { exact: true })).toBeVisible();
@@ -120,7 +141,7 @@ test('P8 une ligne à compléter le dit, sa quantité s’édite, et « Créer l
   await expect(rows(page, name)).toHaveAccessibleName(/calories inconnues, à compléter$/);
   await rows(page, name).click();
   await field(page, 'Quantité').fill('50');
-  await expect(rows(page, name)).toContainText(/50.g/);
+  await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText(/50.g/);
   await checkScreen(page, 'fiche-a-completer');
   await button(page, `Plus : ${name}`).click();
   await expect(button(page, "Changer l'aliment")).toBeVisible();
@@ -146,7 +167,7 @@ test('P7 créée depuis le scanner, la fiche garde le code : la ligne qui l’at
 test('P6 corrigée depuis un résultat, la fiche ne change aucun repas noté', async ({ page }) => {
   await openEntry(page, async (db, entryId) => addFood(db, entryId, await rice(db), HUNDRED));
   await button(page, 'Ajouter un aliment').click();
-  await page.getByLabel('Chercher un aliment').fill('riz blanc cuit');
+  await page.getByRole('searchbox', { name: 'Chercher un aliment' }).fill('riz blanc cuit');
   await act(page, RICE, 'Corriger la fiche');
   await field(page, 'Calories').fill('200');
   await button(page, 'Enregistrer').click();

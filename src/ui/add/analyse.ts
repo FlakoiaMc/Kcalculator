@@ -1,21 +1,19 @@
 import { reducePhoto } from '../../ai/image.ts';
 import { savePhoto } from '../../ai/photos.ts';
 import { runAnalyses } from '../../ai/queue.ts';
-import { timeOf } from '../../core/day.ts';
-import { knownIn, parsePhrase } from '../../core/phrase.ts';
-import { search } from '../../core/search.ts';
 import { requestAnalysis } from '../../db/analysis.ts';
-import { notePhrase } from '../../db/phrase.ts';
+import { notePhrase, readLines } from '../../db/phrase.ts';
 import { showError } from '../errors.ts';
 import { foodsNote, foodsNow } from '../foods.ts';
+import { ignoreDoubleTap } from '../kit/press.ts';
+import { libraryNow, readLibrary } from '../library.ts';
 import { write } from '../live.ts';
-import { goTab, push, useNav } from '../nav.ts';
+import { addLayer, goTab, moment, push } from '../nav.ts';
 import { toast } from '../toast.ts';
+import { knownDishes } from './dishes.ts';
 
-/** Au jour affiché, à l'heure du geste. */
-const moment = () => ({ day: useNav.getState().day, time: timeOf(new Date()) });
 /** La feuille d'où part la demande ; fermée entre-temps, l'écran où l'on est allé ne bouge pas. */
-const sheetNow = () => useNav.getState().layers.findLast((layer) => layer.kind === 'sheet' && layer.sheet.name === 'add')?.id;
+const sheetNow = () => addLayer()?.id;
 
 let busy = false;
 
@@ -37,26 +35,29 @@ async function request(job: () => Promise<Parameters<typeof requestAnalysis>[1] 
   }
 }
 
-/** « Détailler avec l'IA » (I4). */
+/** « Détailler avec Claude » (I4). */
 export const analyseText = (text: string) => request(async () => ({ ...moment(), name: text, text }));
 
-/** Sans Claude (A16) : chaque aliment vient de la recherche si la correspondance est sûre, et l'entrée s'ouvre pour relire. Rien ne part. */
+/**
+ * Sans Claude (A16) : un plat dont l'appli a la composition entre avec ses aliments ; le reste vient de la recherche, si la correspondance est
+ * sûre. L'entrée s'ouvre pour relire. Rien ne part.
+ */
 export async function readPhrase(text: string): Promise<void> {
   if (busy) return;
-  const foods = foodsNow() ?? [];
   if (foodsNote()) return toast(foodsNote()); // sans la base, tout serait introuvable
-  const said = parsePhrase(text, knownIn(foods));
-  if (!said.length) return toast('Aucun aliment dans cette phrase.');
   busy = true;
   const sheet = sheetNow();
+  const when = moment();
   try {
-    const lines = said.map((one) => ({ said: one, foodId: search(one.name, foods, 1)[0]?.item.id ?? null }));
-    const entryId = await write((tx) => notePhrase(tx, moment(), lines));
-    if (sheetNow() !== sheet) return;
+    await readLibrary(); // déjà lue, le plus souvent, depuis que la feuille est ouverte
+    const lines = readLines(text, foodsNow() ?? [], knownDishes(libraryNow()));
+    if (!lines.length) return toast('Aucun aliment dans cette phrase.');
+    // Un échec, write() l'a déjà montré ; la phrase reste dans son champ.
+    const entryId = await write((tx) => notePhrase(tx, when, lines)).catch(() => undefined);
+    if (entryId === undefined || sheetNow() !== sheet) return;
+    ignoreDoubleTap(); // « C'est bon » vient sous le doigt
     goTab('home');
     push({ name: 'entry', entryId });
-  } catch {
-    // write() a déjà montré l'erreur ; la phrase reste dans son champ
   } finally {
     busy = false;
   }

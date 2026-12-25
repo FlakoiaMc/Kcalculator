@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude, meal, nothing } from './claude.ts';
 
 /**
@@ -13,13 +13,13 @@ const main = (page: Page) => page.getByRole('main');
 /** L'appli ouverte sur la vraie table, prête à chercher. */
 async function start(page: Page) {
   await openApp(page, { now: '2026-12-24T12:30', seed: async () => {} });
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
 }
 
 async function detail(page: Page, text: string) {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await search(page).fill(text);
-  await button(page, "Détailler avec l'IA").click();
+  await button(page, 'Détailler avec Claude').click();
 }
 
 /** Une photo assez grande pour que sa réduction se voie. */
@@ -65,9 +65,9 @@ test('étape 4 une photo prise sans réseau attend, survit à une fermeture, pui
   await start(page);
   const picture = await photo(page);
   await context.setOffline(true);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   const picker = page.waitForEvent('filechooser');
-  await button(page, 'Photo').click();
+  await button(page, 'Photo du plat').click();
   await (await picker).setFiles({ name: 'assiette.jpg', mimeType: 'image/jpeg', buffer: picture });
   await expect(main(page).getByText('En attente du réseau')).toBeVisible();
   await expect(button(page, '1 repas en attente')).toBeVisible();
@@ -131,14 +131,14 @@ test('étape 4 « C’était de la semoule » ne change que cette ligne, après 
 test('étape 4 I17 sans clé, une phrase se lit sur l’iPhone, et une photo mène à Réglages : rien ne part', async ({ page }) => {
   const calls = await fakeClaude(page, () => MEAL, { key: null });
   await start(page);
-  await button(page, 'Ajouter').click();
-  await button(page, 'Photo').click();
+  await plus(page).click();
+  await button(page, 'Photo du plat').click();
   await expect(page.getByText('Ajoute ta clé pour analyser une photo.')).toBeVisible();
   await button(page, 'Ouvrir Réglages').click();
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
   await button(page, 'Accueil').click();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
-  await button(page, 'Ajouter').click();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
+  await plus(page).click();
   await search(page).fill('riz et deux oeufs');
   await button(page, 'Lire la phrase').click();
   await expect(button(page, "C'est bon")).toBeVisible();

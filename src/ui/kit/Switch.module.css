@@ -10,45 +10,51 @@
 
 /* Déjà dans une rangée : elle a ses marges. */
 .inset {
-  min-height: 44px;
+  min-height: var(--size-touch);
   padding: 4px 0;
 }
 
 .label {
   flex: 1 1 auto;
   min-width: 0;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   overflow-wrap: anywhere;
 }
 
-/* L'encre, pas l'orange, comme Choice : l'orange dit « c'est l'action de cet écran ». */
+/* La sauge dit « oui » ; éteint, il est vide et cerné, comme ce qui reste (E4). */
 .track {
   flex: none;
   display: flex;
   width: 52px;
-  padding: 4px;
-  border: 2px solid var(--text-2);
-  border-radius: 16px;
-  background: var(--fill);
-  transition: background-color 0.2s;
+  padding: 3px;
+  border: 1.7px solid var(--empty-line);
+  border-radius: 18px;
+  background: var(--empty);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
 }
 
 .track::before {
   content: '';
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--text-2);
-  transition: transform 0.2s var(--ease);
+  transition:
+    transform 0.2s var(--ease),
+    background-color 0.2s;
 }
 
 .switch[aria-checked='true'] > .track {
-  border-color: var(--text);
-  background: var(--text);
+  border-color: var(--carbs-icon);
+  background: var(--carbs-icon);
 }
 
 .switch[aria-checked='true'] > .track::before {
-  background: var(--bg);
-  transform: translateX(20px);
+  background: var(--card);
+  transform: translateX(18px);
 }
 
 .switch:disabled {

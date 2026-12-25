@@ -5,15 +5,13 @@ import { createFood } from '../src/db/foods.ts';
 import { addFood as addLine, createEntry } from '../src/db/journal.ts';
 import { addRecipeFood, createRecipe, setRecipe } from '../src/db/recipes.ts';
 import { duplicateSetup, renameSetup } from '../src/db/setups.ts';
-import { openApp } from './app.ts';
+import { openApp, openBody, plus } from './app.ts';
 import { month, plate, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
 const now = `${TODAY}T12:40`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
-/** Le + flottant. */
-const plus = (page: Page) => page.locator('button[aria-label="Ajouter"]');
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 
 async function full(db: Db): Promise<void> {
@@ -38,14 +36,15 @@ const settings = (name: RegExp | string) => async (page: Page) => {
   await button(page, name).click();
 };
 const progress = (name: RegExp | string) => async (page: Page) => {
-  await tab(page, 'Progrès');
+  await openBody(page);
   await button(page, name).first().click();
 };
 type Way = [name: string, open: (page: Page) => Promise<unknown>];
 // L'accueil manque ici : dans ce WebKit, la hampe du grand chiffre dépasse son bouton de 9 px sans être coupée
 // (overflow visible), et checkScreen la dit « hors de son cadre ». Il se regarde à l'œil, .captures/ecrans-*-accueil-*.
 const COMMON: Way[] = [
-  ['progres', (page) => tab(page, 'Progrès')],
+  ['progres', (page) => tab(page, 'Analyse')],
+  ['corps', (page) => openBody(page)],
   ['reglages', (page) => tab(page, 'Réglages')],
   ['ajouter', add],
   ['resultats', async (page) => (await add(page), await search(page).fill('riz'), page.waitForTimeout(500))],
@@ -63,12 +62,12 @@ const poulet = (page: Page) => button(page, /^Poulet, riz/).first().click();
 const FULL: Way[] = [
   ...COMMON,
   ['entree', poulet],
-  ['entree-menu', async (page) => (await poulet(page), button(page, 'Plus : Entrée').click())],
+  ['entree-menu', async (page) => (await poulet(page), button(page, 'Plus : Repas').click())],
   ['copier', async (page) => (await button(page, "Plus : Aujourd'hui").click(), button(page, 'Copier vers…').click())],
   ['portion', async (page) => (await add(page), await search(page).fill('chili du'), page.getByRole('dialog').getByRole('button', { name: /^Chili/ }).first().click())],
   ['recette', async (page) => (await add(page), await search(page).fill('chili du'), await button(page, 'Plus : Chili du dimanche').click(), page.getByRole('dialog').getByRole('button', { name: /^(Ouvrir|Modifier)/ }).click())],
   ['fiche', async (page) => (await add(page), await search(page).fill('granola'), await button(page, 'Plus : Granola maison').click(), page.getByRole('dialog').getByRole('button', { name: /^Modifier|^Corriger/ }).click())],
-  ['score', async (page) => (await button(page, /^Page suivante/).click(), await page.waitForTimeout(600), button(page, /^Score/).click())],
+  ['score', async (page) => (await button(page, /^Page suivante/).click(), await page.waitForTimeout(600), button(page, 'Score du jour').click())],
   ['peser-corriger', async (page) => (await progress(/^Visé|^Choisir un poids visé/)(page), page.getByRole('region', { name: 'Pesées' }).getByRole('button', { name: /décembre/ }).first().click())],
 ];
 
@@ -97,7 +96,7 @@ function nameless(): string[] {
   const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
   for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) out.push(`id en double ${id}`);
   const text = document.querySelector<HTMLElement>('#root')!.innerText;
-  for (const bad of text.match(/\b(NaN|undefined|null|Infinity)\b|\b0 \w+s\b|\b1 (jours|entrées|repas notés|lignes|aliments)\b|\b\d{4,}\s?(kcal|g)\b|\b(vous|votre|vos)\b/gi) ?? []) out.push(`texte : ${bad}`);
+  for (const bad of text.match(/\b(NaN|undefined|null|Infinity)\b|\b0 (?!fois)\w+s\b|\b1 (jours|entrées|repas notés|lignes|aliments)\b|\b\d{4,}\s?(kcal|g)\b|\b(vous|votre|vos)\b/gi) ?? []) out.push(`texte : ${bad}`);
   return out;
 }
 
@@ -117,7 +116,7 @@ test('partie 16 au clavier : le focus entre dans chaque feuille et revient au bo
   test.setTimeout(300_000); // vingt-trois écrans, chacun après un rechargement
   await openApp(page, { now, seed: full });
   const lost: string[] = [];
-  for (const [name, open] of FULL.slice(2)) {
+  for (const [name, open] of FULL.filter(([name]) => !['progres', 'corps', 'reglages'].includes(name))) {
     // Chaque fermeture efface son brouillon : on revient à l'accueil, puis on relance.
     for (let i = 0; i < 5 && (await page.evaluate(() => !!document.querySelector('[data-base][inert]'))); i++) {
       await page.keyboard.press('Escape');

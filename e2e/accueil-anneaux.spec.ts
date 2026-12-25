@@ -8,13 +8,13 @@ const now = `${TODAY}T14:10`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const main = (page: Page) => page.getByRole('main');
 
-/** Relève à chaque image la longueur de l'arc des calories, en centièmes de tour. */
+/** Relève à chaque image la longueur de l'arc des protéines, en centièmes de tour. */
 const watch = (page: Page) =>
   page.addInitScript(() => {
     const seen: number[] = [];
     Object.assign(window, { seen });
     const look = () => {
-      const arc = document.querySelector('main [class*=large] circle[class*=arc]');
+      const arc = document.querySelector('main [class*=gauge] circle[class*=arc]');
       if (arc) seen.push(parseFloat(getComputedStyle(arc).strokeDasharray));
       setTimeout(look, 16);
     };
@@ -48,13 +48,12 @@ test('J26 visuel.md « Mouvement » : rien ne bouge si le mouvement est réduit'
   expect(new Set(await seen(page)).size).toBe(1);
 });
 
-test('partie 6 un jour vide invite à noter : « Rien noté. » et « Noter un repas »', async ({ page }) => {
+test('J34 un jour vide invite à noter, dans la section du moment ; J32 sans cible, la jauge est vide', async ({ page }) => {
   await openApp(page, { now, seed: async () => {} });
-  await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
-  await button(page, 'Noter un repas').click();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
+  await expect(main(page).locator('[data-blocks]').first()).toHaveAttribute('data-blocks', /^(empty ?){20}$/);
+  await main(page).locator('section').nth(1).getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(page.getByRole('searchbox', { name: 'Chercher un aliment' })).toBeVisible();
-  // Rien de la carte ne passe devant la feuille.
-  await expect(page.locator('main [class*=plates]')).toHaveCSS('isolation', 'isolate');
 });
 
 test('J25 deux pages, et plus rien du sport, de l’eau, de la série ni des jalons, même avec les données d’avant', async ({ page }) => {
@@ -89,5 +88,5 @@ test('visuel.md l’icône d’une rangée reste ronde, dans tous les réglages'
   await expect(page.getByRole('switch', { name: /^Report/ })).toBeVisible();
   const sizes = await main(page).locator('[class*=medallion]').evaluateAll((all) => all.map((el) => [el.clientWidth, el.clientHeight].join('×')));
   expect(sizes.length).toBeGreaterThan(3);
-  expect(new Set(sizes)).toEqual(new Set(['40×40']));
+  expect(new Set(sizes)).toEqual(new Set(['38×38']));
 });

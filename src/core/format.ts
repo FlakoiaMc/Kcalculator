@@ -37,6 +37,6 @@ export function headline(p: { budget: number | null; eaten: number; unknown: num
     return { prefix: atLeast, number: fmt(eaten), suffix: plural(eaten, 'kcal mangée') };
   const left = p.budget - eaten;
   // Budget dépassé : les calories inconnues ne peuvent qu'augmenter l'excès.
-  if (left < 0) return { prefix: atLeast, number: fmt(-left), suffix: 'de trop' };
+  if (left < 0) return { prefix: atLeast, number: fmt(-left), suffix: 'kcal de trop' };
   return { prefix: p.unknown > 0 ? 'au plus' : '', number: fmt(left), suffix: plural(left, 'kcal restante') };
 }

@@ -4,12 +4,12 @@ import { dayOf, addDays, timeOf } from '../core/day.ts';
 import type { FoodInput } from '../core/types.ts';
 import type { Db } from '../db/db.ts';
 import { createFood } from '../db/foods.ts';
-import { addFood, createEntry, dayView } from '../db/journal.ts';
+import { addFood, createEntry, dayView, setEntry } from '../db/journal.ts';
 import { openSchema } from '../db/migrate.ts';
 import { openNode } from '../db/node.ts';
 import { recipeView } from '../db/recipes.ts';
 import { copyInto, copyYesterday, deleteEntry, deleteLine, noteAgain, saveAsRecipe } from './journal.ts';
-import { connect } from './live.ts';
+import { connect, write } from './live.ts';
 import { useNav } from './nav.ts';
 import { undoToast, useToast } from './toast.ts';
 
@@ -146,7 +146,8 @@ test('I16 J22 vers plusieurs jours, une entrée en attente reste et ne se compte
 
 test('R5 « Enregistrer comme recette » reprend nom et lignes, puis ouvre la recette', async () => {
   const id = await entry(today, '12:30', 100, 50);
-  await saveAsRecipe(id, 'Riz deux fois');
+  void write((tx) => setEntry(tx, id, { name: 'Riz deux fois' })); // tapé à l'instant : l'écran ne l'a pas encore relu
+  await saveAsRecipe(id);
   const top = useNav.getState().layers.at(-1);
   assert.ok(top?.kind === 'screen' && top.screen.name === 'recipe');
   const view = await recipeView(db, top.screen.recipeId);

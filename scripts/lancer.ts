@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 const MODULES = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), '..');
 const tsc = [`${MODULES}/typescript/bin/tsc`, '--noEmit'];
 export const PLAYWRIGHT = `${MODULES}/@playwright/test/cli.js`;
+const VITE = `${MODULES}/vite/bin/vite.js`;
 
 interface Step {
   cwd: string;
@@ -44,22 +45,26 @@ export async function run(name: string, args: readonly string[], { cwd, env, kee
 }
 
 const after = (mark: RegExp) => (output: string) => output.slice(Math.max(0, output.search(mark)));
-/** Ce que Playwright dit des essais qui ont cassé, sans la liste des autres. */
-export const failures = after(/^ {2}1\) /m);
+/** Ce que Playwright dit des essais qui ont cassé, sans la liste des autres : d'abord leurs noms, tous, puis leurs détails, s'il a pu finir. */
+export function failures(output: string): string {
+  const names = output.search(/^ {2}\d+ failed$/m);
+  if (names < 0) return [...(output.match(/^ {2}[x✘] .*$/gm) ?? []), after(/^Arrêté | {2}1\) /m)(output)].join('\n');
+  return `${output.slice(names)}\n${after(/^ {2}1\) /m)(output.slice(0, names))}`;
+}
 
-/** Types, tests Node et construction, ensemble. `built` : il y a de quoi jouer les essais de navigateur. */
-export async function basics(where: Pick<Step, 'cwd' | 'env'>): Promise<{ ok: boolean; built: boolean }> {
-  const [types, core, node, built] = await Promise.all([
+/** La construction, seule : quatre secondes, et les essais de navigateur peuvent partir. */
+export const build = (where: Pick<Step, 'cwd' | 'env'>): Promise<boolean> =>
+  run('construction', [VITE, 'build', '--logLevel', 'warn'], { ...where, keep: (output) => output.split('\n').slice(-30).join('\n') });
+
+/** Types et tests Node, ensemble. */
+export async function checks(where: Pick<Step, 'cwd' | 'env'>): Promise<boolean> {
+  const all = await Promise.all([
     run('types', tsc, where),
     run('types de src/core', [...tsc, '-p', 'tsconfig.core.json'], where),
     run('tests Node', ['--test', '--test-timeout=30000', '--test-concurrency=4', 'src/**/*.test.ts', 'scripts/**/*.test.ts'], {
       ...where,
       keep: after(/^. failing tests:/m),
     }),
-    run('construction', [`${MODULES}/vite/bin/vite.js`, 'build', '--logLevel', 'warn'], {
-      ...where,
-      keep: (output) => output.split('\n').slice(-30).join('\n'),
-    }),
   ]);
-  return { ok: types && core && node && built, built };
+  return all.every(Boolean);
 }

@@ -35,14 +35,16 @@ export function CopySheet({ entryIds, title }: { entryIds: readonly number[]; ti
       title="Copier vers"
       footer={
         <>
-          <span role="status">{n !== undefined && (days.length ? chosen : 'Choisis un ou plusieurs jours.')}</span>
+          <span role="status" className={styles.quiet}>
+            {n !== undefined && (days.length ? chosen : 'Choisis un ou plusieurs jours.')}
+          </span>
           <Button tone="primary" disabled={saving || !days.length || !n} onPress={() => void copy()}>
             Copier
           </Button>
         </>
       }
     >
-      <p className={styles.what}>{title}</p>
+      <p className={styles.quiet}>{title}</p>
       <Calendar selected={days} today={today} onPick={toggle} />
     </Sheet>
   );

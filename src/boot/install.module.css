@@ -1,9 +1,10 @@
 .steps {
   display: grid;
   gap: 20px;
-  padding: 20px 16px;
-  border-radius: 20px;
+  padding: 18px;
+  border-radius: var(--radius-card);
   background: var(--card);
+  box-shadow: var(--shadow-card);
   list-style: none;
 }
 
@@ -18,7 +19,14 @@
 }
 
 .step h2 {
-  font-weight: 600;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.step div > p {
+  margin-top: 3px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
 }
 
 .drawing {
@@ -27,6 +35,6 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 50%;
   background: var(--fill);
 }

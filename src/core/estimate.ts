@@ -1,4 +1,5 @@
 import { ACTIVITIES, DAY_LINES, GOALS, LEISURE_MET, metOf, type Activity, type GoalId } from './activities.ts';
+import { monthsOn, NURSING_AGE, nursingKcal, type Nursing } from './nursing.ts';
 import { round } from './numbers.ts';
 import { carbsFor } from './targets.ts';
 import type { Target } from './types.ts';
@@ -10,6 +11,8 @@ export interface Body {
   height: number | null;
   body_fat: number | null;
   formula: 'mifflin' | 'katch';
+  /** Elle allaite (C25). Ne compte que pour une femme. */
+  nursing?: Nursing | null;
 }
 
 /** Un sport de la semaine type : son MET se relit dans la table (C12). `pace` : minutes par km, pour la course. */
@@ -42,6 +45,10 @@ export interface EstimateInput {
 export interface Estimate {
   target: Target;
   bmr: number;
+  /** Ce que demande le lait, en kcal par jour ; 0 : elle n'allaite pas (C25). */
+  milk: number;
+  /** Ce que le corps dépense au repos, lait compris : le plancher (C17). */
+  rest: number;
   /** Loisirs, en heures par jour : le reste jusqu'à 24. */
   leisure: number;
   nap: number;
@@ -87,7 +94,7 @@ function percentsOf(kcals: readonly number[]): number[] {
 }
 
 /** Ce qui découle des calories, une fois protéines et lipides fixés. */
-function split(kcal: number, protein: number, fat: number, bmr: number) {
+function split(kcal: number, protein: number, fat: number, rest: number) {
   const carbs = carbsFor(kcal, protein, fat);
   // Dans l'ordre du modèle : protéines, lipides, glucides. À restes égaux, le premier gagne.
   const [p, f, c] = percentsOf([4 * protein, 9 * fat, 4 * carbs]) as [number, number, number];
@@ -95,9 +102,12 @@ function split(kcal: number, protein: number, fat: number, bmr: number) {
     target: { kcal, protein, carbs, fat },
     excess: Math.max(0, 4 * protein + 9 * fat - kcal),
     percents: { protein: p, carbs: c, fat: f },
-    belowBmr: kcal < bmr,
+    belowBmr: kcal < rest,
   };
 }
+
+/** Celle dont le corps compte pour deux (C25). */
+const nursingOf = ({ sex, nursing }: Body): Nursing | null => (sex === 'female' && nursing ? nursing : null);
 
 /** Portage de moteur-corrige.mjs (C13). Suppose le corps complet : `missing` ne rend rien. `activities` : les MET d'origine, pour les essais (S8). */
 export function estimate(input: EstimateInput, activities: readonly Activity[] = ACTIVITIES): Estimate {
@@ -112,11 +122,14 @@ export function estimate(input: EstimateInput, activities: readonly Activity[] =
   const leisure = Math.max(0, 24 - busy);
   const sportMet = sum(sports, (s) => s.hours * metOf(s.id, s.pace, activities)) / 7;
   const nap = (sum(lines, (l) => l.hours * l.met) + leisure * LEISURE_MET + sportMet) / 24;
-  const dej = bmr * nap;
   const { delta } = GOALS.find((g) => g.id === goal)!;
+  const nursing = nursingOf(body);
+  const milk = (nursing && nursingKcal(nursing, today)) ?? 0;
+  const rest = bmr + milk;
   return {
-    ...split(round(dej * (1 + delta)), round(kg * proteinPerKg), round(kg * fatPerKg), bmr),
-    ...{ bmr, leisure, nap, dej, tooManyHours: Math.max(0, busy - 24) },
+    // L'écart de l'objectif ne porte que sur sa dépense à elle : le lait se compte en entier (C25).
+    ...split(round(bmr * nap * (1 + delta) + milk), round(kg * proteinPerKg), round(kg * fatPerKg), rest),
+    ...{ bmr, milk, rest, leisure, nap, dej: bmr * nap + milk, tooManyHours: Math.max(0, busy - 24) },
   };
 }
 
@@ -126,8 +139,10 @@ export function missing(body: Body, kg: number | null, today: string): string[] 
   const fits = (value: number | null, { min, max }: { min: number; max: number }) =>
     value !== null && value >= min && value <= max;
   const katch = formula === 'katch';
+  const nursing = nursingOf(body);
   const checks: [string, boolean][] = [
     ['sexe', katch || sex !== null],
+    ["naissance de l'enfant", !nursing || (nursing.birth !== null && fits(monthsOn(nursing.birth, today), NURSING_AGE))],
     ['date de naissance', katch || (birth !== null && fits(ageOn(birth, today), BODY_LIMITS.age))],
     ['taille', katch || fits(height, BODY_LIMITS.height)],
     ['poids', fits(kg, BODY_LIMITS.kg)],
@@ -138,9 +153,9 @@ export function missing(body: Body, kg: number | null, today: string): string[] 
 
 /** La même estimation, remontée au métabolisme de base arrondi au-dessus (C17). */
 export function atFloor(_input: EstimateInput, estimate: Estimate): Estimate {
-  const { bmr, target } = estimate;
+  const { rest, target } = estimate;
   // Le milliardième : un métabolisme de 1 780,0000000000002 reste à 1 780.
-  return { ...estimate, ...split(Math.ceil(bmr - 1e-9), target.protein, target.fat, bmr), belowBmr: false };
+  return { ...estimate, ...split(Math.ceil(rest - 1e-9), target.protein, target.fat, rest), belowBmr: false };
 }
 
 /** Âge révolu ce jour-là. */

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { fmt, fmtGrams } from '../../core/format.ts';
 import { shares } from '../../core/shares.ts';
 import type { Nutrient } from '../../core/types.ts';
-import { cx, Icon, MacroIcons, MACROS, type Macro } from '../kit/index.ts';
+import { cx, Icon, MacroIcons, MACROS, toneClass, type Macro, type Tone } from '../kit/index.ts';
 import styles from './Overview.module.css';
 
 interface OverviewProps {
@@ -44,7 +44,7 @@ export function Overview({ kcal, macros, unit = 'kcal par jour', texts, size = '
 export function MacroSplit({ macros }: { macros: Record<Macro, number | null> }) {
   const parts = shares(macros);
   return (
-    <span className={styles.split} aria-hidden="true">
+    <span className={cx(styles.split, MACROS.every(({ key }) => !parts[key]) && styles.none)} aria-hidden="true">
       {MACROS.map(({ key }) => (
         <span key={key} data-part={key} style={{ flexGrow: parts[key], background: `var(--${key})` }} />
       ))}
@@ -52,11 +52,14 @@ export function MacroSplit({ macros }: { macros: Record<Macro, number | null> })
   );
 }
 
-/** Le pictogramme d'un champ, dans un rond à sa couleur. */
+/** La couleur d'une mesure (E3) : celle de sa macro ; calories, fibres, sucres et sel, le gris des repères. */
+export const toneOf = (nutrient: Nutrient): Tone => MACROS.find(({ key }) => key === nutrient)?.key ?? 'guide';
+
+/** Le pictogramme d'une mesure, dans un rond à sa couleur. */
 export function Glyph({ of }: { of: Nutrient }) {
   return (
-    <span className={cx(styles.glyph, styles[`${of}Glyph`])} data-decor>
-      <Icon name={of === 'kcal' ? 'flame' : of} size={18} />
+    <span className={cx(styles.glyph, toneClass(toneOf(of)))} data-decor>
+      <Icon name={of === 'kcal' ? 'flame' : of} size={20} />
     </span>
   );
 }

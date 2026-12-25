@@ -83,6 +83,12 @@ test('I4 I5 la demande et son entrée s’écrivent ensemble : en attente, sans 
   assert.equal((await analysisOf(db, photo))!.kind, 'photo');
   await writeState(db, 'body.photos', [{ day: DAY, file: 'corps.jpg' }]);
   assert.deepEqual(await keptPhotos(db), ['a.jpg'], 'D12 les photos de progression n’existent plus');
+  await writeState(db, 'fridge.scan', { day: DAY, photos: [{ file: 'frigo.jpg' }, { file: 'porte.jpg' }], seen: [] });
+  assert.deepEqual(await keptPhotos(db), ['a.jpg', 'frigo.jpg', 'porte.jpg'], 'F8 celles du dernier scan restent');
+  await writeState(db, 'draft.link', { value: { address: 'https://exemple.fr/soupe', recipe: { name: 'Soupe', photo: null } } });
+  assert.deepEqual(await keptPhotos(db), ['a.jpg', 'frigo.jpg', 'porte.jpg']);
+  await writeState(db, 'draft.link', { value: { address: 'https://exemple.fr/soupe', recipe: { name: 'Soupe', photo: 'soupe.jpg' } } });
+  assert.deepEqual(await keptPhotos(db), ['a.jpg', 'frigo.jpg', 'porte.jpg', 'soupe.jpg'], 'R13 D4 celle d’une recette lue, pas encore rangée');
   assert.equal(await analysisOf(db, await createEntry(db, NOON)), null);
 });
 
@@ -248,7 +254,7 @@ test('I14 un poids corrigé garde l’aliment et sa place ; une ligne seule abso
   const view = (await analysisOf(db, entry))!;
   await applyChanges(db, entry, diffLines(await linesOf(db, entry), view.answer?.lignes ?? [line('riz blanc', 100, { ligne: 1, origine: 'donnee' })]));
   const [only, ...rest] = await linesOf(db, entry);
-  assert.deepEqual([only!.food_id, only!.position, only!.quantity, only!.origin, rest.length], [rice, 0, 200, 'given', 0]);
+  assert.deepEqual([only!.food_id, only!.position, only!.quantity, only!.origin, rest.length], [rice, 0, 100, 'given', 0]); // 100 g dans ma part (J3)
   assert.equal((await entryView(db, entry))!.entry.portions, 1);
   await requestCorrection(db, entry, 'rien');
   await received(db, answer(line('eau', 100)));

@@ -1,13 +1,12 @@
 .name {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
   overflow-wrap: anywhere;
 }
 
 .head {
   display: grid;
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 .about > .head {
@@ -22,15 +21,10 @@
   gap: 10px 16px;
 }
 
-.drawing {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 20px;
-  background: linear-gradient(160deg, var(--protein-soft), var(--fat-soft));
-  font-size: 40px;
-  line-height: 1;
+.picture {
+  overflow: hidden;
+  border-radius: var(--radius-thumb);
+  background: var(--pastel-peach);
 }
 
 .figures {
@@ -39,10 +33,9 @@
 }
 
 .kcal {
-  font-size: min(3rem, 24cqi);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  font: var(--t-big);
+  font-size: min(2.8235rem, 24cqi);
+  letter-spacing: var(--t-big-tracking);
 }
 
 .about {
@@ -52,7 +45,14 @@
 }
 
 .quiet {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
+}
+
+/* Borné : une liste d'iOS ne passe pas à la ligne, et « Autre matière grasse » doit tenir en grand texte. */
+.identity select {
+  font-size: max(16px, min(100%, 7vw));
 }
 
 /* Pas de filet entre un champ corrigé et sa valeur d'origine. Le nom doublé passe devant la règle du kit. */
@@ -65,7 +65,8 @@ li:has(+ .origin.origin):not(:last-child)::after {
   position: relative;
   margin-top: -6px;
   padding: 0 16px 12px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   text-align: right;
-  font-size: 0.875rem;
   color: var(--text-2);
 }

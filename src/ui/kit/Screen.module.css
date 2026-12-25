@@ -8,7 +8,7 @@
 }
 
 .screen {
-  box-shadow: -10px 0 30px rgb(0 0 0 / 0.08);
+  box-shadow: var(--shadow-sheet);
 }
 
 .bar,
@@ -16,58 +16,77 @@
   flex: none;
   display: flex;
   align-items: center;
-  padding: var(--safe-top) var(--page) 0;
+  /* Sous l'encoche, sans rien ajouter ; ailleurs, six pixels d'air. */
+  padding: max(6px, var(--safe-top)) var(--size-page) 6px;
   border-bottom: 1px solid transparent;
   transition: border-color 0.2s;
 }
 
-/* Bornée, comme les barres d'iOS : « Retour », titre et action tiennent toujours côte à côte. */
 .bar {
-  min-height: calc(48px + var(--safe-top));
-  gap: 8px;
-  font-size: min(1rem, 22px);
+  min-height: calc(50px + max(6px, var(--safe-top)));
+  gap: 11px;
 }
 
 .scrolled {
   border-color: var(--line);
 }
 
-.back {
-  flex: 1 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  margin-left: -6px;
-  padding-right: 8px;
-}
-
-.back:active {
-  opacity: 0.5;
-}
-
-/* Le titre prend ce qui reste entre « Retour » et l'action ; trop long, il s'efface sur le bord. */
-.small {
-  flex: 0 1 auto;
+/* Le nom de l'écran, à côté de « Retour ». Borné : en grand texte, il tient sur deux lignes. */
+.name {
+  flex: 1 1 auto;
   min-width: 0;
+  padding-block: 4px;
+  font: var(--t-title);
+  font-size: min(1.4706rem, 8vw);
+  letter-spacing: var(--t-title-tracking);
+  overflow-wrap: anywhere;
+}
+
+/* Remplacé à l'œil par un champ, le titre se dit encore. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fill {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.name::first-letter,
+.pageTitle::first-letter,
+.pageTitle > button::first-letter {
+  text-transform: uppercase;
+}
+
+/* L'écran a son propre titre : celui-ci ne se montre qu'une fois l'autre défilé. */
+.echo {
+  overflow: hidden;
+  font: var(--t-section);
+  font-size: min(1.1176rem, 22px);
+  letter-spacing: var(--t-section-tracking);
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: 600;
   opacity: 0;
   transition: opacity 0.2s;
 }
 
-.scrolled .small {
+.scrolled .echo {
   opacity: 1;
 }
 
 .action {
-  flex: 1 0 auto;
+  flex: none;
   display: flex;
   justify-content: flex-end;
-  /* Aussi large que « Retour » : le titre reste au centre, tant que la place le permet. */
-  min-width: clamp(44px, 100% - 13em, 5em);
+  max-width: 60%;
+}
+
+.action:empty {
+  display: none;
 }
 
 /* Les blocs d'un écran s'espacent tout seuls : aucun n'a de marge. */
@@ -82,8 +101,7 @@
   gap: 20px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  /* 2 px en haut : en sombre, le filet de la première carte y tient. */
-  padding: 2px var(--page) calc(24px + var(--safe-bottom));
+  padding: 4px var(--size-page) calc(24px + var(--safe-bottom));
 }
 
 .mark {
@@ -97,52 +115,48 @@
 }
 
 .docked {
-  padding-bottom: calc(12px + 64px + 24px + var(--safe-bottom));
+  padding-bottom: calc(24px + var(--size-tabbar) + 24px + var(--safe-bottom));
 }
 
 /* Sous ce qui flotte, le contenu s'efface au lieu d'être coupé. */
 .fade {
   position: absolute;
   inset: auto 0 0;
-  height: calc(84px + var(--safe-bottom));
-  background: linear-gradient(transparent, var(--bg) 55%);
+  height: calc(128px + var(--safe-bottom));
+  background: linear-gradient(to top, var(--bg) 34%, transparent);
   pointer-events: none;
-}
-
-.title,
-.pageTitle {
-  font-size: min(1.75rem, 12.5vw);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.title::first-letter,
-.pageTitle::first-letter,
-.pageTitle > button::first-letter {
-  text-transform: uppercase;
-}
-
-.title {
-  padding: 4px 4px 0;
 }
 
 .pageBar {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 12px;
-  min-height: calc(56px + var(--safe-top));
+  min-height: calc(50px + max(6px, var(--safe-top)));
+}
+
+/* Le titre de l'accueil défile avec le reste : le bandeau réduit le remplace (J33). */
+.content > .pageBar {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+}
+
+.content:has(> .pageBar) {
+  gap: var(--size-gap);
+  padding-top: max(8px, var(--safe-top));
 }
 
 .pageTitle {
   min-width: min(100%, max-content);
-  padding: 4px;
+  font: var(--t-screen);
+  font-size: min(1.6471rem, 12.5vw);
+  letter-spacing: var(--t-screen-tracking);
+  overflow-wrap: anywhere;
 }
 
 .pageTitle > button {
-  min-height: 44px;
-  font-weight: inherit;
+  min-height: var(--size-touch);
+  font: inherit;
 }
 
 .pageTitle > button:active {
@@ -151,9 +165,31 @@
 
 .pageTitle svg {
   display: inline-block;
-  margin-left: 4px;
+  margin-left: 6px;
   vertical-align: 0.05em;
   color: var(--text-2);
+}
+
+.pageBar > :last-child:not(h1) {
+  margin: 0 -8px 0 auto;
+}
+
+/* Le bandeau réduit descend quand la jauge a quitté l'écran, et remonte avec elle. */
+.band {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: max(10px, var(--safe-top) - 4px) var(--size-page) 13px;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--bg);
+  box-shadow: var(--shadow-band);
+  transition:
+    transform 0.28s var(--ease),
+    visibility 0.28s;
+}
+
+.band[inert] {
+  transform: translateY(-105%);
+  visibility: hidden;
 }
 
 .footer {
@@ -162,8 +198,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px var(--page) calc(12px + var(--safe-bottom));
+  gap: 8px 10px;
+  padding: 12px var(--size-page) calc(12px + var(--safe-bottom));
   border-top: 1px solid var(--line);
-  background: var(--card);
+  background: var(--bg);
 }

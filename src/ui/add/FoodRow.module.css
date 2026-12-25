@@ -1,15 +1,27 @@
+/* Une rangée de la feuille d'ajout, aux mesures des maquettes : petite dans les listes (Ajouter), grande dans les réponses (Ajouter-plat). */
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
+.list:has(> .big) {
+  gap: 10px;
+}
+
 .row {
+  --side: 54px;
   position: relative;
   overflow: hidden;
   container-type: inline-size;
-  border-radius: 20px;
-  background: var(--bg);
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.big {
+  --side: 88px;
+  border-radius: var(--radius-card);
 }
 
 .line {
@@ -29,29 +41,56 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  min-height: 72px;
-  padding: 12px 4px 12px 12px;
+  padding: 7px 0 7px 8px;
 }
 
 .tile {
   flex: none;
   display: grid;
-  grid-auto-flow: column;
+  grid-template: 100% / 100%;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--card);
-  font-size: 26px;
-  line-height: 1;
+  width: var(--side);
+  height: var(--side);
+  overflow: hidden;
+  border-radius: var(--radius-thumb);
+  background: var(--tone);
 }
 
-/* Le dessin n'est pas du texte : il ne se copie pas et ne s'ajoute pas au nom. */
-.tile::before {
-  content: attr(data-emoji);
+.big .tile {
+  border-radius: var(--radius-tile);
 }
 
-/* « Déjà utilisés » se lit dans l'onglet ; VoiceOver a besoin du titre, et du nom entier. */
+/* Toute la tuile : sa place dit si elle est à l'écran, donc s'il faut charger son image. */
+.food {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* Un emballage garde ses propres couleurs : pas de pastel derrière lui. */
+.food:has(> .box) {
+  background: var(--fill);
+}
+
+.box {
+  display: block;
+  width: 75%;
+  height: 90%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+/* Dessinée pour une vignette du journal, l'image d'un repas se réduit d'un bloc. */
+.meal {
+  flex: none;
+  width: var(--size-thumb);
+  height: var(--size-thumb);
+  transform: scale(0.643);
+}
+
+/* « Récents » se lit dans l'onglet ; VoiceOver a besoin du titre, et du nom entier. */
 .spoken {
   position: absolute;
   width: 1px;
@@ -66,9 +105,13 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
-  line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.big .body {
+  gap: 4px;
 }
 
 .head {
@@ -84,13 +127,26 @@
 
 .name {
   min-width: 0;
-  font-weight: 600;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.big .name {
+  font: var(--t-strong);
+  line-height: 1.2;
 }
 
 .rest,
-.per,
+.under {
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
+  color: var(--text-2);
+}
+
+.big .under,
 .amount {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -102,34 +158,78 @@
   -webkit-line-clamp: 2;
 }
 
-.per {
-  order: 2;
-  font-size: 0.8125rem;
-}
-
+/* À l'œil, les calories d'abord ; VoiceOver suit l'ordre du texte. */
 .amount {
   order: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 8px;
-  margin-top: 2px;
+  gap: 0 6px;
+}
+
+.under {
+  order: 2;
 }
 
 .kcal {
   order: -1;
-  font-size: 0.9375rem;
-  font-weight: 700;
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
   color: var(--text);
+}
+
+.foot {
+  order: 3;
+}
+
+/* Quatre aliments d'un plat, l'un sur l'autre, puis leur nombre (A18). */
+.foods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.foods > :first-child {
+  display: flex;
+}
+
+.foods > :first-child > span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--fill);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.foods > :first-child > :not(:first-child) {
+  margin-left: -6px;
 }
 
 .trailing {
   flex: none;
   display: flex;
-  margin-right: 10px;
+  margin-right: 6px;
 }
 
-.trailing > button:first-child:not(:last-child) {
+/* Le rond du +, un peu plus grand que celui du kit. */
+.trailing > button:last-child::before {
+  inset: 4px;
+}
+
+.big .trailing > button:last-child::before {
+  inset: 2px;
+}
+
+.both > button:first-child {
+  margin: 0 -10px 0 -8px;
   color: var(--text-2);
 }
 
@@ -138,18 +238,35 @@
 }
 
 /* Très grand texte : les boutons passent dessous, un mot du nom ne se coupe pas. */
-@container (max-width: 10.5rem) {
+@container (max-width: 11rem) {
   .line {
     flex-wrap: wrap;
   }
 
   .main {
     flex-basis: 100%;
+    padding-right: 8px;
     padding-bottom: 0;
   }
 
   .trailing {
     margin-left: auto;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
+  }
+
+  .both > button:first-child {
+    margin: 0;
+  }
+}
+
+/* Plus serré encore, l'image se réduit : le nom a besoin de la place. */
+@container (max-width: 9.5rem) {
+  .tile {
+    width: 54px;
+    height: 54px;
+  }
+
+  .big .tile > :first-child {
+    transform: scale(0.62);
   }
 }

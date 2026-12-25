@@ -2,7 +2,7 @@
 
 PWA de suivi calorique en français, pour un seul utilisateur, sur iPhone.
 
-**La spec est le PRD de plus haut numéro dans `doc/specs/`**, aujourd'hui `PRD v1.md` : elle décrit l'appli telle qu'elle est. Lis-la en entier avant de coder ; un agent de chantier n'en lit que les parties de sa mission. `PROGRESS.md` dit où on en est : lis-le au début d'une session et reprends là.
+**La spec est le PRD de plus haut numéro dans `doc/specs/`**, aujourd'hui `PRD v2.md` : elle décrit l'appli telle qu'elle est. Lis-la en entier avant de coder ; un agent de chantier n'en lit que les parties de sa mission. `PROGRESS.md` dit où on en est : lis-le au début d'une session et reprends là.
 
 ## La spec reste à jour
 
@@ -25,9 +25,9 @@ Demander d'implémenter une spec vaut demande d'un workflow multi-agents : ne le
 
 1. **Comprendre** Lis `PROGRESS.md`, le PRD et la nouvelle spec en entier. À la fin, un seul PRD décrit l'appli : il prend le numéro suivant, garde tout ce que la nouvelle spec ne contredit pas, et donne à chaque nouveauté sa règle et son étape.
 2. **Découper** en lots dont les fichiers ne se croisent pas. Montre le plan, avec l'état de chaque étape, et tiens-le à jour.
-3. **Fonder** Sur une branche, écris toi-même ce que plusieurs lots partagent : types, migration, composants communs.
+3. **Fonder** Sur une branche, écris toi-même ce que plusieurs lots partagent : types, migration, composants communs, et l'essai du parcours entier, rouge, qui leur sert de contrat.
 4. **Construire** Lance l'outil Workflow avec `scriptPath` sur `.claude/workflows/chantier.js`, dont l'en-tête dit les `args` : un auteur par lot, tous en parallèle, puis un assembleur. Pendant ce temps, avance sur ce qui ne dépend pas d'eux.
-5. **Regarder** toi-même chaque écran changé, plein et vide, en clair et en sombre.
+5. **Regarder** toi-même chaque écran changé, plein et vide, face à sa maquette, et avec les vraies données : seize recettes inventées cachent ce que 730 vraies montrent.
 6. **Éprouver** une fois, à la fin : deux testeurs neufs au plus. Ils partent de la spec, sans lire le code, et prouvent chaque défaut par un essai rouge. Un second chantier corrige, sans nouveau tour de testeurs.
 7. **Enregistrer** `npm run verif` au vert, le PRD et `PROGRESS.md` dans le même commit, puis `main`. Envoyer `main` met l'appli à jour sur l'iPhone de l'utilisateur : n'envoie que du vérifié.
 
@@ -86,8 +86,10 @@ L'accueil est le modèle : partie 6 du PRD et `doc/plans/visuel.md`. Cartes, nom
 
 - `npm run dev` : appli sur le PC
 - `npm run verif` : tout, sur une copie du projet : types, tests, construction, règles, essais de navigateur. Rejoue au calme ce qui casse. Dix minutes
-- `npm run essai -- <port> <motif>` : types, tests, construction et les seuls essais voulus
+- `npm run essai -- <port> <motif>` : types, tests, construction et les seuls essais voulus. `--rejouer` sans reconstruire, `--webkit` dans le moteur d'iOS, `-g J35` un seul essai, `--seul src/ui/entry` mes seuls fichiers, dans une copie du dernier enregistrement
 - `npm run planche -- <motif>` : captures assemblées, à regarder
 - `npm run regles` : compare le PRD et les essais, dans les deux sens
 - `npm run ciqual` : refait `public/ciqual.sqlite`
 - `npm run pack` : refait `public/produits_fr.sqlite`
+- `npm run recettes` : contrôle `data/` sur la bibliothèque de TheMealDB et refait `public/recettes.json`. Un lot : `-- ingredients 3`, `-- recettes 5`. Mode d'emploi : `data/LISEZMOI.md`
+- `npm run maquettes -- <motif>` : l'appli face à ses maquettes, côte à côte dans `.captures/maquettes/ecarts/`

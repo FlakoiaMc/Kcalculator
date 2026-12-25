@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { dayTitle } from '../../core/day.ts';
 import { fmt } from '../../core/format.ts';
 import { openSheet, useNav } from '../nav.ts';
@@ -48,6 +48,7 @@ interface NumberInputProps extends Limits {
 /** Le champ seul. Il garde le texte tel que tapé, n'envoie que ce qui est valable, et se range en le quittant. */
 export function NumberInput({ id, label, value, onChange, decimals, className, ...limits }: NumberInputProps) {
   const [text, setText] = useState<string>();
+  const field = useRef<HTMLInputElement>(null);
   const before = useRef(value);
   const justFocused = useRef(false);
   const selectAll = (input: HTMLInputElement) => input.setSelectionRange(0, input.value.length);
@@ -59,8 +60,15 @@ export function NumberInput({ id, label, value, onChange, decimals, className, .
     setText(undefined);
   };
   useLastWord(settle);
+  // Une écriture d'avant le toucher revient parfois après lui : le nombre change sous le curseur, et « 90 » s'y collerait au lieu de le remplacer.
+  useLayoutEffect(() => {
+    if (text !== undefined || document.activeElement !== field.current) return;
+    before.current = value;
+    selectAll(field.current!);
+  }, [value]);
   return (
     <input
+      ref={field}
       id={id}
       className={className}
       aria-label={label}

@@ -4,7 +4,7 @@ import { CONTRACT_VERSION } from '../src/ai/contract.ts';
 import type { Db } from '../src/db/db.ts';
 import { addFood as addLine, createEntry } from '../src/db/journal.ts';
 import { openNode } from '../src/db/node.ts';
-import { addFood, databaseFile, openApp } from './app.ts';
+import { addFood, databaseFile, openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 import { fakeClaude, meal, nothing } from './claude.ts';
 
@@ -12,6 +12,8 @@ import { fakeClaude, meal, nothing } from './claude.ts';
 const now = '2026-12-24T12:30';
 const KEY = 'sk-ant-essai';
 const EVIL = '<img src=x onerror="window.pirate=1"><script>window.pirate=1</script>';
+/** L'image d'un aliment ou d'un emballage (A19). */
+const PICTURE = /^https:\/\/(www\.themealdb\.com|images\.openfoodfacts\.org)\/images\//;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 const main = (page: Page) => page.getByRole('main');
@@ -21,9 +23,9 @@ const pirated = (page: Page) =>
   page.evaluate(() => [(window as unknown as { pirate?: number }).pirate ?? 0, document.querySelectorAll('#root script, #root img[src="x"], #root [onerror]').length]);
 
 async function detail(page: Page, text: string) {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill(text);
-  await button(page, "Détailler avec l'IA").click();
+  await button(page, 'Détailler avec Claude').click();
 }
 const HIT = '3017620422003';
 async function off(page: Page, name: string) {
@@ -51,8 +53,11 @@ async function exported(page: Page): Promise<Buffer> {
 }
 
 test('règle 9 tout ce qui sort : un nom cherché, un code, une phrase ; la clé ne va que chez Anthropic', async ({ page, context }) => {
-  const sent: Request[] = [];
-  context.on('request', (request) => void (new URL(request.url()).hostname !== 'localhost' && request.url().startsWith('http') && sent.push(request)));
+  const [sent, pictures]: [Request[], Request[]] = [[], []];
+  context.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'localhost' || !request.url().startsWith('http')) return;
+    (PICTURE.test(request.url()) ? pictures : sent).push(request);
+  });
   await fakeClaude(page, ({ usage }) => (usage === 'choix' ? { choix: [{ ligne: 1, candidat: 1 }] } : meal({ nom: 'riz blanc', etat: 'cuit', grammes: 150 })));
   await off(page, 'Skyr nature');
   await openApp(page, {
@@ -62,7 +67,7 @@ test('règle 9 tout ce qui sort : un nom cherché, un code, une phrase ; la clé
   await addFood(page, 'tomate', 'Tomate sans précision, crue (aliment moyen)');
   await button(page, 'Terminé').click();
   expect(sent, 'noter ne sort rien').toHaveLength(0);
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill('skyr nature');
   await page.waitForTimeout(500);
   expect(sent, 'taper ne sort rien').toHaveLength(0);
@@ -90,12 +95,18 @@ test('règle 9 tout ce qui sort : un nom cherché, un code, une phrase ; la clé
   expect(new Set(sent.map((request) => new URL(request.url()).hostname))).toEqual(
     new Set(['search.openfoodfacts.org', 'world.openfoodfacts.org', 'api.anthropic.com']),
   );
+  // Montrer un aliment demande son image : elle dit quel aliment s'affiche, et rien d'autre.
+  expect(pictures.length).toBeGreaterThan(0);
+  for (const request of pictures) {
+    const { cookie, referer } = await request.allHeaders();
+    expect([request.method(), new URL(request.url()).search, request.postData(), cookie, referer]).toEqual(['GET', '', null, undefined, undefined]);
+  }
 });
 
 test('partie 16 un nom d’Open Food Facts qui porte du HTML s’affiche en texte', async ({ page }) => {
   await off(page, EVIL);
   await openApp(page, { now, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill('skyr');
   await button(page, 'Produits en ligne').click();
   await expect(page.getByText(EVIL).first()).toBeVisible();
@@ -137,7 +148,7 @@ test('partie 16 un fichier importé, noms et réglages piégés, s’affiche en 
   await button(page, 'Remplacer').click();
   await expect(main(page).getByText(EVIL).first()).toBeVisible();
   await tab(page, 'Réglages');
-  await expect(page.getByLabel('Texte', { exact: true })).toHaveValue('claude-haiku-5-5');
+  await expect(page.getByLabel('Texte, traduction et lien')).toHaveValue('claude-haiku-5-5');
   expect(await pirated(page)).toEqual([0, 0]);
 });
 
@@ -153,7 +164,7 @@ test('D6 un repas supprimé ne part pas dans la sauvegarde', async ({ page }) =>
   });
   await button(page, /^Plus : REPASEFFACE/).click();
   await button(page, 'Supprimer').click();
-  await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
   const bytes = await exported(page);
   expect(bytes.length).toBeGreaterThan(10_000);
   expect(bytes.includes('REPASEFFACE'), 'le nom du repas supprimé se lit encore dans le fichier').toBe(false);
@@ -182,9 +193,9 @@ test('règle 1 des calories écrites par l’IA dans le nom du repas ne s’affi
     canvas.getContext('2d')!.fillRect(0, 0, 300, 200);
     return [...new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg' })).arrayBuffer())];
   }));
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   const picker = page.waitForEvent('filechooser');
-  await button(page, 'Photo').click();
+  await button(page, 'Photo du plat').click();
   await (await picker).setFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: picture });
   await expect(main(page).getByRole('button', { name: /^Riz blanc/ })).toBeVisible(); // le nom de ses lignes (J8)
   await expect(main(page)).not.toContainText(/Bol de riz|900\skcal/);
@@ -197,7 +208,9 @@ test('D8 Sources cite les repères et ouvre les licences des bibliothèques, san
   await expect(page.getByText(/Anses, 2016/)).toBeVisible();
   await expect(page.getByText(/\(OMS\)/)).toBeVisible();
   await expect(page.getByText(/Apache 2\.0/)).toBeVisible();
+  await expect(page.getByText(/Manrope.*OFL/)).toBeVisible();
   await checkScreen(page, 'sources');
   await page.getByRole('link', { name: 'Licences des bibliothèques' }).click();
   for (const name of ['react', 'react-dom', 'zod', 'zustand', 'zxing-wasm', 'workbox-window', '@sqlite.org/sqlite-wasm']) await expect(page.getByText(`== ${name} `)).toBeVisible();
+  await expect(page.getByText('== Manrope ==')).toBeVisible();
 });

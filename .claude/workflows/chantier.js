@@ -2,7 +2,7 @@ export const meta = {
   name: 'chantier',
   description: 'Construire un morceau de la spec : un auteur par lot en parallèle, un assembleur, puis deux testeurs neufs au plus',
   whenToUse:
-    'Implémenter une spec ou une version (V2, V3), ou corriger une série de défauts. args : { but, lots: [{ nom, fichiers: [chemins], mission }], raccord, testeurs: [{ nom, mission }] } ; raccord et testeurs sont facultatifs. Mode d’emploi : CLAUDE.md, « Implémenter une spec ».',
+    'Implémenter une spec ou une version (V2, V3), ou corriger une série de défauts. args : { but, lots: [{ nom, fichiers: [chemins], mission }], raccord, testeurs: [{ nom, mission }], minutes, port } ; seuls but et lots sont obligatoires. minutes : le temps d’un lot, vingt par défaut. port : le premier port, 4210 par défaut, 4310 pour un second chantier en même temps. Mode d’emploi : CLAUDE.md, « Implémenter une spec ».',
   phases: [
     { title: 'Construire', detail: 'un auteur par lot, fichiers disjoints, essai d’abord' },
     { title: 'Assembler', detail: 'un seul agent raccorde les lots et joue les essais du chantier' },
@@ -12,7 +12,7 @@ export const meta = {
 
 // L'orchestrateur garde pour lui le découpage, les fondations, les écrans à regarder, npm run verif et git.
 if (!args?.lots?.length) throw new Error('args attendus : { but, lots: [{ nom, fichiers, mission }], raccord, testeurs }')
-const { but, lots, raccord, testeurs = [] } = args
+const { but, lots, raccord, testeurs = [], minutes = 20, port: premier = 4210 } = args
 
 const total = lots.length + (raccord ? 1 : 0) + testeurs.length
 if (total >= 10) throw new Error(`${total} agents : moins de dix par chantier. Fais des lots plus gros, ou deux chantiers de suite.`)
@@ -23,23 +23,24 @@ for (const a of pris)
     if (a.nom !== b.nom && b.chemin.startsWith(a.chemin)) throw new Error(`${a.nom} et ${b.nom} écrivent tous deux dans ${a.chemin} : redécoupe.`)
 
 /** À chacun le sien. npm run verif garde 4500. */
-const port = (rang) => 4210 + 10 * rang
+const port = (rang) => premier + 10 * rang
 
 const commun = (nom, rang) => `KCalculator, une PWA de suivi calorique en français, pour iPhone. CLAUDE.md donne ses règles ; la spec est le PRD de plus haut numéro dans doc/specs/. Tu es un agent d'un chantier, pas son orchestrateur : tu fais ta mission, sans lancer d'agents.
 But du chantier : ${but}
 
 # Rythme
-Vingt minutes environ (date +%T en commençant). Au-delà, rends ce que tu as et dis ce qui manque. Va droit au code en cause ; src/ui/kit/index.ts montre les composants qui existent déjà.
+${minutes} minutes environ (date +%T en commençant). Au-delà, rends ce que tu as et dis ce qui manque. Va droit au code en cause ; src/ui/kit/index.ts montre les composants qui existent déjà.
 
 # Outils
 - Un module : node --test <fichier.test.ts>, une seconde.
-- Un morceau : npm run essai -- ${port(rang)} <motif> joue types, tests Node, construction et e2e/<motif>*.spec.ts. Ce port est à toi, dist-${port(rang)} aussi. Ensuite, sans reconstruire : E2E_PORT=${port(rang)} DIST_DIR=dist-${port(rang)} node node_modules/@playwright/test/cli.js test <fichier> --reporter=line
+- Un morceau : npm run essai -- ${port(rang)} <motif> joue types, tests Node, construction et e2e/<motif>*.spec.ts. Ce port est à toi, dist-${port(rang)} aussi. --rejouer s'en tient au navigateur, sans reconstruire ; -g J35 ne joue que les essais dont le nom le dit ; --webkit les joue dans le moteur d'iOS. Le fichier d'un autre casse la construction ? --seul <chemin>, une fois par fichier ou dossier à toi, les essaie dans une copie du dernier enregistrement.
 - Jamais la suite entière : l'orchestrateur la joue une fois, à la fin.
 - e2e/app.ts ouvre l'appli avec un décor, e2e/ecran.ts contrôle un écran (checkScreen), e2e/claude.ts, off.ts et codes.ts simulent le réseau. Aucun appel au vrai réseau.
-- npm run planche -- <motif>, puis Read : regarde chaque écran que tu changes, en clair et en sombre.
+- npm run planche -- <motif>, puis Read : regarde chaque écran que tu changes. Il a sa maquette (partie 6) ? npm run maquettes -- <motif> ${port(rang)} les compare : maquette, appli et écart côte à côte dans .captures/maquettes/ecarts/. Ses scènes vont dans e2e/maquettes-<ton lot>.spec.ts, avec openDay et shoot de e2e/maquette.ts.
 
 # Partage
-- D'autres agents travaillent dans ce dossier en même temps. Une erreur dans le fichier d'un autre n'est pas la tienne.
+- D'autres agents travaillent dans ce dossier en même temps. Une erreur dans le fichier d'un autre n'est pas la tienne ; s'il casse la construction, attends une minute et recommence.
+- Le PC est partagé : une commande longue à la fois, jamais plus de trois workers.
 - Ni git (sauf diff, log et status), ni rm, ni npm install. Tes brouillons vont dans .cache/chantier/${nom}/.`
 
 const auteur = ({ nom, fichiers, mission }, rang) => `${commun(nom, rang)}
@@ -74,7 +75,7 @@ const RENDU = {
     fait: liste('Une ligne par règle ou par défaut traité'),
     essais: { type: 'string', description: 'Lesquels, combien passent, lesquels non et pourquoi' },
     manque: liste('Ce qui n’est pas fini ou pas vérifié'),
-    demandes: liste('Changement voulu dans le fichier d’un autre : chemin et texte exact'),
+    demandes: liste('Changement voulu dans le fichier d’un autre : chemin et texte exact. Un bouton, un titre ou une région que tu renommes : l’ancien nom et le nouveau'),
     ecarts: liste('Règle, et son texte tel que l’appli se comporte vraiment, pour le PRD'),
     frictions: liste('Ce qui t’a fait perdre du temps et qu’un outil éviterait'),
   },

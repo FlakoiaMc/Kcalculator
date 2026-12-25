@@ -1,62 +1,235 @@
-/* ------------------------------------------------- Sous le grand nombre */
+/* ----------------------------------------------------- Sous la jauge */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+/* Les trois sections et le reste : une ligne à eux quatre. */
+.legend:has(> :nth-child(4)) {
+  column-gap: 10px;
+  font-size: 0.7353rem;
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legend b {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.caption {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  color: var(--text-2);
+}
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 6px;
-  margin: -4px -6px -6px;
+  justify-content: center;
+  margin: -8px 0 -6px;
 }
 
-/* 44 px sous le doigt, 32 à l'œil. */
-.chips > button {
-  padding: 6px;
-  border-radius: 22px;
-  background: var(--fill) content-box;
-  font-size: 0.875rem;
+/* ----------------------------------------------------- Le bandeau réduit (J33) */
+
+.band {
+  display: grid;
+  gap: 8px;
+  width: 100%;
 }
 
-.chips > button > span {
-  padding: 5px 12px;
-  text-align: left;
+.band .pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
 }
 
-.caption {
-  font-size: 0.875rem;
+.when {
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.when::first-letter {
+  text-transform: uppercase;
+}
+
+.left {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.left > b {
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
+}
+
+.three {
+  display: grid;
+  margin-top: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4rem), 1fr));
+  gap: 6px 12px;
+}
+
+.macro {
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.macro .pair {
+  gap: 0 4px;
+}
+
+.macro .name {
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   color: var(--text-2);
 }
 
+.macro b {
+  font: var(--t-quiet);
+  font-weight: 800;
+  letter-spacing: var(--t-quiet-tracking);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------- Les trois sections (J9) */
+
+.journal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+
+.section {
+  container: section / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 6px;
+  border-radius: var(--radius-section);
+  background: var(--tile);
+}
+
+.breakfast {
+  --tile: var(--morning-tile);
+  --on-tile: var(--morning-text);
+  --edge: var(--morning);
+}
+
+.lunch {
+  --tile: var(--noon-tile);
+  --on-tile: var(--noon-text);
+  --edge: var(--noon);
+}
+
+.dinner {
+  --tile: var(--evening-tile);
+  --on-tile: var(--evening-text);
+  --edge: var(--evening);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding-left: 10px;
+}
+
+.sign {
+  display: flex;
+  flex: none;
+  margin-right: 9px;
+  color: var(--on-tile);
+}
+
+.heading > h2 {
+  flex: 1 1 auto;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+.total {
+  min-width: 0;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  text-align: right;
+  color: var(--on-tile);
+}
+
+.heading > button + button {
+  margin-left: -4px;
+}
+
+/* La place du repas qui vient (J34) : vide et cernée. */
+.next {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 2px dashed var(--edge);
+  border-radius: var(--radius-tile);
+}
+
+.next > p {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
 .choices {
-  flex: 1 1 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 .choices > button {
-  flex: 1 1 5rem;
-  padding-inline: 8px;
+  flex: 1 1 6rem;
+  box-shadow: none;
 }
 
-/* -------------------------------------------------------- Cartes de repas */
+/* À côté d'« Ajouter » tant que ses mots tiennent sur une ligne ; dessous, sinon. */
+.choices > button + button {
+  flex: 1.5 1 auto;
+  padding-inline: 12px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+/* ----------------------------------------------------- Une carte de repas (J27) */
 
 .meals {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
 }
 
 .meal {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: var(--radius-tile);
   background: var(--card);
-  box-shadow: var(--shadow);
 }
 
 .press {
   display: flex;
   align-items: stretch;
+  gap: 12px;
   width: 100%;
-  min-height: 108px;
+  padding: 6px;
   transition: background-color 0.25s;
 }
 
@@ -67,7 +240,10 @@
 .picture {
   position: relative;
   flex: none;
-  width: min(104px, 30%);
+  width: var(--size-thumb);
+  height: var(--size-thumb);
+  overflow: hidden;
+  border-radius: var(--radius-thumb);
 }
 
 .picture > * {
@@ -80,52 +256,65 @@
   min-width: 0;
   display: grid;
   align-content: center;
-  gap: 4px;
-  padding: 12px 14px;
+  gap: 5px;
+  padding-right: 8px;
 }
 
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .name {
   min-width: 0;
-  font-weight: 600;
-  line-height: 1.25;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   overflow-wrap: anywhere;
-  /* Une longue phrase dictée ne remplit pas l'accueil : l'entrée, elle, la montre entière. */
+}
+
+/* Une longue phrase dictée ne remplit pas l'accueil : l'entrée, elle, la montre entière. */
+.head > .name {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .time {
   flex: none;
-  font-size: 0.75rem;
+  padding-top: 2px;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   color: var(--text-2);
 }
 
-.kcal {
+.facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 10px;
+}
+
+.kcal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 2px 5px;
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
 }
 
 .macros {
-  font-size: 0.875rem;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   color: var(--text-2);
 }
 
 .waiting {
-  font-size: 0.9375rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -147,10 +336,10 @@
 
 .spinner {
   margin: auto;
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgb(255 255 255 / 0.35);
-  border-top-color: #fff;
+  width: 36px;
+  height: 36px;
+  border: 4px solid color-mix(in srgb, var(--card) 35%, transparent);
+  border-top-color: var(--card);
   border-radius: 50%;
   animation: turn 0.9s linear infinite;
 }
@@ -173,95 +362,37 @@
   opacity: 1;
 }
 
-/* La place du premier repas du jour. */
-.empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-
-/* Trois assiettes qui se chevauchent, sur la teinte des repas sans photo. */
-.plates {
-  /* Celle du dessus ne passe pas devant une feuille ouverte. */
-  isolation: isolate;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 112px;
-  height: 84px;
-  border-radius: 18px;
-  background: linear-gradient(160deg, var(--protein-soft), var(--fat-soft));
-}
-
-.plates > span {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  margin-inline: -6px;
-  border-radius: 50%;
-  background: var(--raised);
-  box-shadow: 0 2px 8px rgb(9 9 11 / 0.14);
-  font-size: 23px;
-  line-height: 1;
-}
-
-.plates > :first-child {
-  transform: translateY(8px) rotate(-10deg);
-}
-
-.plates > :nth-child(2) {
-  z-index: 1;
-  transform: translateY(-8px);
-}
-
-.plates > :last-child {
-  transform: translateY(8px) rotate(10deg);
-}
-
-.invite {
-  flex: 1 1 9rem;
-  min-width: 0;
-}
-
-.invite > :first-child {
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-/* L'action de la carte. L'orange reste au +, qui fait la même chose. */
-.start > :first-child {
-  background: var(--text);
-  color: var(--bg);
-}
-
 /* En grand texte, l'image passe au-dessus : à gauche, elle écraserait le nom. */
-@container journal (max-width: 17rem) {
+@container section (max-width: 17rem) {
+  .heading {
+    flex-wrap: wrap;
+  }
+
+  .total {
+    order: 1;
+    flex: 1 1 100%;
+    padding: 0 0 6px 32px;
+    text-align: left;
+  }
+
   .press {
     flex-direction: column;
   }
 
   .picture {
     width: 100%;
-    height: 96px;
   }
 
-  .name {
+  .body {
+    flex: none;
+    padding: 0 6px 6px;
+  }
+
+  .head {
+    flex-wrap: wrap;
+  }
+
+  .head > .name {
     -webkit-line-clamp: unset;
   }
-}
-
-.journal {
-  container: journal / inline-size;
-  display: grid;
-  gap: 20px;
-}
-
-.aside {
-  display: flex;
-  align-items: center;
-  margin-block: -12px;
 }

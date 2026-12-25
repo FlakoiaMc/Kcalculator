@@ -52,7 +52,7 @@ test('I12 sans réseau, une carte en attente le dit, sans calories ; « 1 repas 
   await expect(card(page, 'couscous royal')).toHaveText(/^(?:🍽️)?couscous royal\s*13:00\s*En attente du réseau$/);
   await expect(button(page, 'couscous royal, 13:00, En attente du réseau')).toBeVisible();
   // J19 : ce repas manque au total. I9 : celui de l'IA garde son « ≈ ».
-  await expect(page.locator('section')).toHaveText(/^Déjeunerau moins 155\skcal/);
+  await expect(page.locator('section').filter({ hasText: /^Midi/ })).toHaveText(/^Midiau moins 155\skcal/);
   await expect(button(page, 'au plus 1 806 kcal restantes')).toBeVisible();
   await expect(card(page, 'Riz blanc')).toContainText('≈');
   await checkScreen(page, 'attente-reseau');
@@ -75,7 +75,7 @@ test('I12 une analyse ratée le dit sur sa carte ; plusieurs repas en attente se
   });
   await expect(card(page, 'une chaise')).toContainText('Analyse ratée');
   await expect(card(page, 'tajine')).toContainText('En attente du réseau');
-  await expect(page.locator('section').first()).toHaveText(/^Petit-déjeuner\?\skcal/);
+  await expect(page.locator('section').first()).toHaveText(/^Matin\?\skcal/);
   await checkScreen(page, 'attente-ratee');
   await button(page, '2 repas en attente').click();
   await expect(page.getByRole('textbox', { name: 'Nom' })).toHaveValue('une chaise');

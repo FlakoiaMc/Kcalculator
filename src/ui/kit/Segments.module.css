@@ -1,8 +1,7 @@
 .group {
   display: flex;
   flex-wrap: wrap;
-  padding: 2px;
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--fill);
 }
 
@@ -10,7 +9,7 @@
   position: relative;
   flex: 1 1 auto;
   display: flex;
-  min-height: 44px;
+  min-height: var(--size-touch);
   cursor: pointer;
 }
 
@@ -23,22 +22,24 @@
   cursor: inherit;
 }
 
+/* 44 px sous le doigt, 36 à l'œil. */
 .option > span {
   flex: 1;
   display: grid;
   place-items: center;
-  margin: 2px;
-  padding: 0 10px;
-  border-radius: 13px;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  margin: 4px;
+  padding: 0 9px;
+  border-radius: 18px;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
   color: var(--text-2);
   transition: background-color 0.25s;
 }
 
 .option > input:checked + span {
   background: var(--raised);
-  box-shadow: 0 1px 4px rgb(9 9 11 / 0.12);
   color: var(--text);
 }
 

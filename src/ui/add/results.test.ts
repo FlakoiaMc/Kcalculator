@@ -1,80 +1,92 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { prepare } from '../../core/search.ts';
-import type { FoodItem } from '../../core/types.ts';
-import type { RecipeItem } from '../../db/recipes.ts';
-import { keyOf, listOf, searchable, shortName, sortItems, type Item } from './results.ts';
+import type { FoodCard } from '../../db/foods.ts';
+import type { Noted } from '../../db/recent.ts';
+import { listOf, recentsOf, searchable, shortName, sortItems, type Recent } from './results.ts';
 
-const food = (id: number, name: string, is_favorite: 0 | 1 = 0) =>
-  prepare<Item>({ id, name, label: name, source: 'personal', brand: null, basis: 'g', kcal: 1, is_favorite, quality_note: null, group: null, subgroup: null } satisfies FoodItem);
-const recipe = (id: number, name: string, is_favorite: 0 | 1 = 0) =>
-  prepare<Item>({ id, name, label: name, kcal: 600, kcal_unknown: 0, yield_portions: 4, cooked_weight: null, is_favorite, group: null, subgroup: null } satisfies RecipeItem);
+const food = (id: number, name: string, more: Partial<FoodCard> = {}) =>
+  prepare<FoodCard>({
+    ...{ id, name, label: name, source: 'personal', source_code: null, brand: null, basis: 'g', kcal: 1, is_favorite: 0 },
+    ...{ quality_note: null, image_url: null, group: null, subgroup: null, ...more },
+  });
+const star = { is_favorite: 1 } as const;
 const foods = Array.from({ length: 30 }, (_, i) => food(i + 1, `Huile ${String.fromCharCode(97 + i % 26)}${i}`));
-const keys = (list: readonly Item[]) => list.map(keyOf);
-const f = (...ids: number[]) => ids.map((id) => `food ${id}`);
+const ids = (list: readonly FoodCard[]) => list.map(({ id }) => id);
+/** « food 1 », « recipe 3 », « entry 7 mealdb:53006 », une étoile au bout. */
+const noted = (...keys: string[]): Noted[] =>
+  keys.map((key) => {
+    const [kind, id, ref = null] = key.replace('*', '').split(' ');
+    return { kind: kind as Noted['kind'], id: Number(id), ref: kind === 'recipe' ? `recipe:${id}` : ref, starred: key.endsWith('*') ? 1 : 0 };
+  });
+const says = (rows: readonly Recent[]) => rows.map((row) => (row.kind === 'food' ? `food ${row.food.id}` : row.kind === 'entry' ? `entry ${row.id}` : row.ref));
 
 test('A9 la recherche part à deux lettres', () => {
   assert.equal(searchable('h'), false);
   assert.equal(searchable(" d' "), false);
   assert.equal(searchable('hu'), true);
+  assert.deepEqual(sortItems('h', foods, [1]), { used: [], others: [], dishesFirst: false });
 });
 
 test('A9 vingt résultats au plus, déjà utilisés compris', () => {
-  const { used, others } = sortItems('huile', foods, f(30, 29));
-  assert.deepEqual(keys(used), f(30, 29));
+  const { used, others } = sortItems('huile', foods, [30, 29]);
+  assert.deepEqual(ids(used), [30, 29]);
   assert.equal(others.length, 18);
-  assert.ok(!keys(others).includes('food 30'));
+  assert.ok(!ids(others).includes(30));
 });
 
 test('A10 trois déjà utilisés au plus parmi les réponses, le plus récent d’abord, même au-delà du vingtième', () => {
   const index = [...foods, food(99, 'Riz blanc')];
-  const { used, others } = sortItems('huile', index, f(99, 30, 2, 28, 5));
-  assert.deepEqual(keys(used), f(30, 2, 28));
-  assert.ok(keys(others).includes('food 5'));
-});
-
-test('A10 champ vide : les vingt derniers, sans les fiches disparues', () => {
-  const recent = [...f(500), ...keys(foods.map(({ item }) => item))];
-  const { used, others } = sortItems('', foods, recent);
-  assert.deepEqual(keys(used), recent.slice(1, 21));
-  assert.deepEqual(others, []);
-});
-
-test('R4 une recette se cherche comme un aliment, même si son numéro est aussi celui d’un aliment', () => {
-  const index = [food(1, 'Riz blanc'), recipe(1, 'Chili'), food(2, 'Chili en boîte')];
-  assert.deepEqual(keys(sortItems('chili', index, []).others).toSorted(), ['food 2', 'recipe 1']);
-  const { used, others } = sortItems('chili', index, ['recipe 1', 'food 1']);
-  assert.deepEqual([keys(used), keys(others)], [['recipe 1'], ['food 2']]);
-});
-
-test('R6 champ vide : les favoris, puis les derniers utilisés, vingt en tout', () => {
-  const index = [...foods, food(40, 'Riz', 1), food(41, 'Banane', 1), recipe(1, 'Chili', 1)];
-  const { used } = sortItems('', index, [...f(1, 41), ...f(...foods.map(({ item }) => item.id).slice(1))]);
-  // Parmi les favoris, le dernier noté d'abord ; ceux jamais notés suivent, par nom.
-  assert.deepEqual(keys(used).slice(0, 5), ['food 41', 'recipe 1', 'food 40', 'food 1', 'food 2']);
-  assert.equal(used.length, 20);
+  const { used, others } = sortItems('huile', index, [99, 30, 2, 28, 5]);
+  assert.deepEqual(ids(used), [30, 2, 28]);
+  assert.ok(ids(others).includes(5));
 });
 
 test('R6 pendant une recherche : les favoris d’abord parmi les trois', () => {
-  const index = [...foods, food(40, 'Huile de noix', 1), food(41, 'Riz', 1)];
-  assert.deepEqual(keys(sortItems('huile', index, f(3, 2, 1)).used), f(40, 3, 2));
+  const index = [...foods, food(40, 'Huile de noix', star), food(41, 'Riz', star)];
+  assert.deepEqual(ids(sortItems('huile', index, [3, 2, 1]).used), [40, 3, 2]);
 });
 
-test('R4 R6 A10 champ vide : favoris, recettes et mes aliments, le dernier noté d’abord, puis par nom, sans limite', () => {
-  const ciqual = prepare<Item>({ ...(food(50, 'Abricot').item as FoodItem), source: 'ciqual', is_favorite: 1 });
-  const index = [...foods, ciqual, food(40, 'Zeste', 1), recipe(1, 'Chili', 1), recipe(2, 'Aligot'), recipe(3, 'Soupe')];
-  const recent = ['recipe 3', 'food 40', 'food 7'];
-  assert.deepEqual(keys(listOf('favorites', index, recent)), ['food 40', 'food 50', 'recipe 1']);
-  assert.deepEqual(keys(listOf('recipes', index, recent)), ['recipe 3', 'recipe 2', 'recipe 1']);
-  const mine = keys(listOf('own', index, recent));
+test('A18 les recettes d’abord si la meilleure fiche est un plat composé, ou si aucune ne répond à tous les mots', () => {
+  const index = [food(1, 'Moussaka, préemballée', { group: '01' }), food(2, 'Riz blanc, cuit', { group: '03' }), food(3, 'Riz cantonais', { group: '01' }), food(4, 'Sésame', { group: '04' })];
+  const first = (query: string) => sortItems(query, index, []).dishesFirst;
+  assert.equal(first('moussaka'), true);
+  assert.equal(first('riz'), false);
+  assert.equal(first('riz cantonais'), true);
+  assert.equal(first('shakshouka'), true);
+  assert.equal(first('poulet au sésame'), true); // une graine ne répond qu'à un mot
+});
+
+test('A10 champ vide : les vingt derniers, un plat au milieu des aliments, sans les fiches disparues', () => {
+  const rows = recentsOf(noted('entry 7 mealdb:53006', 'food 500', 'recipe 3', ...foods.map(({ item }) => `food ${item.id}`)), foods, new Set(), [{ ref: 'recipe:3', title: 'Chili' }]);
+  assert.equal(rows.length, 20);
+  assert.deepEqual(says(rows).slice(0, 4), ['entry 7', 'recipe:3', 'food 1', 'food 2']);
+});
+
+test('A10 R4 quand on ne choisit que des aliments, ni recettes, ni plats', () => {
+  assert.deepEqual(says(recentsOf(noted('entry 7 recipe:3*', 'recipe 4*', 'food 1'), foods, new Set(['recipe:3', 'recipe:4']), null)), ['food 1']);
+});
+
+test('R6 champ vide : les favoris, notés puis jamais notés, par nom, puis les derniers utilisés', () => {
+  const index = [...foods, food(40, 'Riz', star), food(41, 'Banane', star)];
+  const mine = [{ ref: 'recipe:1', title: 'Chili' }, { ref: 'recipe:2', title: 'Soupe' }];
+  const rows = recentsOf(noted('food 1', 'food 41', 'entry 9 mealdb:53006*', 'food 2', 'entry 8 recipe:2*'), index, new Set(['recipe:1', 'recipe:2', 'mealdb:53006']), mine);
+  assert.deepEqual(says(rows), ['food 41', 'entry 9', 'entry 8', 'recipe:1', 'food 40', 'food 1', 'food 2']);
+});
+
+test('R6 A14 favoris et mes aliments : le dernier noté d’abord, puis par nom, sans limite', () => {
+  const index = [...foods, food(50, 'Abricot', { ...star, source: 'ciqual' }), food(40, 'Zeste', star)];
+  assert.deepEqual(ids(listOf('favorites', index, [40, 7])), [40, 50]);
+  const mine = ids(listOf('own', index, [40, 7]));
   assert.equal(mine.length, 31);
-  assert.deepEqual(mine.slice(0, 2), ['food 40', 'food 7']);
+  assert.deepEqual(mine.slice(0, 2), [40, 7]);
 });
 
 test('A11 le nom court s’arrête à la première virgule, pas à celle d’un nombre', () => {
   assert.deepEqual(shortName('Riz blanc, cuit, sans sel ajouté'), ['Riz blanc', 'cuit, sans sel ajouté']);
   assert.deepEqual(shortName('Lait 1,5 % de MG, UHT'), ['Lait 1,5 % de MG', 'UHT']);
   assert.deepEqual(shortName('Granola'), ['Granola', '']);
+  assert.deepEqual(shortName('Pain blanc (par ex. : baguette, boule…)'), ['Pain blanc (par ex. : baguette, boule…)', ''], 'ni à celle d’une parenthèse');
 });
 
 test('A11 le nom montré ne répète pas l’état que dit son étiquette', () => {

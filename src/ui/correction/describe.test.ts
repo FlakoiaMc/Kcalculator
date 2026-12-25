@@ -5,7 +5,7 @@ import type { EntryLine, FoodUnit } from '../../core/types.ts';
 import { describe } from './describe.ts';
 
 const line = (change: Partial<EntryLine>): EntryLine => ({
-  ...{ id: 1, entry_id: 1, position: 0, food_id: 1, barcode: null, name: 'Riz blanc, cuit', basis: 'g', origin: 'seen' },
+  ...{ id: 1, entry_id: 1, position: 0, food_id: 1, barcode: null, from_food_id: null, name: 'Riz blanc, cuit', basis: 'g', origin: 'seen' },
   ...{ quantity: 150, unit_label: 'g', unit_amount: 1 },
   ...{ kcal: 155, protein: 3, carbs: 34, fat: 0, fiber: null, sugars: 0, salt: 0 },
   ...change,

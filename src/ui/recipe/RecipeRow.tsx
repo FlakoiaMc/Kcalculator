@@ -19,7 +19,7 @@ export function RecipeRow({ line, card, open, onToggle, onChangeFood }: RecipeRo
   const { id, name, recipe_id } = line;
   return (
     <QuantityRow
-      line={{ ...line, barcode: null }}
+      line={{ ...line, barcode: null, from_food_id: null }}
       card={card}
       open={open}
       find={

@@ -1,0 +1,638 @@
+/* Le frigo photographié : la photo en entier, puis le panneau, aux mesures de la maquette Frigo. */
+/* Isolé : ses boutons flottants resteraient sinon au-dessus de l'écran suivant. */
+.screen {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* Fermer et ajouter flottent sur la photo. */
+.bar {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: max(6px, var(--safe-top) - 4px) var(--size-page) 0;
+  pointer-events: none;
+}
+
+.bar > span {
+  pointer-events: auto;
+}
+
+/* Rien encore : un pastel à la place de la photo. */
+.cover {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  padding: calc(56px + var(--safe-top)) 0 64px;
+  background: var(--pastel-lavender);
+  color: var(--on-lavender);
+}
+
+/* La photo tient toute la largeur, jamais coupée ; plus haute que la place, elle défile. */
+.stage {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: flex-start;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: var(--fill);
+}
+
+.stage::-webkit-scrollbar {
+  display: none;
+}
+
+.photo {
+  position: relative;
+  flex: 0 0 100%;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  color: var(--text-2);
+}
+
+.photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Claude la regarde : elle respire. theme.css l'arrête si iOS réduit les animations. */
+.reading > img {
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.frames {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+}
+
+.frame {
+  position: absolute;
+  border: 3.2px solid var(--card);
+  border-radius: min(30px, 38%);
+  background: color-mix(in srgb, var(--card) 8%, transparent);
+  box-shadow: 0 0 0 1px var(--shade-cutout), inset 0 0 0 1px var(--shade-cutout);
+}
+
+.frame:active {
+  background: color-mix(in srgb, var(--card) 40%, transparent);
+}
+
+/* Au centre donné : tournée, une étiquette garde sa place. */
+.place {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.full {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min-content;
+  min-width: 6.1rem;
+  padding: 9px 11px 11px;
+  border-radius: 22px;
+  background: var(--tone);
+  box-shadow: var(--shadow-card);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  transform: rotate(var(--turn));
+}
+
+.full > b {
+  margin-top: 4px;
+}
+
+.kcal {
+  font: var(--t-quiet);
+  font-weight: 800;
+  letter-spacing: var(--t-quiet-tracking);
+  white-space: nowrap;
+}
+
+.kcal > b {
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
+}
+
+.full > small {
+  font: var(--t-small);
+  font-weight: 700;
+  letter-spacing: var(--t-small-tracking);
+  white-space: nowrap;
+  color: var(--on-tone);
+}
+
+.small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 11px 3px 8px;
+  border-radius: 15px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  white-space: nowrap;
+}
+
+.small::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+/* Les mêmes étiquettes, cachées, pour les mesurer avant de les poser. */
+.copies {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.gap {
+  width: 38px;
+  height: 38px;
+}
+
+.dots {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 72px;
+  height: var(--size-touch);
+  margin: calc(-1 * var(--size-touch) - 34px) 0 34px;
+  padding: 0 14px;
+}
+
+.dots::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 11px 0;
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--empty-line);
+  transition:
+    width 0.25s var(--ease),
+    background-color 0.25s;
+}
+
+.on {
+  width: 20px;
+  background: var(--text);
+}
+
+/* Le panneau crème recouvre le bas de la photo, et prend la place qu'elle laisse. */
+.panel {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 12px;
+  min-height: 226px;
+  max-height: 78%;
+  margin-top: calc(-1 * var(--radius-sheet));
+  padding: 14px var(--size-page) calc(18px + var(--safe-bottom));
+  overflow: hidden auto;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow-sheet);
+}
+
+.cover + .panel {
+  container-type: inline-size;
+  justify-content: flex-start;
+  flex-grow: 0;
+  min-height: 0;
+  padding-top: 22px;
+}
+
+/* En très grand texte sur un petit écran, « Photographier » a besoin de toute la largeur. */
+@container (max-width: 9.5rem) {
+  .cover + .panel > button > svg {
+    display: none;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.says {
+  flex: 1 1 9rem;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.says > h1 {
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
+}
+
+.says > p {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+}
+
+.link {
+  min-height: var(--size-touch);
+  padding: 0 4px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+}
+
+.link:active {
+  opacity: 0.6;
+}
+
+/* Une seule rangée : ceux qui n'y tiennent pas sont dans la liste, et le titre les compte. */
+.circles {
+  display: flex;
+  flex-wrap: wrap;
+  height: 54px;
+  margin: -3px;
+  padding: 3px 0 3px 12px;
+  overflow: hidden;
+}
+
+.circle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 0 12px -9px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--bg), var(--shadow-card);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choices > button {
+  flex: 1 1 auto;
+}
+
+/* ----------------------------------------------------- Dans mon frigo */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(30%, 5.4rem), 1fr));
+  gap: 8px;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  border-radius: var(--radius-card);
+  background: var(--tone);
+}
+
+.food {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 116px;
+  padding: 12px 6px 9px;
+  border-radius: inherit;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.food > b {
+  margin-top: 5px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.tile:has(> .food:active) {
+  transform: scale(0.97);
+}
+
+/* Le × dans le coin de sa tuile : 44 px sous le doigt. */
+.tile > button:last-child {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--text-2);
+}
+
+.tile > button:last-child > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-block: -8px;
+}
+
+.about > p {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.about > p > span {
+  display: block;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--size-touch);
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+}
+
+.add:active {
+  opacity: 0.6;
+}
+
+.add > svg {
+  stroke-width: 2.4;
+}
+
+.old {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.old > p {
+  flex: 1 1 10rem;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.cupboards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.cupboards h2 {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+.cupboards p {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+/* Une pastille : 44 px sous le doigt, 32 à l'œil. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: var(--size-touch);
+  min-width: var(--size-touch);
+  padding: 6px 0;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+}
+
+.chip > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 10px 3px 12px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+
+.chip:active {
+  opacity: 0.6;
+}
+
+.chip svg {
+  color: var(--text-2);
+  stroke-width: 2.4;
+}
+
+.more > span {
+  padding: 3px 12px;
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.more svg {
+  color: var(--text);
+}
+
+/* Chercher un aliment, sans quitter la liste. */
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  scroll-margin-top: 4px;
+}
+
+.searchHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.searchHead > h2 {
+  min-width: 0;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+  overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------- Avec mon frigo */
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+
+.dish {
+  container-type: inline-size;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.press {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 7px;
+  border-radius: inherit;
+  transition: transform 0.2s var(--ease);
+}
+
+.press:active {
+  transform: scale(0.98);
+}
+
+.plate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  min-height: 116px;
+  border-radius: 22px;
+  background: var(--tone);
+}
+
+.body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.name {
+  font: var(--t-strong);
+  line-height: 1.2;
+  letter-spacing: var(--t-strong-tracking);
+  overflow-wrap: anywhere;
+}
+
+/* Ce que change sa version low FODMAP (R17). */
+.changes {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+}
+
+/* Ses aliments du frigo, en petit ; ce qui manque est vide, cerné d'un pointillé. */
+.has {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font: var(--t-small);
+  font-weight: 700;
+  letter-spacing: var(--t-small-tracking);
+  color: var(--text-2);
+}
+
+.token {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--pastel-sage);
+  color: var(--text);
+}
+
+.missing {
+  border: 2px dashed var(--text-2);
+  background: none;
+}
+
+.missing > * {
+  opacity: 0.45;
+}
+
+.buy {
+  color: var(--text);
+}
+
+/* En grand texte, l'assiette passe au-dessus : un mot du nom ne se coupe pas. */
+@container (max-width: 15rem) {
+  .press {
+    flex-direction: column;
+    padding-bottom: 14px;
+  }
+
+  .plate {
+    width: 100%;
+  }
+
+  .body {
+    padding-inline: 8px;
+  }
+}

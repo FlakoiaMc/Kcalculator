@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { baseUnit, changeUnit, counterOf, fmtQuantity, PORTIONS, quantityToAdd, spokenLine, unitChoices } from './measure.ts';
+import { baseUnit, changeUnit, countText, counterOf, fmtQuantity, PORTIONS, quantityToAdd, spokenLine, unitChoices } from './measure.ts';
 import type { FoodUnit, Quantity, Unit } from './types.ts';
 
 const G = baseUnit('g');
@@ -72,6 +72,12 @@ test('J12 au plus 5 000 g ou ml, ou 100 mesures ; au moins un centième : la bas
 
 const step = (x: number, unit: Unit, direction: 1 | -1) => counterOf(unit).step(x, direction);
 
+test('J12 à 20 g et en dessous, un gramme à la fois ; − s’arrête au dernier pas', () => {
+  assert.deepEqual([step(9, G, 1), step(9, G, -1), step(19, ML, 1), step(20, G, -1)], [10, 8, 20, 19]);
+  assert.deepEqual([step(20, G, 1), step(21, G, -1), step(30, G, -1)], [30, 11, 20]);
+  assert.deepEqual([step(1, G, -1), step(0.5, G, -1)], [null, null]); // pour retirer, on balaie (J35)
+});
+
 test('J12 les boutons avancent de 10 g ou ml, ou d’une demi-mesure', () => {
   assert.equal(step(150, G, 1), 160);
   assert.equal(step(150, G, -1), 140);
@@ -81,10 +87,9 @@ test('J12 les boutons avancent de 10 g ou ml, ou d’une demi-mesure', () => {
 });
 
 test('J12 un bouton qui mènerait à zéro ou au-delà du maximum est grisé', () => {
-  assert.equal(step(10, G, -1), null);
-  assert.equal(step(5, G, -1), null);
+  assert.equal(step(1, G, -1), null);
   assert.equal(step(0.5, EGG, -1), null);
-  assert.equal(step(10.000000000000002, G, -1), null); // poids né d'une conversion
+  assert.equal(step(1.0000000000000002, G, -1), null); // poids né d'une conversion
   assert.equal(step(5000, G, 1), null);
   assert.equal(step(4995, G, 1), null);
   assert.equal(step(100, EGG, 1), null);
@@ -157,7 +162,7 @@ test('J2 un poids s’écrit à l’unité dès 100 g ; en dessous, une décimal
 test('J2 une mesure bien trop grande ne s’écrit pas « 0 × » : le poids suffit', () => {
   const sugar = changeUnit(q(4), { label: 'paquet (1 kg)', amount: 1000 });
   assert.equal(plain(fmtQuantity(sugar, 'g')), '4 g');
-  assert.equal(plain(fmtQuantity({ ...sugar, quantity: 0.005 }, 'g')), '0,01 × paquet (1 kg) · 5 g');
+  assert.equal(plain(fmtQuantity({ ...sugar, quantity: 0.005 }, 'g')), '0,01 paquet, 5 g');
 });
 
 test('partie 16 la ligne lue par VoiceOver : « Riz blanc, 150 grammes, 233 kilocalories »', () => {
@@ -191,9 +196,12 @@ test('J19 VoiceOver dit qu’une valeur manque', () => {
   );
 });
 
-test('P4 une seule portion d’emballage dit son poids une fois ; deux, leur poids à elles deux', () => {
+test('P4 une portion d’emballage se compte comme une part de recette : « 1 part, 15 g »', () => {
   const part = { label: 'part (15 g)', amount: 15 };
-  assert.equal(fmtQuantity(q(1, part), 'g'), '1\u00a0×\u00a0part (15 g)');
-  assert.equal(fmtQuantity(q(2, part), 'g'), '2\u00a0×\u00a0part (15 g) · 30\u00a0g');
-  assert.equal(fmtQuantity(q(1, { label: 'part (15 g)', amount: 20 }), 'g'), '1\u00a0×\u00a0part (15 g) · 20\u00a0g', 'corrigée depuis');
+  assert.equal(fmtQuantity(q(1, part), 'g'), '1\u00a0part, 15\u00a0g');
+  assert.equal(fmtQuantity(q(2, part), 'g'), '2\u00a0parts, 30\u00a0g');
+  assert.equal(fmtQuantity(q(1, { label: 'part (15 g)', amount: 20 }), 'g'), '1\u00a0part, 20\u00a0g', 'corrigée depuis');
+  assert.equal(countText(q(0.5, { label: 'paquet (500 g)', amount: 500 })), '0,5\u00a0paquet');
+  assert.equal(countText(q(2, EGG)), '2\u00a0×\u00a0œuf sans coquille');
+  assert.equal(spokenLine('Moussaka', q(1, part), 'g', 384), 'Moussaka, 1 part, 15 grammes, 384 kilocalories');
 });

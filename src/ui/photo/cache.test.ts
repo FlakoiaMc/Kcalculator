@@ -16,10 +16,10 @@ test('D12 les photos montrées restent ouvertes jusqu’à la limite ; au-delà,
   assert.equal(await take('b').url, 'blob:b');
   assert.deepEqual(opened, ['a', 'b', 'c', 'b'], 'c était encore ouverte');
   await settle();
-  assert.deepEqual(closed, ['blob:b'], 'a et b sont à l’écran');
+  assert.deepEqual(closed, ['blob:b', 'blob:c'], 'a et b sont à l’écran');
   a.release();
   await settle();
-  assert.deepEqual(closed, ['blob:b', 'blob:a'].slice(0, closed.length));
+  assert.deepEqual(closed, ['blob:b', 'blob:c'], 'deux ouvertes : c’est permis');
 });
 
 test('D12 une photo absente ou illisible vaut null, et se relit la fois suivante', async () => {
@@ -28,4 +28,17 @@ test('D12 une photo absente ou illisible vaut null, et se relit la fois suivante
   assert.equal(await take('a').url, null);
   assert.equal(await take('a').url, null);
   assert.equal(tries, 2);
+});
+
+test('D12 une photo encore ouverte se rend tout de suite ; pas avant, ni une fois fermée', async () => {
+  const take = photoCache(async (name) => `blob:${name}`, () => {}, 1);
+  const a = take('a');
+  assert.equal(take.ready('a'), undefined);
+  await settle();
+  assert.equal(take.ready('a'), 'blob:a');
+  a.release();
+  take('b').release();
+  assert.equal(take.ready('a'), 'blob:a', 'l’écran qui revient la reprend avant qu’elle se ferme');
+  await settle();
+  assert.equal(take.ready('a'), undefined);
 });

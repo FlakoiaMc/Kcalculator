@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ACTIVITIES, DAY_LINES, GOALS } from './activities.ts';
 import { ageOn, atFloor, BODY_LIMITS, estimate, missing, type Body, type EstimateInput, type Week } from './estimate.ts';
+import { monthsOn, nursingKcal, type Nursing } from './nursing.ts';
 
 const golden = JSON.parse(
   readFileSync(new URL('../../doc/specs/reference/moteur/golden.json', import.meta.url), 'utf8'),
@@ -127,4 +128,42 @@ test('C14 protéines de 1,4 à 3,2 g/kg, lipides de 0,8 à 1,8 : chaque objectif
     assert.ok(goal.proteinPerKg >= proteinPerKg.min && goal.proteinPerKg <= proteinPerKg.max);
     assert.ok(goal.fatPerKg >= fatPerKg.min && goal.fatPerKg <= fatPerKg.max);
   }
+});
+
+/** Le profil fictif de la partie 11, au féminin : 65 kg, 168 cm, 32 ans, sans sport. */
+const WOMAN: Body = { sex: 'female', birth: '1994-12-24', height: 168, body_fat: null, formula: 'mifflin' };
+const born = (birth: string | null, mixed = false): Nursing => ({ birth, mixed });
+const mother = (nursing: Nursing | null, goal: EstimateInput['goal'] = 'maintenance') =>
+  estimate({ ...CUT, body: { ...WOMAN, nursing }, kg: 65, goal, proteinPerKg: 1.8, fatPerKg: 1 });
+
+test('C25 l’âge d’un enfant se compte en mois révolus, au jour près', () => {
+  assert.deepEqual(['2026-12-24', '2026-11-25', '2026-11-24', '2025-12-24', '2027-01-02'].map((birth) => monthsOn(birth, TODAY)), [0, 0, 1, 12, -1]);
+});
+
+test('C25 allaiter demande de 440 à 580 kcal par jour jusqu’à six mois, puis 460 ; avec du lait infantile, la moitié', () => {
+  const births = ['2026-12-20', '2026-11-20', '2026-10-20', '2026-09-20', '2026-08-20', '2026-07-20', '2026-06-20', '2025-06-20'];
+  assert.deepEqual(births.map((birth) => nursingKcal(born(birth), TODAY)), [440, 470, 490, 510, 530, 580, 460, 460]);
+  assert.equal(nursingKcal(born('2026-10-20', true), TODAY), 245);
+  assert.deepEqual([null, '2027-01-02', '2016-10-20'].map((birth) => nursingKcal(born(birth), TODAY)), [null, null, null]);
+});
+
+test('C25 le lait s’ajoute à la dépense ; l’écart de l’objectif ne porte pas sur lui, et le plancher le contient', () => {
+  const [plain, nursing] = [mother(null), mother(born('2026-10-20'))];
+  assert.equal(plain.target.kcal, 1899);
+  assert.deepEqual([nursing.target.kcal, nursing.milk], [1899 + 490, 490]);
+  assert.ok(Math.abs(nursing.dej - plain.dej - 490) < 1e-9);
+  assert.equal(nursing.bmr, plain.bmr); // « Au repos » ne change pas ; ce qu'elle dépense au repos, si
+  assert.ok(Math.abs(nursing.rest - plain.bmr - 490) < 1e-9);
+  assert.equal(mother(born('2026-10-20'), 'cut').target.kcal, mother(null, 'cut').target.kcal + 490);
+  const low = mother(born('2026-10-20'), 'cut-aggressive');
+  assert.equal(low.belowBmr, mother(null, 'cut-aggressive').belowBmr);
+  assert.equal(atFloor(CUT, low).target.kcal, Math.ceil(plain.bmr) + 490);
+});
+
+test('C25 C10 la naissance de l’enfant manque si elle allaite ; un homme n’est pas concerné', () => {
+  assert.deepEqual(missing({ ...WOMAN, nursing: born(null) }, 65, TODAY), ["naissance de l'enfant"]);
+  assert.deepEqual(missing({ ...WOMAN, nursing: born('2016-10-20') }, 65, TODAY), ["naissance de l'enfant"]);
+  assert.deepEqual(missing({ ...WOMAN, nursing: born('2026-10-20') }, 65, TODAY), []);
+  const man: Body = { ...MAN, nursing: born(null) }; // coché, puis « Homme » choisi
+  assert.deepEqual([missing(man, 80, TODAY), estimate({ ...CUT, body: man }).milk], [[], 0]);
 });

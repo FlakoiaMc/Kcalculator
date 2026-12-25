@@ -1,5 +1,6 @@
-.what {
-  padding: 0 4px 12px;
+.quiet {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }

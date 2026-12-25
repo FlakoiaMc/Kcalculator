@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { readReport, remember, sortFailures, type Memory, type Result } from './instables.ts';
-import { basics, failures, PLAYWRIGHT, run } from './lancer.ts';
+import { build, checks, failures, PLAYWRIGHT, run } from './lancer.ts';
 
 const PORT = process.argv[2] ?? '4500';
 const REPEAT = 5;
@@ -28,7 +28,7 @@ for (const file of files.filter((file) => file && existsSync(file))) {
 }
 
 const env = { E2E_PORT: PORT, DIST_DIR: 'dist' };
-const [{ ok, built }, spec] = await Promise.all([basics({ cwd, env }), run('règles du PRD', ['scripts/regles.ts'], { cwd, env })]);
+const [ok, built, spec] = await Promise.all([checks({ cwd, env }), build({ cwd, env }), run('règles du PRD', ['scripts/regles.ts'], { cwd, env })]);
 const { broken, unstable } = built ? await browsers() : { broken: [], unstable: [] };
 
 const memory: Memory = existsSync(MEMORY) ? JSON.parse(readFileSync(MEMORY, 'utf8')) : {};

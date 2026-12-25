@@ -3,23 +3,15 @@ import type { Budget } from '../../core/budget.ts';
 import { addDays, dayLong, dayTitle } from '../../core/day.ts';
 import { fmt, fmtKcal, signed } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
-import { averages, type Averages, type DayFact, type Span } from '../../core/progress.ts';
+import type { Averages, DayFact } from '../../core/progress.ts';
 import { cx } from '../kit/cx.ts';
-import { Button, Icon, MACROS, Panel, Segments } from '../kit/index.ts';
+import { Button, Icon, MACROS, Panel, Swatch } from '../kit/index.ts';
 import { openSheet, setDay } from '../nav.ts';
 import { Chart, yOf } from './Chart.tsx';
-import { kcalScale } from './scale.ts';
+import { kcalScale, pieces } from './scale.ts';
 import { dayBars, split, weekBars, type Bar } from '../../core/trends.ts';
 import { capital, daysText, eatenText, macroIn, shortDay, skippedText } from './words.ts';
 import styles from './Progress.module.css';
-
-const SPANS: { value: Span; label: string }[] = [
-  { value: 7, label: '7\u00a0jours' },
-  { value: 30, label: '30\u00a0jours' },
-  { value: 90, label: '90\u00a0jours' },
-];
-/** De bas en haut. */
-const STACK = ['fat', 'carbs', 'protein', 'rest'] as const;
 
 /** Noter dans la journée d'aujourd'hui, quel que soit le jour resté sur l'accueil. */
 function noteMeal(today: string) {
@@ -28,22 +20,21 @@ function noteMeal(today: string) {
 }
 
 interface EatenChartProps {
-  span: Span;
-  /** Ceux de la réponse, du plus ancien à hier. */
+  /** Ceux de la période, du plus ancien à hier. */
   days: readonly string[];
   facts: readonly DayFact[];
   budgets: ReadonlyMap<string, Budget | null>;
   average: Averages | null;
+  /** La moyenne de la période d'avant. */
+  before: Averages | null;
   today: string;
-  onSpan: (span: Span) => void;
 }
 
-/** « Calories par jour » : la moyenne (S3), puis chaque jour face à son budget (S4). Au-dessus ou en dessous, mêmes couleurs. */
-export function EatenChart({ span, days, facts, budgets, average, today, onSpan }: EatenChartProps) {
+/** « Calories par jour » : la moyenne (S3), puis chaque jour face à son budget (S4) ; ce qui le dépasse est hachuré (E4). */
+export function EatenChart({ days, facts, budgets, average, before, today }: EatenChartProps) {
   const weekly = days.length > 30;
   const byDay = new Map(facts.map((fact) => [fact.day, fact]));
   const bars = weekly ? weekBars(facts, budgets, today) : dayBars(days, byDay, budgets);
-  const before = averages(facts, days.length as Span, days[0]!);
   return (
     <Panel className={styles.block}>
       <h2 className={styles.title}>Calories par jour</h2>
@@ -71,7 +62,6 @@ export function EatenChart({ span, days, facts, budgets, average, today, onSpan 
       ) : (
         <Button onPress={() => noteMeal(today)}>Noter un repas</Button>
       )}
-      <Segments label="Période des calories" options={SPANS} value={span} onChange={onSpan} />
     </Panel>
   );
 }
@@ -86,7 +76,7 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
     if (!weekly) return eatenText((eaten as DayFact | null) ?? undefined);
     return eaten ? fmtKcal(eaten.kcal) : `aucun jour complet, ${shortDay(day, today)}`;
   };
-  const rests = bars.some(({ kcal, eaten }) => kcal && eaten && split(eaten).rest > 0.005);
+  const drawn = bars.map(({ kcal, eaten, budget }) => (kcal && eaten ? pieces(split(eaten), budget === null ? 1 : budget / kcal) : []));
   return (
     <div>
       <Chart
@@ -121,19 +111,20 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
           ]),
         }}
       >
-        {bars.map(({ day, kcal, partial, eaten }, i) => {
-          if (!kcal || !eaten) return null;
-          const shares = split(eaten);
-          return (
-            <div
-              key={day}
-              className={cx(styles.bar, partial && styles.partial, picked !== null && picked !== i && styles.dimmed)}
-              style={{ left: `${i * slot}%`, width: `${slot}%`, height: `${100 - yOf(kcal, scale)}%` }}
-            >
-              {STACK.map((key) => shares[key] > 0.005 && <span key={key} className={styles[key]} style={{ flexGrow: shares[key] * 1000 }} />)}
-            </div>
-          );
-        })}
+        {bars.map(
+          ({ day, kcal, partial }, i) =>
+            drawn[i]!.length > 0 && (
+              <div
+                key={day}
+                className={cx(styles.bar, partial && styles.partial, picked !== null && picked !== i && styles.dimmed)}
+                style={{ left: `${i * slot}%`, width: `${slot}%`, height: `${100 - yOf(kcal!, scale)}%` }}
+              >
+                {drawn[i]!.map(({ key, size }) => (
+                  <span key={key} className={styles[key]} style={{ flexGrow: size * 1000 }} />
+                ))}
+              </div>
+            ),
+        )}
         <svg className={styles.drawing}>
           {bars.map(({ day, budget }, i) => {
             // Un seul trait par palier : ses pointillés ne repartent pas à chaque jour.
@@ -153,15 +144,17 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
             {label}
           </li>
         ))}
-        {rests && (
+        {drawn.some((parts, i) => !bars[i]!.partial && parts.some(({ key }) => key === 'rest')) && (
           <li>
-            <span className={styles.restKey} aria-hidden="true" />
+            <Swatch block="guide" />
             Non réparti
           </li>
         )}
         {bars.some(({ partial, kcal }) => partial && kcal) && (
           <li>
-            <span className={styles.partialKey} aria-hidden="true" />
+            <span className={styles.partial}>
+              <Swatch block="guide" />
+            </span>
             Jour incomplet
           </li>
         )}
@@ -169,6 +162,12 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
           <li>
             <span className={styles.budgetKey} aria-hidden="true" />
             Budget
+          </li>
+        )}
+        {drawn.some((parts) => parts.at(-1)?.key === 'over') && (
+          <li>
+            <Swatch block="over" />
+            De trop
           </li>
         )}
       </ul>

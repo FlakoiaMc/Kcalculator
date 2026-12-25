@@ -2,7 +2,7 @@
  * « Décrire » sans Claude (A16) : une phrase tapée ou dictée devient une liste d'aliments et de quantités.
  * La dictée d'iOS ne ponctue pas : un aliment commence donc à chaque quantité, autant qu'aux virgules et aux « et ».
  */
-import { baseUnit, quantityToAdd } from './measure.ts';
+import { baseUnit, PORTIONS, quantityToAdd } from './measure.ts';
 import { roundTo } from './numbers.ts';
 import { brandAs, doseOf, isDose, measuredOf, pieceOf, roots, spokenAs } from './pieces.ts';
 import { fold, search, type Prepared } from './search.ts';
@@ -90,9 +90,14 @@ const isNear = (name: string, label: string, least: number) => {
   );
 };
 
-export function knownIn(foods: readonly Prepared<Searchable>[]): Known {
+/** Un nom de plat, tel qu'on le reconnaît dans une phrase : « la moussaka » et « Moussakas » sont le même. */
+export const dishKey = (name: string): string => roots(name).join(' ');
+
+/** `dishes` : les plats dont l'appli connaît les aliments. Leur nom entier ne se coupe pas non plus. */
+export function knownIn(foods: readonly Prepared<Searchable>[], dishes: ReadonlyMap<string, unknown> = new Map()): Known {
   const seen = new Map<string, ReturnType<Known>>(); // le découpage repose les mêmes questions
   const look: Known = (name) => {
+    if (dishes.has(dishKey(name))) return 3;
     const [hit] = search(name, foods, 1);
     if (!hit || hit.close) return 0;
     if (hit.key[0] !== 0) return isNear(name, hit.item.label, hit.key[2] === 0 ? 5 : 7) ? -1 : 0;
@@ -561,6 +566,24 @@ const PARTS: Record<string, number> = { '½': 1 / 2, '⅓': 1 / 3, '¼': 1 / 4, 
 function whole({ label, amount }: FoodUnit): { label: string; amount: number } {
   const part = PARTS[label[0]!];
   return part ? { label: label.slice(1).replace(/^ *(de |d')?/, ''), amount: roundTo(amount / part, 1) } : { label, amount };
+}
+
+/** Une assiette d'un plat en est une part ; un bol, une tranche ou une louche disent un poids. */
+const SERVED: readonly (SaidUnit | null)[] = ['part', 'portion', 'assiette', null];
+
+/** Combien de parts d'un plat (A16, « Détailler ») : les parts ou le poids dits, sinon une. `grams` : ce que pèse une part ; null : inconnu. */
+export function portionsSaid({ name, heard, quantity, unit }: Said, grams: number | null): number {
+  const called = heard ?? name;
+  const count = quantity !== null && quantity > 0 ? quantity : 1;
+  const weigh = (): number | null => {
+    if (unit === 'g' || unit === 'ml') return count;
+    if (unit && !SERVED.includes(unit)) return count * (measuredOf(MEASURES[unit].label, called) ?? MEASURES[unit].amount);
+    const piece = quantity !== null && unit === null ? pieceOf(called) : undefined;
+    return piece && piece.amount < 100 ? count * piece.amount : null; // « trois blinis » ne sont pas trois parts
+  };
+  const weight = weigh();
+  const portions = weight === null ? count : grams ? weight / grams : 1;
+  return Math.min(Math.max(portions, PORTIONS.min), PORTIONS.max);
 }
 
 /** Ce que la fiche dit de l'aliment, pour peser ce que la phrase tait. */

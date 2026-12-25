@@ -20,7 +20,9 @@
     "schema": "node scripts/sync-schema.ts",
     "icons": "node scripts/icons.ts",
     "ciqual": "node scripts/import-ciqual.ts",
-    "pack": "node scripts/build-pack.ts"
+    "pack": "node scripts/build-pack.ts",
+    "recettes": "node scripts/build-recettes.ts",
+    "maquettes": "node scripts/maquettes.ts"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",

@@ -2,13 +2,16 @@ import { useEffect } from 'react';
 import { entryName } from '../../core/entryName.ts';
 import type { Quantity } from '../../core/types.ts';
 import {
-  deleteRecipe, recipeView, removeRecipeLine, restoreRecipe, setRecipeQuantity, type RecipeLine,
+  deleteRecipe, recipeView, removeRecipeLine, restoreRecipe, setRecipe, setRecipeQuantity, type Recipe, type RecipeLine,
 } from '../../db/recipes.ts';
 import { useDraft } from '../drafts.ts';
 import { useLayer } from '../layer.ts';
 import { write } from '../live.ts';
 import { useNav } from '../nav.ts';
 import { toast } from '../toast.ts';
+
+/** Le temps d'une recette, facultatif. Au-delà d'une journée, c'est une faute de frappe. */
+export const MINUTES = { min: 1, max: 1440, integer: true, optional: true } as const;
 
 type LineId = Pick<RecipeLine, 'id' | 'recipe_id'>;
 
@@ -25,6 +28,12 @@ export async function deleteRecipeLine({ id, recipe_id, name }: LineId & { name:
     return there ? removeRecipeLine(db, id) : null;
   });
   if (before) toast(`${entryName('', [name])} supprimé`, () => write((db) => restoreRecipe(db, before)));
+}
+
+/** Range ma photo, ou la retire (null). Retirée, elle reste sur l'iPhone jusqu'au prochain lancement : « Annuler » la rend. */
+export async function setPhoto({ id, photo_file: before }: Pick<Recipe, 'id' | 'photo_file'>, photo_file: string | null): Promise<void> {
+  await write((db) => setRecipe(db, id, { photo_file }));
+  if (!photo_file) toast('Photo retirée', () => write((db) => setRecipe(db, id, { photo_file: before })));
 }
 
 /**

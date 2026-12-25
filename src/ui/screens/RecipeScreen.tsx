@@ -3,17 +3,21 @@ import { fmtKcal } from '../../core/format.ts';
 import { PORTIONS } from '../../core/measure.ts';
 import type { Db } from '../../db/db.ts';
 import { foodById } from '../../db/foods.ts';
-import { deleteRecipe, recipeView, setRecipe, type RecipeLine } from '../../db/recipes.ts';
+import { deleteRecipe, recipeView, restoreRecipe, setRecipe, type RecipeLine } from '../../db/recipes.ts';
 import styles from '../entry/Entry.module.css';
-import { Drawings } from '../entry/Photo.tsx';
 import { sumText } from '../home/amounts.ts';
 import { ActionRow, List, NumberField, Screen, Section, StepperField } from '../kit/index.ts';
+import { useLibrary } from '../library.ts';
 import { useLive, write } from '../live.ts';
 import { back, goTab, openSheet } from '../nav.ts';
+import { pastelOf } from '../picture/MealPicture.tsx';
+import { picturedOf } from '../recipe/pictured.ts';
 import { PortionValues } from '../recipe/PortionValues.tsx';
-import { useEmptyRecipe } from '../recipe/recipe.ts';
+import { MINUTES, setPhoto, useEmptyRecipe } from '../recipe/recipe.ts';
 import { RecipeName } from '../recipe/RecipeName.tsx';
+import { RecipePicture } from '../recipe/RecipePicture.tsx';
 import { RecipeRow } from '../recipe/RecipeRow.tsx';
+import { toast } from '../toast.ts';
 
 /** La recette et la fiche de chaque ligne, lues ensemble : l'éditeur s'ouvre avec toutes ses mesures. */
 async function readRecipe(db: Db, recipeId: number) {
@@ -26,6 +30,7 @@ async function readRecipe(db: Db, recipeId: number) {
 /** Une recette, écrite pour tout le plat (R1). `lineId` : la ligne à ouvrir en arrivant. */
 export function RecipeScreen({ recipeId, lineId }: { recipeId: number; lineId?: number }) {
   const view = useLive((db) => readRecipe(db, recipeId), [recipeId]);
+  const { tables, byRef } = useLibrary();
   const [open, setOpen] = useState(lineId);
   // L'aliment changé, la feuille d'ajout revient sur cet écran, déjà là, avec la ligne à rouvrir.
   const [asked, setAsked] = useState(lineId);
@@ -51,18 +56,27 @@ export function RecipeScreen({ recipeId, lineId }: { recipeId: number; lineId?: 
       title: `Supprimer la recette « ${recipe.name} » ?`,
       text: 'Les repas déjà notés ne changent pas.',
       action: 'Supprimer',
-      run: () => {
+      run: async () => {
         back(); // d'abord : la recette ne se vide pas sous les yeux
-        void write((db) => deleteRecipe(db, recipeId));
+        const before = await write((db) => deleteRecipe(db, recipeId));
+        toast('Recette supprimée', () => write((db) => restoreRecipe(db, before)));
       },
     });
+  // La plus calorique d'abord, et chacune avec sa fiche.
+  const foods = lines.map((line, i) => ({ line, card: cards[i] })).toSorted((a, b) => (b.line.amounts.kcal ?? 0) - (a.line.amounts.kcal ?? 0));
 
   return (
     <Screen
       title="Recette"
       heading={
         <div className={styles.top}>
-          <Drawings lines={lines} />
+          <RecipePicture
+            photo={recipe.photo_file}
+            address={byRef.get(`recipe:${recipeId}`)?.photo}
+            foods={foods.map(({ line, card }) => picturedOf(tables, line.name, card?.food))}
+            pastel={pastelOf(recipeId)}
+            onPhoto={(name) => void setPhoto(recipe, name)}
+          />
           <div className={styles.title}>
             <RecipeName recipe={recipe} />
           </div>
@@ -100,6 +114,13 @@ export function RecipeScreen({ recipeId, lineId }: { recipeId: number; lineId?: 
           value={recipe.yield_portions}
           {...PORTIONS}
           onChange={(yield_portions) => write((db) => setRecipe(db, recipeId, { yield_portions }))}
+        />
+        <NumberField
+          label="Temps"
+          unit="min"
+          {...MINUTES}
+          value={recipe.minutes}
+          onChange={(minutes) => write((db) => setRecipe(db, recipeId, { minutes }))}
         />
         <NumberField
           label="Poids cuit"

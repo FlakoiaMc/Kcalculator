@@ -1,7 +1,9 @@
 # Avancement
 
-**Où on en est** : les dix étapes du PRD v1 sont construites et vérifiées sur PC. Il reste l'essai sur l'iPhone, avec une vraie clé Claude : la recette
-finale de la partie 17. Le dépôt est `FlakoiaMc/Kcalculator`, l'adresse sous « Mise en ligne ».
+**Où on en est** : la V2 est construite et éprouvée sur PC, étapes 11 à 17 de `doc/specs/PRD v2.md`, le seul PRD à jour. Reste la recette finale de sa partie 17, sur un vrai
+iPhone et avec une vraie clé Claude. Celle de la V1, en ligne, attend toujours : les deux n'en font qu'une.
+
+Les maquettes de la V2 : `doc/specs/v2/maquettes/`. Le document d'origine, fondu dans le PRD : `doc/specs/v2/PRD v2 evolutions.md`.
 
 Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.md`. La base d'aliments : `doc/ciqual.md`.
 
@@ -18,13 +20,20 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 8. Poids et progrès | Finie le 24 décembre 2026 |
 | 9. Au plus près de Cal AI : visuels et fonctions | Finie le 24 décembre 2026 |
 | 10. Revue de l'utilisateur | Finie le 25 décembre 2026 |
-| Recette finale | Faite sur PC, tous les défauts corrigés. À refaire par l'utilisateur sur son iPhone |
+| 11. V2 : l'habillage et la journée | Construite le 25 décembre 2026 |
+| 12. Un plat, ses aliments | Construite le 25 décembre 2026 |
+| 13. Les images | Construite le 25 décembre 2026 |
+| 14 et 15. Bibliothèque, catégories, low FODMAP | Construites le 25 décembre 2026 |
+| 16. Le frigo | Construite le 25 décembre 2026. Jamais essayée avec une vraie clé |
+| 17. L'analyse | Construite le 25 décembre 2026 |
+| Recette finale | Faite sur PC pour la V1, et par deux testeurs pour la V2 ; tous les défauts corrigés. À faire par l'utilisateur sur son iPhone |
 
 ## Mise en ligne
 
 En ligne depuis le 25 décembre 2026 : `https://flakoiamc.github.io/Kcalculator/`, majuscule comprise. Le dépôt est public, à la demande de l'utilisateur, après une fouille de tout
 l'historique par trois relecteurs neufs. Chaque envoi sur `main` met l'appli à jour : `publier.yml` contrôle (types, tests, construction, deux essais de bout en
 bout), puis publie. La suite entière se joue avant l'envoi.
+**Les photos de TheMealDB ne s'y publient pas** : `.gitignore` tient hors du dépôt celles des maquettes de la V2 et les captures qui les montrent (`doc/specs/v2/maquettes/LISEZMOI.md`, « Crédits »).
 
 ## Frictions
 
@@ -41,6 +50,119 @@ Ce qui a fait perdre du temps, et ce qu'on en a fait. La règle : `CLAUDE.md`, �
 |Règles sans essai, ou essais d'une règle retirée|`npm run regles`, jouée par `verif`|
 |Clés et traces personnelles cherchées à la main avant chaque envoi|`scripts/depot.test.ts`|
 |Consignes des agents réécrites à chaque workflow, seize fois|`.claude/workflows/chantier.js` : fichiers disjoints, un port chacun, moins de dix agents|
+|Un chantier attendait l'autre alors que leurs fichiers ne se croisaient pas|Un second dossier de travail (`git worktree`) ; `chantier.js` prend un premier port et un rythme|
+|Des essais de vitesse cassaient dès que dix agents travaillaient|`scripts/cpu.ts` compte le temps du processeur, pas l'attente|
+|`npm run essai -- pack` jouait aussi `recherche-pack`|Le motif part du début du nom de fichier|
+|Un sélecteur CSS trouvait « visible » un bouton couvert par un autre écran : l'essai ne prouvait rien|Un essai vise par le rôle ; `plus(page)` pour le + flottant|
+|Cinq agents se sont écrit un raccourci pour rejouer un essai sans tout reconstruire, ou dans le moteur d'iOS|`npm run essai -- … --rejouer`, `--webkit`, `-g J35`|
+|Chaque auteur prouvait son écran, personne ce que montre le suivant : un message faux passait en un éclair entre deux lots|L'orchestrateur écrit l'essai du parcours entier avant de lancer les auteurs (`e2e/etape-12.spec.ts`)|
+|Un texte coupé dans une liste de choix, ou à 320 px en texte normal, ne se voyait pas|`checkScreen` mesure les choix et photographie aussi 320 px à 100 %|
+|L'onglet Analyse s'ouvre sur une autre vue : six fichiers d'essais à reprendre|Un geste commun, `openBody(page)`, dans `e2e/app.ts`|
+|Les essais passaient, et pourtant, sur les 730 vraies recettes : la même piste chaque semaine, un rendang pour « Fruits », un frigo où « oignon jaune » ne comptait pour rien|L'orchestrateur passe les vraies données dans les vraies fonctions, dans Node, avant de regarder les écrans|
+|Deux agents ne pouvaient pas comparer leurs écrans aux maquettes en même temps|`npm run maquettes -- <motif> <port>`, un fichier de scènes par lot, et les photos des maquettes servies à la place du réseau|
+|À chaque assemblage, un agent cherchait à la main le code et les styles devenus inutiles|`scripts/inutiles.test.ts`, avec les tests Node : il a trouvé deux fonctions mortes dès le premier passage|
+|Un lot renommait un bouton, une dizaine de fichiers d'essais cassaient chez les autres|`chantier.js` : il donne l'ancien nom et le nouveau|
+|Arrêté au bout de quatre minutes, `npm run essai` ne disait pas ce qui avait cassé|Il nomme les essais déjà cassés|
+|Les fichiers d'un autre, à moitié écrits, cassaient la construction de trois agents, qui se sont fait une copie à la main|`npm run essai -- 4210 entree --seul src/ui/entry` : mes seuls fichiers, sur le dernier enregistrement|
+|Le WebKit de Playwright vide les caches quand on recharge : une image n'y revenait jamais|`reopen(page)`, dans `e2e/app.ts`|
+
+## V2
+
+Construite le 25 décembre 2026, d'après `doc/specs/PRD v2.md`. Cinq chantiers d'agents, dont deux en même temps dans deux dossiers.
+
+**Ajouté pendant la construction** : le découpage en aliments vaut aussi pour « Décrire » et les listes, quand la composition est connue ; l'IMC se situe
+face à son repère ; l'objectif peut être une masse grasse ; l'estimation compte l'allaitement (C25).
+
+**Éprouvée** par deux testeurs neufs, partis de la spec : dix-sept défauts prouvés, dont huit importants, tous corrigés. Aucun repas perdu dans les parcours ordinaires, aucune
+donnée sortie du téléphone. Leurs essais restent : `e2e/recette-v2-plats.spec.ts` et `e2e/recette-v2-suivi.spec.ts`.
+
+**Vérifié** : `npm run verif` au vert, 1 762 essais de calcul et 1 174 essais de navigateur, Chromium et WebKit ; chaque règle des étapes 1 à 17 a son essai. Pas vérifié : un vrai
+iPhone, VoiceOver à l'oreille, et une vraie clé Claude, donc la photo du frigo, le lien, la traduction, « Détailler » et leurs coûts.
+
+**De la V1 à la V2, pour de vrai** : la version en ligne installée dans un navigateur, un repas noté, puis la V2 publiée à la même adresse. L'appli propose « Nouvelle version prête. »,
+« Recharger » ouvre la V2, et le goûter de 16 h 36 est dans Midi avec le même total. Joué dans Chromium et dans WebKit.
+
+**Face aux maquettes** (`npm run maquettes`) : la disposition est la bonne partout. Neuf écrans sont sous 5 % d'écart ; les autres :
+
+|Écran|Écart|Ce qui diffère|
+|---|---|---|
+|LowFODMAP, Recherche, Recettes-envies, Recette, Recette-adaptee, Frigo-recettes, Recettes, Filtres|10 à 54 %|D'autres recettes que celles, inventées, des maquettes : photos, noms, nombres|
+|Frigo, Frigo-contenu|37 et 16 %|Les étiquettes se placent seules, sans se chevaucher ; « Vu aujourd'hui » en plus|
+|Analyse, Analyse-reperes|26 et 8 %|D'autres chiffres : ceux des maquettes étaient un exemple|
+|Jauge-trop|23 %|La scène, plus étroite que l'accueil, coupe la légende en deux. Sur l'accueil, elle tient : 4,1 %|
+|Ajouter-plat, Repas, Tel-quel, Ajouter|6 à 11 %|« Pour 100 g » au-dessus de la liste, pourcentages dans les tuiles, heure, « ⋯ » des aliments, d'autres repas récents|
+
+### Étape 11, l'habillage et la journée
+
+Jetons, Manrope, kit, accueil en trois sections, puis chaque écran de la V1. Une seule fonction s'était perdue en route, retrouvée par son essai : après un +, le clavier se
+rangeait.
+
+**Écarts et choix**
+
+1. **E1** Le scanner reste sombre : on y regarde une image.
+2. **E2** Hors du kit et de l'accueil, chaque taille de texte est celle d'un jeton ; un essai le contrôle.
+3. **E4** Dans le diagramme des calories, ce qui dépasse le budget est hachuré, sans être attribué à une macro.
+
+### Étapes 14 et 15, la bibliothèque
+
+**Tables** : 946 ingrédients, tous reliés à Ciqual, et 730 recettes sur 790. Chaque lot a été relu par un second agent, puis tout a été contrôlé. Vingt plats connus tombent à
+25 % près de Ciqual pour 100 g ; quatre à 40 %, dont l'essai dit la raison.
+
+**Écarts et choix**
+
+1. **R9** 60 recettes écartées, leur raison à la fin de `data/recettes.csv` : friture comptée entière, eau de cuisson jetée, riz déjà cuit compté cru, ingrédient principal absent,
+   ail ou oignon demandé par les étapes et oublié de la liste.
+2. **R16** Low FODMAP : 12 recettes telles quelles et 117 de plus en changeant une à trois choses, contre 15 et 240 estimées. Aucune ne contient ail, oignon, échalote ou poireau. Quatre
+   aliments s'ajoutent à la liste, sources publiques à l'appui. La vanille n'y est pas nommée : elle reste écartée, et 62 recettes avec elle.
+3. **R17** Une version adaptée garde les trois quarts du plat : une soupe à l'oignon n'en a pas.
+4. **R10** « Beef » s'affiche « Bœuf » et compte comme du haché à 15 %, l'exemple du PRD : une trentaine de ragoûts sont un peu trop riches.
+5. **R10** L'eau que boit le riz compte deux fois dans le poids d'une dizaine de plats, pas dans leurs calories.
+
+### Étape 16, le frigo
+
+**Écarts et choix**
+
+1. **F3** La photo s'affiche entière, jamais recadrée : un cadre peut défiler avec elle. Il fait 44 px au moins, pour le doigt.
+2. **F4** Deux variétés d'une même base, tomate et tomate cerise, font une ligne dans la liste ; chacune garde son cadre.
+3. **F8** L'ancien contenu reste jusqu'à la première réponse du nouveau scan : une photo ratée ne vide pas le frigo.
+4. **R7** La photo de la carte « Scanner mon frigo » vient d'Unsplash, citée dans `public/licences.txt`.
+
+### Étape 17, l'analyse et le corps
+
+**Écarts et choix**
+
+1. **S23** L'orange remplace le kiwi dans les pistes : aucune recette n'emploie de kiwi. À qui ne mange ni viande ni poisson, le poisson ne se propose pas.
+2. **S24, S25** Sans maquette : ces cartes suivent le langage de l'accueil.
+3. **C22** Une masse grasse mesurée le jour même de l'estimation, mais après elle, ne propose pas de recalcul : il faut une mesure d'un autre jour.
+4. **C25** L'Anses et l'Efsa donnent 500 kcal par jour pour l'allaitement, sans détail. L'appli suit le tableau mois par mois de la FAO et de l'OMS, dont c'est la moyenne. Avec
+   du lait infantile, la moitié : aucune source ne le chiffre.
+
+**Mesuré** : la bibliothèque entière se relit et se calcule sans figer l'écran, une pause de 108 ms au plus sur un processeur ralenti quatre fois, contre 590 au premier essai ;
+90 jours d'analyse sur deux ans de journal, moins de 40 ms dans Node.
+
+### Étape 12, un plat et ses aliments
+
+Un plat cherché, choisi dans une liste, décrit ou scanné entre avec ses aliments, comme celui d'une photo. Le repas ouvert les montre un par un, dans ma part ou pour 100 g.
+
+**Écarts et choix**
+
+1. **P13** Trouvé dans le pack, un plat se dit « Tel quel pour l'instant. » même avec du réseau : sa liste se lit après « Ajouter », et ses aliments le remplacent aussitôt.
+2. **P8** Un code noté sans réseau vaut 100 g par défaut ; si c'est un plat préparé, il se décompose à ce poids, pas à celui de sa part.
+3. **A10** Une recette versée dans un repas commencé par des aliments laisse les siens un à un dans « Récents » : rien dans la base ne les distingue.
+4. **J28, J36** Les pourcentages restent dans les tuiles, et « Pour 100 g » au-dessus de la liste, même là où la maquette ne les montre pas.
+5. **A20** « Détailler avec Claude » n'a tourné qu'avec un Claude simulé.
+6. **A18, R20** « Low FODMAP strict » allumé, la feuille d'ajout ne propose pas une recette de la bibliothèque à l'oignon. Pour en noter une déjà mangée : éteindre le filtre, ou
+   « Détailler avec Claude ».
+7. **J37** L'entrée retient ce que la cuisson a fait perdre, `loss_g`, et non un poids cuit : recalculé à chaque frappe, il s'oubliait. La migration 3 a changé avant sa mise en ligne.
+
+**Vérifié** sur deux vraies réponses d'Open Food Facts, le 25 décembre 2026 : la moussaka de Fleury Michon se décompose en douze aliments, ses lasagnes non.
+
+### Étape 13, les images
+
+**Écarts et choix**
+
+1. **A19** 40 % des aliments de Ciqual ont leur photo détourée. Kiwi, melon, raisin, chou-fleur, endive, camembert et clémentine gardent un dessin : TheMealDB ne les a pas.
+2. **A19** Une cinquantaine d'aliments rares, manioc ou taro, ont leur photo dans la liste d'un repas et leur dessin dans sa vignette : elle ne lit pas la table des ingrédients.
 
 ## Étape 10
 

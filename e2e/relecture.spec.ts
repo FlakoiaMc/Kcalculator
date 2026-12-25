@@ -3,7 +3,7 @@ import type { LineOrigin, Quantity } from '../src/core/types.ts';
 import type { Db } from '../src/db/db.ts';
 import { addFood, createEntry, type NewEntry } from '../src/db/journal.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { meal } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -55,10 +55,12 @@ async function openEntry(page: Page, lines: Line[], analysis?: Analysis, entry: 
 }
 
 /** Dans l'entrée seulement : la carte de l'accueil, dessous, dit la même chose. */
-const screen = (page: Page) => page.getByRole('region', { name: 'Entrée' });
+const screen = (page: Page) => page.getByRole('region', { name: 'Repas' });
 const state = (page: Page, words: string) => screen(page).getByText(words);
 const row = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) });
-const total = (page: Page) => page.getByRole('group', { name: "Total de l'entrée" });
+/** La rangée entière : le nom d'un côté, la quantité de l'autre. */
+const line = (page: Page, name: string) => screen(page).getByRole('listitem').filter({ hasText: name });
+const total = (page: Page) => page.getByRole('group', { name: 'Total du repas' });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const text = (value: string) => value.replaceAll(' ', '\u00a0');
 /** Range une photo sous ce nom, avant que l'appli s'ouvre. */
@@ -68,11 +70,11 @@ const withPhoto = (page: Page, name: string) =>
     const opening = indexedDB.open('kcalculator-photos', 1);
     opening.onupgradeneeded = () => opening.result.createObjectStore('photos');
     await new Promise((done) => (opening.onsuccess = done));
-    const canvas = new OffscreenCanvas(1344, 1008);
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1344, height: 1008 });
     const pen = canvas.getContext('2d')!;
     pen.fillStyle = '#7a9a4d';
     pen.fillRect(0, 0, 1344, 1008);
-    const bytes = await (await canvas.convertToBlob({ type: 'image/jpeg' })).arrayBuffer();
+    const bytes = await (await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/jpeg'))).arrayBuffer();
     opening.result.transaction('photos', 'readwrite').objectStore('photos').put(bytes, name);
     opening.result.close();
   }, name);
@@ -117,7 +119,7 @@ test('partie 6 analyse ratée sans message : « L\'analyse n\'a pas abouti. » ;
   await openEntry(page, [], { state: 'failed' });
   await expect(page.getByText("L'analyse n'a pas abouti.")).toBeVisible();
   await button(page, 'Supprimer').click();
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Entrée supprimée');
 });
 
@@ -142,20 +144,20 @@ test('I8 un poids hors de 1 à 2 000 g porte « poids à confirmer » jusqu’à
   await expect(row(page, 'Oeuf cru')).not.toContainText('poids à confirmer');
   await row(page, 'Riz blanc').click();
   await page.getByRole('textbox', { name: 'Quantité' }).fill('240');
-  await expect(row(page, 'Riz blanc')).toContainText(text('240 g'));
+  await expect(line(page, 'Riz blanc')).toContainText(text('240 g'));
   await expect(page.getByText('poids à confirmer')).toHaveCount(0);
 });
 
 test('I11 une ligne sans aliment garde nom et poids, valeurs « ? » ; chercher la remplit au même poids', async ({ page }) => {
   await openEntry(page, [RICE, UNKNOWN], { state: 'done' });
-  await expect(row(page, 'Beignet')).toContainText(text('80 g'));
+  await expect(line(page, 'Beignet')).toContainText(text('80 g'));
   await expect(row(page, 'Beignet')).toContainText(text('? kcal'));
   for (const name of ['Chercher', 'Scanner', 'Créer']) await expect(button(page, name)).toHaveCount(1);
   await button(page, 'Chercher').click();
   await page.getByRole('searchbox').fill('pomme');
   await page.getByRole('dialog').getByRole('button', { name: /^Pomme, chair et peau, crue/ }).first().click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(row(page, 'Pomme')).toContainText(text('80 g'));
+  await expect(line(page, 'Pomme')).toContainText(text('80 g'));
   await expect(button(page, 'Chercher')).toHaveCount(0);
 });
 
@@ -184,15 +186,15 @@ test('I14 « Corriger » ouvre la feuille ; une correction prête se signale', a
 
 const kcal = (page: Page) => page.getByRole('textbox', { name: 'Calories' });
 
-test('J20 toucher les calories les édite : les portions suivent, les lignes restent', async ({ page }) => {
+test('J20 J3 toucher les calories les édite : ma part suit, et tous ses aliments', async ({ page }) => {
   await openEntry(page, [EGG, RICE]);
   await button(page, /^Calories/).click();
   await expect(kcal(page)).toBeFocused();
   await kcal(page).fill('600');
   await kcal(page).press('Enter');
   await expect(total(page)).toContainText(text('600 kcal'));
-  await expect(page.getByRole('textbox', { name: 'Portions' })).toHaveValue('1,61'); // 600 ÷ 372,5
-  await expect(row(page, 'Riz blanc')).toContainText(text('150 g'));
+  await expect(page.getByRole('textbox', { name: 'Ma part' })).toHaveValue('403'); // 250 g × 600 ÷ 372,5
+  await expect(line(page, 'Riz blanc')).toContainText(text('242 g'));
 });
 
 test('J20 le champ ouvert ne déplace pas « C’est bon », qui se touche juste après', async ({ page }) => {
@@ -209,7 +211,7 @@ test('J20 à une seule ligne, sa quantité change', async ({ page }) => {
   await button(page, /^Calories/).click();
   await kcal(page).fill('200');
   await kcal(page).press('Enter');
-  await expect(row(page, 'Riz blanc')).toContainText(text('129 g'));
+  await expect(line(page, 'Riz blanc')).toContainText(text('129 g'));
   await expect(total(page)).toContainText(text('200 kcal'));
 });
 
@@ -248,7 +250,7 @@ test.describe('à voir', () => {
   test('I12 en attente, la photo envoyée se revoit', async ({ page }) => {
     await withPhoto(page, 'a.jpg');
     await openEntry(page, [], { kind: 'photo', state: 'running', text: 'sans la sauce' }, { name: 'Repas photographié', photo_file: 'a.jpg' });
-    await expect(page.getByRole('img', { name: 'Photo du repas' })).toBeVisible();
+    await expect(screen(page).locator('img').last()).toBeVisible();
     await checkScreen(page, 'relecture-photo');
   });
   test('partie 6 relecture, édition et macro', async ({ page }) => {

@@ -1,0 +1,133 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  /* La place du compte, qui dépasse du bouton des filtres. */
+  padding-top: 2px;
+}
+
+/* Clavier ouvert, les onglets et le + mangeraient la moitié de ce qui reste : ils attendent dessous, comme dans une appli d'iOS. */
+[data-keyboard] section:has(.page) > :is(nav, button) {
+  display: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chips > li {
+  max-width: 100%;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: var(--size-touch);
+  padding: 4px 11px 4px 16px;
+  border-radius: 22px;
+  background: var(--text);
+  color: var(--bg);
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  transition: transform 0.2s var(--ease);
+}
+
+.chip:active,
+.card:active {
+  transform: scale(0.97);
+}
+
+.chip > svg {
+  flex: none;
+  stroke-width: 2.2;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.count {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+/* 44 px sous le doigt, sans écarter la ligne. */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--size-touch);
+  margin-block: -10px;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.sort:active {
+  opacity: 0.6;
+}
+
+.sort > svg {
+  flex: none;
+  stroke-width: 2.4;
+}
+
+/* Deux groupes de cartes : ce qui passe tel quel, et le reste. */
+.page > section {
+  margin-top: 10px;
+}
+
+.none {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+}
+
+/* Deux colonnes ; en grand texte, un nom n'y tiendrait plus : une seule. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: 18px 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  transition: transform 0.2s var(--ease);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  border-radius: var(--radius-card);
+  background: var(--tone);
+}
+
+.name {
+  margin-top: 3px;
+  font: var(--t-body);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: var(--t-body-tracking);
+}
+
+/* Ce que change sa version low FODMAP (R17). */
+.changes {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+}

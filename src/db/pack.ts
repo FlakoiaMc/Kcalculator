@@ -1,4 +1,6 @@
 import { fmt } from '../core/format.ts';
+import { packAddress } from '../core/picture.ts';
+import { calm } from '../core/productName.ts';
 import { prepare, search, type Hit } from '../core/search.ts';
 import { NUTRIENTS, type Searchable, type Values } from '../core/types.ts';
 import type { Product } from '../off/product.ts';
@@ -12,6 +14,8 @@ export interface PackItem extends Searchable {
   basis: 'g' | 'ml';
   kcal: number | null;
   units: Product['units'];
+  image_url: string | null;
+  is_dish: 0 | 1;
 }
 
 interface Sizes {
@@ -19,7 +23,14 @@ interface Sizes {
   serving: number | null;
   content: number | null;
 }
-type PackRow = Values & Pick<Product, 'code' | 'name' | 'brand'> & Sizes;
+/** `image` : la fin de l'adresse (P10). */
+interface Look {
+  image: string | null;
+  dish: 0 | 1;
+}
+type PackRow = Values & Pick<Product, 'code' | 'name' | 'brand' | 'family'> & Sizes & Look;
+
+const lookOf = (code: string, { image, dish }: Look) => ({ image_url: image && packAddress(code, image), is_dish: dish });
 
 /** Les mêmes noms qu'en ligne (P4) : un produit relu garde ses mesures. */
 function unitsOf({ basis, serving, content }: Sizes): Product['units'] {
@@ -31,12 +42,12 @@ function unitsOf({ basis, serving, content }: Sizes): Product['units'] {
 /** Lit un produit du pack par son code normalisé (P11). */
 export async function productByCode(pack: Db, code: string): Promise<Product | null> {
   const row = await pack.get<PackRow>(
-    `SELECT code, name, brand, basis, ${NUTRIENTS.join(', ')}, serving, content FROM product WHERE code = ?`,
+    `SELECT code, name, brand, basis, ${NUTRIENTS.join(', ')}, serving, content, image, dish, family FROM product WHERE code = ?`,
     [code],
   );
   if (!row) return null;
-  const { serving, content, ...product } = row;
-  return { ...product, units: unitsOf(row), quality_note: null };
+  const { serving, content, image, dish, ...product } = row;
+  return { ...product, name: calm(row.name), ...lookOf(code, row), units: unitsOf(row), quality_note: null };
 }
 
 /** Les mots que core/search.ts n'exige pas : les demander ici écarterait de bons produits. */
@@ -66,15 +77,16 @@ export async function searchPack(pack: Db, query: string, limit = 20): Promise<H
   for (const [step, expression] of expressions(query).entries()) {
     // Passé l'état et le début de mot, on n'élargit que si presque rien ne répond, comme la recherche.
     if (found.size >= (step < 2 ? CANDIDATES : 3)) break;
-    const rows = await pack.all<Omit<PackItem, 'units'> & Sizes>(
-      `SELECT code, name, brand, basis, kcal, serving, content,
+    const rows = await pack.all<Omit<PackItem, 'units' | 'image_url' | 'is_dish'> & Sizes & Look>(
+      `SELECT code, name, brand, basis, kcal, serving, content, image, dish,
               name || COALESCE(', ' || brand, '') AS label, NULL AS "group", NULL AS subgroup
        FROM product_search JOIN product ON product.id = product_search.rowid
        WHERE product_search MATCH ? ORDER BY product_search.rowid LIMIT ?`,
       [expression, CANDIDATES],
     );
-    for (const { serving, content, ...item } of rows)
-      if (found.size < CANDIDATES) found.set(item.code, { ...item, units: unitsOf({ basis: item.basis, serving, content }) });
+    for (const { serving, content, image, dish, ...item } of rows)
+      if (found.size < CANDIDATES)
+        found.set(item.code, { ...item, name: calm(item.name), ...lookOf(item.code, { image, dish }), units: unitsOf({ basis: item.basis, serving, content }) });
   }
   return search(query, [...found.values()].map(prepare), limit);
 }

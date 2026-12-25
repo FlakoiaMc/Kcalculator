@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Db } from '../src/db/db.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { fakeClaude, meal, type ClaudeCall } from './claude.ts';
 import { month } from './decor.ts';
 import { checkScreen } from './ecran.ts';
@@ -8,7 +8,7 @@ import { checkScreen } from './ecran.ts';
 /** La seconde lecture d'une photo (I18) et les réglages de Claude (I17), par l'écran. */
 const now = '2026-12-24T12:30';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
-const total = (page: Page) => page.getByRole('group', { name: "Total de l'entrée" });
+const total = (page: Page) => page.getByRole('group', { name: 'Total du repas' });
 const usages = (calls: ClaudeCall[]) => calls.map(({ usage }) => usage);
 const settings = (page: Page) => button(page, 'Réglages').click();
 
@@ -31,7 +31,7 @@ async function shoot(page: Page) {
     disc(720, 500, 130, '#c8823a');
     return canvas.toDataURL('image/jpeg').split(',')[1]!;
   });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page, 'Photothèque').click()]);
   await chooser.setFiles({ name: 'repas.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') });
 }
@@ -122,7 +122,7 @@ test('I17 I18 Réglages, « Claude » : deux options allumées, retenues ; étei
   await expect(option('Améliorer la dictée avec Claude')).toBeChecked();
   await expect(option('Vérifier chaque photo')).toBeChecked();
   await expect(claude.getByText('Deux lectures au lieu d\'une\u00a0: plus juste, deux fois plus cher.')).toBeVisible();
-  await expect(claude.getByLabel('Photo et étiquette').getByRole('option')).toHaveText(['Opus 5.6', 'Sonnet 5.6', 'Haiku 5.5']);
+  await expect(claude.getByLabel('Photo, frigo et étiquette').getByRole('option')).toHaveText(['Opus 5.6', 'Sonnet 5.6', 'Haiku 5.5']);
   await claude.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await checkScreen(page, 'deux-lectures-4-cle');
   await option('Améliorer la dictée avec Claude').evaluate((el) => el.scrollIntoView({ block: 'start' }));

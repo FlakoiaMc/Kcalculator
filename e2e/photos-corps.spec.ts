@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, openBody } from './app.ts';
 import { month, PHOTO, plate } from './decor.ts';
 
 /** Les photos de progression sont parties à l'étape 10 : ce qu'une version d'avant a laissé s'efface. */
@@ -31,7 +31,7 @@ test('D12 au lancement, une ancienne photo de progression s’efface, celle d’
   await plate(page); // range la photo du repas, puis relance l'appli
   await expect.poll(() => files()).toEqual([PHOTO]);
   await expect(page.getByRole('main').locator('img')).toBeVisible();
-  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  await openBody(page);
   await expect(page.getByRole('heading', { name: 'Courbe de poids' })).toBeVisible();
   await expect(page.getByText(/photo/i)).toHaveCount(0);
 });

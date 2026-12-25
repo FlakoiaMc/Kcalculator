@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { fmtKcal } from '../../core/format.ts';
-import { MEAL_LABELS } from '../../core/meal.ts';
+import { SECTION_OPTIONS } from '../../core/meal.ts';
 import { baseUnit, counterOf, PORTIONS } from '../../core/measure.ts';
-import { MEALS, type Meal } from '../../core/types.ts';
+import type { Section as DaySection } from '../../core/types.ts';
 import {
   ActionRow, Button, Choice, DayField, IconButton, List, MacroDots, Row, Screen, Section, SelectField, StateTag, Stepper,
   StepperField, TimeField, TitleField,
@@ -12,7 +12,6 @@ import { toast } from '../toast.ts';
 import { removeLine, saveDemo, useDemo } from './demo.ts';
 
 const again = { label: 'Noter à nouveau', icon: 'again', run: () => toast('Noté à nouveau') } as const;
-const meals = MEALS.map((value) => ({ value, label: MEAL_LABELS[value] }));
 const units = ['g', 'œuf sans coquille', 'cuillère à soupe rase'].map((value) => ({ value, label: value }));
 
 /** Le modèle d'un écran poussé : nom modifiable, formulaire, lignes à balayer, éditeur ouvert dans une ligne. */
@@ -20,7 +19,7 @@ export function DemoEntry() {
   const { lines, name, portions, grams } = useDemo();
   const [day, setDay] = useState('2026-12-24');
   const [time, setTime] = useState('12:30');
-  const [meal, setMeal] = useState<Meal>('lunch');
+  const [meal, setMeal] = useState<DaySection>('lunch');
   const [unit, setUnit] = useState('g');
   const [open, setOpen] = useState<number>();
   return (
@@ -45,7 +44,7 @@ export function DemoEntry() {
       <List>
         <DayField label="Jour" value={day} onChange={setDay} />
         <TimeField label="Heure" value={time} onChange={setTime} />
-        <SelectField label="Repas" value={meal} onChange={setMeal} options={meals} />
+        <SelectField label="Section" value={meal} onChange={setMeal} options={SECTION_OPTIONS} />
       </List>
       <List>
         <StepperField

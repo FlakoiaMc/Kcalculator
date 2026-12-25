@@ -12,32 +12,20 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: var(--safe-top) var(--page) 0;
-  /* Bornée, comme les barres d'iOS. */
-  font-size: min(1rem, 22px);
+  gap: 6px;
+  padding: calc(6px + var(--safe-top)) var(--size-page) 0;
 }
 
-.side {
-  min-height: 48px;
-  margin-left: -6px;
-}
-
-.barButton {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 44px;
-  min-height: 48px;
-}
-
-.barButton:active {
-  opacity: 0.5;
+/* « Passer » s'aligne sur la marge par son texte. Borné, comme les barres d'iOS. */
+.bar > button:last-of-type {
+  margin: 0 -10px 0 auto;
+  font-size: min(0.9412rem, 22px);
 }
 
 .track {
   flex: 1 0 100%;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--fill);
 }
@@ -47,7 +35,7 @@
   content: '';
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   background: var(--text);
   transform: translateX(calc(-100% + 100% * var(--done)));
   animation: advance 0.4s var(--ease);
@@ -66,10 +54,10 @@
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content;
   align-content: start;
-  gap: 28px;
+  gap: 20px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: 28px var(--page) 24px;
+  padding: 20px var(--size-page) 24px;
 }
 
 .question {
@@ -79,15 +67,15 @@
 }
 
 .title {
-  font-size: min(2.375rem, 10.5vw);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  font: var(--t-screen);
+  font-size: min(1.6471rem, 10.5vw);
+  letter-spacing: var(--t-screen-tracking);
   text-wrap: balance;
 }
 
-.help,
-.note {
+.help {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   color: var(--text-2);
 }
 
@@ -97,19 +85,26 @@
 }
 
 .note {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.after {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .footer {
   flex: none;
   display: grid;
   gap: 8px;
-  padding: 12px var(--page) calc(12px + var(--safe-bottom));
-  font-size: min(1rem, 22px);
+  padding: 12px var(--size-page) calc(12px + var(--safe-bottom));
 }
 
+/* Bornée, comme les barres d'iOS : la place va aux réponses. */
 .footer > button {
-  font-size: min(1.0625rem, 24px);
+  font-size: min(0.9412rem, 24px);
 }
 
 /* ------------------------------------------------------------ Réponses */
@@ -117,7 +112,7 @@
 .options {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 .option {
@@ -144,9 +139,9 @@
   gap: 2px 12px;
   min-height: 68px;
   padding: 12px 20px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   transition:
     transform 0.2s var(--ease),
     background-color 0.2s,
@@ -173,13 +168,14 @@
 }
 
 .name strong {
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: var(--t-section);
+  font-size: min(1.1176rem, 10vw);
+  letter-spacing: var(--t-section-tracking);
 }
 
 .detail {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -188,9 +184,8 @@
 }
 
 .aside {
-  font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
   white-space: nowrap;
 }
 
@@ -205,8 +200,9 @@
 }
 
 .tiles strong {
-  font-size: min(1.875rem, 11vw);
-  font-weight: 800;
+  font: var(--t-screen);
+  font-size: min(1.6471rem, 11vw);
+  letter-spacing: var(--t-screen-tracking);
 }
 
 /* Deux réponses : deux grandes cartes, pas deux lignes en haut d'un écran vide. */
@@ -223,7 +219,9 @@
 }
 
 .pair strong {
-  font-size: min(1.5rem, 8vw);
+  font: var(--t-title);
+  font-size: min(1.4706rem, 8vw);
+  letter-spacing: var(--t-title-tracking);
 }
 
 .sign {
@@ -248,14 +246,14 @@
 
 .fields {
   display: grid;
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 /* Côte à côte ; l'un sous l'autre quand le texte grandit. */
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 .fact {
@@ -264,15 +262,13 @@
 }
 
 .fact strong {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font: var(--t-screen);
+  letter-spacing: var(--t-screen-tracking);
 }
 
 .fieldName {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .field {
@@ -285,15 +281,15 @@
   flex: 1 1 auto;
   width: 0;
   min-height: 60px;
-  font-size: min(3rem, 17vw);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font: var(--t-big);
+  font-size: min(2.8235rem, 17vw);
+  letter-spacing: var(--t-big-tracking);
 }
 
 .unit {
   flex: none;
-  font-size: min(1.375rem, 32px);
-  font-weight: 600;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
   color: var(--text-2);
 }
 
@@ -301,9 +297,9 @@
   display: block;
   width: 100%;
   min-height: 72px;
-  font-size: min(1.75rem, 9vw);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font: var(--t-screen);
+  font-size: min(1.6471rem, 9vw);
+  letter-spacing: var(--t-screen-tracking);
   text-align: center;
 }
 
@@ -316,7 +312,8 @@
 }
 
 .bounds {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -326,14 +323,14 @@
 .demo {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--size-gap);
   zoom: 0.86;
 }
 
 .plan {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 .kcal {
@@ -344,9 +341,8 @@
 }
 
 .kcal strong {
-  font-size: min(5rem, 24vw);
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 1.05;
+  font: var(--t-giant);
+  font-size: min(4rem, 24vw);
+  letter-spacing: var(--t-giant-tracking);
   white-space: nowrap;
 }

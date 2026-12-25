@@ -1,7 +1,7 @@
 /* Au-dessus du bouton +, de la barre d'onglets et du bas d'une feuille. */
 .place {
   position: absolute;
-  inset: auto var(--page) calc(12px + 60px + 12px + var(--safe-bottom));
+  inset: auto var(--size-page) calc(24px + var(--size-tabbar) + 12px + var(--safe-bottom));
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -15,7 +15,9 @@
   min-height: 48px;
   border-radius: 24px;
   background: var(--text);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.16);
+  box-shadow: var(--shadow-card);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   color: var(--bg);
   pointer-events: auto;
 }
@@ -37,7 +39,7 @@
   min-height: 48px;
   margin-left: auto;
   padding: 0 18px;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;

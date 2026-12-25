@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { smallPack } from '../src/db/pack.fixture.ts';
 import { PACK_VERSION } from '../src/db/pack-version.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 /** Recette de la partie 9, vue de l'écran : codes, fiches faites à la main, corrections, pannes. */
@@ -45,7 +45,7 @@ async function off(page: Page, reply: (code: string, i: number) => Off): Promise
   return asked;
 }
 async function openScanner(page: Page) {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await expect(button(page, 'Taper le code')).toBeVisible();
 }
@@ -91,13 +91,13 @@ test('P8 noté sans réseau, puis créé à la main : la ligne en attente se rem
   await expect(main(page)).toContainText('à compléter');
   await main(page).getByRole('button', { name: new RegExp(`^Produit ${UNKNOWN}`) }).click();
   await page.waitForTimeout(400);
-  await say(page, 'entrée à compléter', page.getByRole('region', { name: 'Entrée' }));
+  await say(page, 'entrée à compléter', page.getByRole('region', { name: 'Repas' }));
   await button(page, `Plus : Produit ${UNKNOWN}`).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Créer la fiche', exact: true }).click();
   await fillFood(page, 'Gâteau de mamie');
   await page.waitForTimeout(400);
   await say(page, 'ligne créée');
-  await expect(page.getByRole('region', { name: 'Entrée' })).toContainText(/250\skcal/);
+  await expect(page.getByRole('region', { name: 'Repas' })).toContainText(/250\skcal/);
 });
 
 test('P8 deux fois le même code sans réseau, le réseau revient : les deux lignes se remplissent sans geste', async ({ page }) => {
@@ -228,7 +228,7 @@ test.describe('avec le pack', () => {
     await button(page, 'Réglages').click();
     await expect(page.getByText(/2 produits hors ligne/)).toBeVisible();
     await button(page, 'Accueil').click();
-    await button(page, 'Ajouter').click();
+    await plus(page).click();
     await field(page).fill('nutella');
     await say(page, 'pack, recherche', page.getByRole('dialog').last());
     await button(page, 'Ajouter Nutella').click();
@@ -296,7 +296,7 @@ test('P8 un code noté sans réseau, inconnu au retour : la ligne ne promet plus
   await expect.poll(() => asked.length).toBeGreaterThan(1);
   await main(page).getByRole('button', { name: new RegExp(`^Produit ${UNKNOWN}`) }).click();
   await page.waitForTimeout(300);
-  const region = page.getByRole('region', { name: 'Entrée' });
+  const region = page.getByRole('region', { name: 'Repas' });
   await say(page, 'inconnu au retour', region);
   await button(page, `Plus : Produit ${UNKNOWN}`).click();
   await say(page, 'inconnu, menu de la ligne', page.getByRole('dialog').last());

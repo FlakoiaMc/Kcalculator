@@ -3,6 +3,7 @@ import { fitMacros } from '../../core/fit.ts';
 import {
   ageOn, atFloor, BODY_LIMITS, estimate, missing, type Body, type Estimate, type EstimateInput, type Week,
 } from '../../core/estimate.ts';
+import { nursingKcal, type Nursing } from '../../core/nursing.ts';
 import { readBody, readWeek, setGoalWeight, weigh, writeBody, writeWeek } from '../../db/body.ts';
 import { fmt } from '../../core/format.ts';
 import type { Db } from '../../db/db.ts';
@@ -15,6 +16,8 @@ export type Step = (typeof STEPS)[number];
 /** Ce qui a été répondu. Absent ou null : pas de réponse. */
 export interface Answers {
   sex?: 'male' | 'female' | null;
+  /** Elle allaite (C25), dit sous « Femme ». */
+  nursing?: Nursing | null;
   birth?: string | null;
   height?: number | null;
   kg?: number | null;
@@ -46,10 +49,10 @@ export const fits = (x: number | null | undefined, { min, max }: Range): x is nu
 
 /** « Continuer » répond : la question a sa réponse, ou s'en passe. */
 export function canGoOn(step: Step, answers: Answers, today: string): boolean {
-  const { sex, birth, height, kg, day, goal, goalKg } = answers;
+  const { sex, nursing, birth, height, kg, day, goal, goalKg } = answers;
   switch (step) {
     case 'sex':
-      return !!sex;
+      return sex === 'female' && nursing ? nursingKcal(nursing, today) !== null : !!sex;
     case 'birth':
       return !!birth && fits(ageOn(birth, today), BODY_LIMITS.age);
     case 'size':
@@ -67,10 +70,11 @@ export function canGoOn(step: Step, answers: Answers, today: string): boolean {
 
 /** Le corps d'avant, complété par les réponses qui tiennent dans leurs bornes (C10). */
 function bodyOf(answers: Answers, before: Body, today: string): Body {
-  const { sex, birth, height } = answers;
+  const { sex, nursing, birth, height } = answers;
   return {
     ...before,
     sex: sex ?? before.sex,
+    ...(nursing !== undefined && { nursing }),
     birth: birth && fits(ageOn(birth, today), BODY_LIMITS.age) ? birth : before.birth,
     height: fits(height, BODY_LIMITS.height) ? height : before.height,
   };
@@ -133,6 +137,7 @@ export async function finish(db: Db, given: Answers, plan: Plan, which: 'result'
       trace: {
         ...{ day: today, kg: input.kg, bmr: result.bmr, nap: result.nap, dej: result.dej, floor: which === 'floor' },
         ...{ protein_per_kg: input.proteinPerKg, fat_per_kg: input.fatPerKg },
+        ...(result.milk && { milk: result.milk }),
       },
       setupId: null,
     },
@@ -147,10 +152,10 @@ async function keepWeights(db: Db, { kg, goalKg }: Answers, today: string): Prom
   if (fits(goalKg, BODY_LIMITS.kg)) await setGoalWeight(db, goalKg);
 }
 
-/** « Passer », ou le geste retour depuis le début : l'estimation et Progrès retrouvent ce qui est déjà répondu. Dans une transaction. */
+/** « Passer », ou le geste retour depuis le début : l'estimation et Analyse retrouvent ce qui est déjà répondu. Dans une transaction. */
 export async function keepBody(db: Db, given: Answers, today: string): Promise<void> {
   const { sex, birth, height, day, sessions } = given;
-  if (sex || birth || height) await writeBody(db, bodyOf(given, await readBody(db), today));
+  if (sex || given.nursing || birth || height) await writeBody(db, bodyOf(given, await readBody(db), today));
   if (day || sessions) await writeWeek(db, weekOf(given, await readWeek(db)));
   await keepWeights(db, given, today);
 }

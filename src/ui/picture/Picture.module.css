@@ -1,0 +1,124 @@
+/* La boîte garde sa place avant l'image, et si elle ne vient pas : rien ne bouge autour. */
+.box,
+.plate {
+  container-type: inline-size;
+  position: relative;
+  flex: none;
+  display: grid;
+  /* La case prend la boîte, et non la taille du fichier : une photo plus haute que large l'étirerait. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  /* Fixe : dans un parent qui se règle sur son contenu, un pourcentage vaudrait zéro. */
+  width: var(--box);
+  min-height: 0;
+  aspect-ratio: 1;
+}
+
+.box > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cutout {
+  object-fit: contain;
+  filter: drop-shadow(0 6cqw 7cqw var(--shade-cutout));
+}
+
+.pack {
+  border-radius: 16cqw;
+  object-fit: cover;
+}
+
+.drawing {
+  font-size: 62cqw;
+  line-height: 1.15;
+}
+
+/* Une image gardée arrive en un clin d'œil : le dessin n'apparaît que si elle tarde. */
+.coming {
+  animation: coming 0.3s;
+}
+
+@keyframes coming {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
+.plate {
+  border-radius: 50%;
+}
+
+.plate > img,
+.bare {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.plate > img {
+  object-fit: cover;
+  box-shadow: 0 7cqw 14cqw -4cqw var(--shade-plate);
+}
+
+/* En tête d'une fiche : le bas de l'assiette passe sous le panneau. */
+.stage {
+  width: min(var(--box, var(--size-plate)), 76vw);
+  margin-bottom: 8px;
+}
+
+.package {
+  display: block;
+  width: 178px;
+  height: 230px;
+  margin-bottom: 58px;
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 20px 36px -8px var(--shade-plate);
+  transform: rotate(-3deg);
+}
+
+/* La vignette d'un repas : son image sur un pastel. */
+.tile {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--tone);
+}
+
+.dimmed > * {
+  filter: brightness(0.55);
+}
+
+.face {
+  display: block;
+  width: 62px;
+  height: 74px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 5px 10px -3px var(--shade-plate);
+}
+
+/* Deux aliments : le plus calorique derrière, l'autre devant, en bas à droite. */
+.pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pair > :last-child {
+  margin: 0 0 -4% -18%;
+}
+
+/* En tête d'une fiche, sans photo : les aliments sur la table, au-dessus du panneau. */
+.table {
+  display: grid;
+  place-items: center;
+  margin-bottom: 62px;
+}

@@ -7,7 +7,9 @@ import { openApp } from './app.ts';
 import { month, TODAY } from './decor.ts';
 import { checkScreen } from './ecran.ts';
 
-const card = (page: Page) => page.getByRole('button', { name: /^Score du jour/ });
+/** Le grand chiffre, au centre de sa jauge (J25) ; sa légende est sous lui. */
+const card = (page: Page) => page.getByRole('button', { name: /^Score du jour : / });
+const caption = (page: Page, text: string | RegExp) => expect(page.getByRole('group', { name: 'Fibres, sucres et sel' }).getByText(text)).toBeVisible();
 const toNutrients = (page: Page) => page.getByRole('button', { name: 'Page suivante : Fibres, sucres et sel' }).click();
 
 /** 1 800 kcal, 90 g de protéines, 11 g de fibres, 60 g de sucres, 7,5 g de sel ; `fiber` null : inconnues. */
@@ -21,7 +23,8 @@ test('S10 Score : le nombre, la part la plus basse, puis les cinq parts et leurs
   await openApp(page, { now: `${TODAY}T14:10`, seed: meal(1.1) });
   await toNutrients(page);
   // 40 + 25 + 6 + 10 + 5
-  await expect(card(page)).toHaveAccessibleName(/^Score du jour à cet instant 86 \/ 100 Fibres : 11\s*g sur 30$/);
+  await expect(card(page)).toHaveAccessibleName('Score du jour : 86 sur 100, à cet instant');
+  await caption(page, /^Fibres : 11\s*g sur 30$/);
   await card(page).click();
   const parts = page.getByRole('dialog', { name: 'Score du jour' }).getByRole('listitem');
   await expect(parts).toHaveCount(5);
@@ -40,7 +43,8 @@ test('S10 Score : des fibres inconnues ne valent jamais zéro, la carte dit que 
   await openApp(page, { now: `${TODAY}T14:10`, seed: meal(null) });
   await toNutrients(page);
   // 40 + 25 + 10 + 5, sur les 85 points connus
-  await expect(card(page)).toHaveAccessibleName(/^Score du jour à cet instant 94 \/ 100 Sans les fibres : des valeurs manquent\.$/);
+  await expect(card(page)).toHaveAccessibleName('Score du jour : 94 sur 100, à cet instant');
+  await caption(page, 'Sans les fibres : des valeurs manquent.');
   await expect(page.getByRole('button', { name: 'Page suivante : Calories et macros' })).toBeVisible();
   await checkScreen(page, 'score-inconnu');
   await card(page).click();
@@ -50,7 +54,8 @@ test('S10 Score : des fibres inconnues ne valent jamais zéro, la carte dit que 
 test('S10 Score : sans cible, la feuille mène à Cibles', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: meal(1, false) });
   await toNutrients(page);
-  await expect(card(page)).toHaveAccessibleName('Score du jour ? / 100 Il manque tes cibles.');
+  await expect(card(page)).toHaveAccessibleName('Score du jour : ? sur 100');
+  await caption(page, 'Il manque tes cibles.');
   await card(page).click();
   await page.getByRole('button', { name: 'Choisir mes cibles' }).click();
   await expect(page.getByRole('heading', { name: 'Cibles' })).toBeVisible();

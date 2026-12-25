@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Budget } from './budget.ts';
 import type { DayFact } from './progress.ts';
-import { change, changes, comparedDays, dayBars, goalShare, meanOf, smoothPath, split, weekBars } from './trends.ts';
+import { change, changes, comparedDays, dayBars, goalShare, meanOf, readings, smoothPath, split, weekBars } from './trends.ts';
 
 const TODAY = '2026-12-24';
 const fact = (day: string, part: Partial<DayFact> = {}) =>
@@ -22,22 +22,37 @@ test('S14 S2 le chemin vers le poids visé, de la première pesée à la derniè
 
 test('S14 S2 variations : face à la dernière pesée d’avant la période, null si elle manque ou date trop', () => {
   const list = [
-    { day: '2026-07-01', kg: 87 },
-    { day: '2026-09-12', kg: 86 },
-    { day: '2026-12-10', kg: 81.2 },
-    { day: '2026-12-16', kg: 80.7 },
-    { day: '2026-12-24', kg: 80.4 },
+    { day: '2026-07-01', value: 87 },
+    { day: '2026-09-12', value: 86 },
+    { day: '2026-12-10', value: 81.2 },
+    { day: '2026-12-16', value: 80.7 },
+    { day: '2026-12-24', value: 80.4 },
   ];
   assert.equal(change(list, 7, TODAY), -0.3);
   assert.equal(change(list, 30, TODAY), null);
   assert.equal(change(list, 90, TODAY), -5.6);
-  assert.deepEqual(changes(list, TODAY).map(({ kg }) => kg), [-0.3, null, -5.6, -6.6]);
+  assert.deepEqual(changes(list, TODAY).map(({ by }) => by), [-0.3, null, -5.6, -6.6]);
   assert.equal(change(list.slice(0, 1), 90, TODAY), null);
-  assert.deepEqual(changes(list.slice(4), TODAY).map(({ kg }) => kg), [null, null, null, null]);
+  assert.deepEqual(changes(list.slice(4), TODAY).map(({ by }) => by), [null, null, null, null]);
+});
+
+test('S25 la masse grasse suit les mêmes règles, sur les seules pesées qui la portent', () => {
+  const list = [
+    { day: '2026-11-24', kg: 82, body_fat: 20.1 },
+    { day: '2026-12-16', kg: 80.7 },
+    { day: '2026-12-17', kg: 80.6, body_fat: 19.4 },
+    { day: '2026-12-23', kg: 80.5, body_fat: null },
+    { day: '2026-12-24', kg: 80.4, body_fat: 18.7 },
+  ];
+  const fats = readings(list, 'body_fat');
+  assert.deepEqual(fats, [{ day: '2026-11-24', value: 20.1 }, { day: '2026-12-17', value: 19.4 }, { day: '2026-12-24', value: 18.7 }]);
+  assert.deepEqual(readings(list, 'kg').map(({ value }) => value), [82, 80.7, 80.6, 80.5, 80.4]);
+  assert.deepEqual(changes(fats, TODAY).map(({ by }) => by), [-0.7, -1.4, null, -1.4]);
+  assert.deepEqual(changes([], TODAY).map(({ by }) => by), [null, null, null, null]);
 });
 
 test('S14 S2 variations : 3 jours de tolérance pour 7, 7 pour 30, 15 pour 90 ; un de plus, « ? »', () => {
-  const from = (day: string) => [{ day, kg: 82 }, { day: TODAY, kg: 80 }];
+  const from = (day: string) => [{ day, value: 82 }, { day: TODAY, value: 80 }];
   for (const [days, near, far] of [[7, '2026-12-14', '2026-12-13'], [30, '2026-11-17', '2026-11-16'], [90, '2026-09-10', '2026-09-09']] as const) {
     assert.equal(change(from(near), days, TODAY), -2);
     assert.equal(change(from(far), days, TODAY), null);

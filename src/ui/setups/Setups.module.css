@@ -9,7 +9,8 @@
 
 .taken {
   flex: 1 0 100%;
-  font-weight: 600;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .taken:empty {
@@ -17,23 +18,25 @@
 }
 
 .note {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
 .cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 .card {
   position: relative;
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
 }
 
+/* L'encre dit « choisi » (E3). */
 .active {
   outline: 2.5px solid var(--text);
   outline-offset: -2.5px;
@@ -56,9 +59,8 @@ button.main:active {
 /* La place du bouton ⋯, posé dans le coin. */
 .name {
   padding-right: 40px;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
   overflow-wrap: anywhere;
 }
 

@@ -1,0 +1,167 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.head > h2 {
+  font: var(--t-title);
+  letter-spacing: var(--t-title-tracking);
+}
+
+.head > button {
+  min-height: var(--size-touch);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+}
+
+.head > button:active {
+  opacity: 0.6;
+}
+
+/* Rien à effacer : il garde sa place, pour ne pas la rendre sous le doigt. */
+.head > button:disabled {
+  visibility: hidden;
+}
+
+.strict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 10px 14px 16px;
+  border-radius: 28px;
+  background: var(--pastel-sage);
+}
+
+.strictName {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+.strict > p {
+  max-width: 18.2rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--on-sage);
+}
+
+/* En grand texte, « Liste » passe à la ligne ; les quatre aliments aussi, deux par deux. */
+.foods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.foods > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.foods li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 58px;
+  font: var(--t-small);
+  font-weight: 700;
+  letter-spacing: var(--t-small-tracking);
+}
+
+.crossed {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.crossed > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--on-rose);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.foods > button {
+  min-width: 58px;
+  min-height: 50px;
+  padding: 4px 13px;
+  border-radius: 25px;
+  background: var(--card);
+  font: var(--t-quiet);
+  font-weight: 800;
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  transition: transform 0.2s var(--ease);
+}
+
+.foods > button:active,
+.choice:active {
+  transform: scale(0.96);
+}
+
+.title {
+  padding-bottom: 9px;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.choice {
+  max-width: 100%;
+  min-height: var(--size-touch);
+  padding: 4px 15px;
+  border-radius: 22px;
+  background: var(--fill);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.2s,
+    transform 0.2s var(--ease);
+}
+
+.choice[aria-pressed='true'] {
+  background: var(--tone);
+  box-shadow: inset 0 0 0 2px var(--on-tone);
+  color: var(--on-tone);
+}
+
+.switches {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-top: -8px;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+/* Contre son nom ; l'interrupteur, à droite, garde sa largeur. */
+.detail {
+  margin: -11px 64px 0 0;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.footer {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}

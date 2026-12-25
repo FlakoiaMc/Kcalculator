@@ -3,25 +3,23 @@ import { expect, type Page } from '@playwright/test';
 
 /** Largeur d'écran, taille de texte en %. Un iPhone SE en grand texte est le cas le plus serré. */
 const SIZES = [[390, 100], [320, 100], [390, 200], [320, 200]] as const;
-/** Ce qu'il faut regarder à l'œil : l'écran courant, en clair et en sombre, et le cas le plus serré. */
-const SHOTS = ['390-100-clair', '390-100-sombre', '320-200-clair'];
+/** Ce qu'il faut regarder à l'œil : l'écran courant, un iPhone SE, et le cas le plus serré. */
+const SHOTS = ['390-100', '320-100', '320-200'];
 
 /**
- * L'écran tel qu'il est maintenant, dans chaque taille, en clair et en sombre. Dépose trois captures dans .captures/ :
- * <nom>-390-100-clair.png, <nom>-390-100-sombre.png, <nom>-320-200-clair.png. `npm run planche -- <nom>` les assemble.
+ * L'écran tel qu'il est maintenant, dans chaque taille. Dépose trois captures dans .captures/ : <nom>-390-100.png, <nom>-320-100.png et <nom>-320-200.png.
+ * `npm run planche -- <nom>` les assemble. L'iPhone est en sombre pendant ce temps : l'appli, elle, reste claire (E1).
  */
 export async function checkScreen(page: Page, nom: string): Promise<void> {
   const size = page.viewportSize()!;
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.evaluate(() => document.fonts.ready);
   for (const [width, text] of SIZES) {
     await page.setViewportSize({ width, height: 844 });
     await setText(page, text);
-    for (const [colorScheme, name] of [['light', 'clair'], ['dark', 'sombre']] as const) {
-      await page.emulateMedia({ colorScheme });
-      expect.soft(await page.evaluate(audit), `${nom}, ${width} px, texte à ${text} %, ${name}`).toEqual([]);
-      const shot = `${width}-${text}-${name}`;
-      if (SHOTS.includes(shot)) await page.screenshot({ path: `.captures/${nom}-${shot}.png`, animations: 'disabled' });
-    }
+    expect.soft(await page.evaluate(audit), `${nom}, ${width} px, texte à ${text} %`).toEqual([]);
+    const shot = `${width}-${text}`;
+    if (SHOTS.includes(shot)) await page.screenshot({ path: `.captures/${nom}-${shot}.png`, animations: 'disabled' });
   }
   await setText(page, 100);
   await page.setViewportSize(size);
@@ -55,13 +53,17 @@ export function audit(): string[] {
   type Colour = [number, number, number, number];
   const parse = (css: string) => {
     const [r = 0, g = 0, b = 0, a = 1] = css.match(/[\d.]+/g)!.map(Number);
-    return [r, g, b, a] as Colour;
+    // Un color-mix() se lit « color(srgb 0.2 0.1 0.2 / 0.5) » : de 0 à 1, et non de 0 à 255.
+    return (css.startsWith('color(') ? [r * 255, g * 255, b * 255, a] : [r, g, b, a]) as Colour;
   };
   const over = ([r, g, b, a]: Colour, [R, G, B]: Colour): Colour => [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a), 1];
   const behind = (el: Element | null): Colour => {
     if (!el) return [255, 255, 255, 1];
     const colour = parse(getComputedStyle(el).backgroundColor);
-    return colour[3] === 1 ? colour : over(colour, behind(el.parentElement));
+    const under = colour[3] === 1 ? colour : over(colour, behind(el.parentElement));
+    // Le rond d'un bouton à icône est peint par son ::before (kit/Button.module.css).
+    const round = getComputedStyle(el, '::before');
+    return el.matches('button') && round.content !== 'none' ? over(parse(round.backgroundColor), under) : under;
   };
   const light = (colour: Colour) => {
     const [r, g, b] = colour.map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)) as Colour;
@@ -86,8 +88,19 @@ export function audit(): string[] {
       read(el, getComputedStyle(el, '::placeholder').color, 4.5, ' (invite)');
       if (el.scrollWidth > el.clientWidth + 1) problems.push(`champ trop étroit : ${label(el)}`);
     }
-    // Les hampes d'une police dépassent un peu de la ligne, sans rien y perdre.
-    const slack = 1 + parseFloat(style.fontSize) * 0.12;
+    if (el instanceof HTMLSelectElement) {
+      // Une copie du texte, dans la même police : un canevas ignore les chiffres alignés et l'espacement des lettres.
+      const copy = document.body.appendChild(document.createElement('span'));
+      copy.textContent = el.selectedOptions[0]?.text ?? '';
+      const { fontFamily, fontSize, fontWeight, fontVariantNumeric, letterSpacing } = style;
+      Object.assign(copy.style, { position: 'absolute', whiteSpace: 'nowrap', fontFamily, fontSize, fontWeight, fontVariantNumeric, letterSpacing });
+      const wide = copy.getBoundingClientRect().width;
+      copy.remove();
+      const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      if (wide > room + 1) problems.push(`choix coupé : ${el.selectedOptions[0]!.text} (${label(el)})`);
+    }
+    // Les hampes d'une police dépassent un peu de la ligne, sans rien y perdre : celles de Manrope, d'un cinquième.
+    const slack = 1 + parseFloat(style.fontSize) * 0.2;
     for (const node of el.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim() || style.visibility === 'hidden') continue;
       read(el, style.color, 4.5);

@@ -5,6 +5,7 @@ import { Button, List, Section, StepperField } from '../kit/index.ts';
 import { GoalFace } from '../setups/GoalTile.tsx';
 import tiles from '../setups/GoalTile.module.css';
 import { goalOf, PER_KG, stepBy, type EstimatorChoice } from './choice.ts';
+import { NURSING_LOSS } from './NursingRows.tsx';
 import { sendSnapped } from './WeekSection.tsx';
 import styles from './Estimate.module.css';
 
@@ -20,8 +21,15 @@ function gramsText(delta: number): string {
   return 'Repères : 1,6 à 2,4 g/kg de protéines, 0,8 à 1,5 g/kg de lipides.';
 }
 
+interface GoalSectionProps {
+  choice: EstimatorChoice;
+  /** Elle allaite : un objectif de perte ne se décide pas ici (C25). */
+  nursing: boolean;
+  onChange: (choice: EstimatorChoice) => void;
+}
+
 /** L'objectif et les grammes par kilo (C9, C14). */
-export function GoalSection({ choice, onChange }: { choice: EstimatorChoice; onChange: (choice: EstimatorChoice) => void }) {
+export function GoalSection({ choice, nursing, onChange }: GoalSectionProps) {
   const goal = goalOf(choice.goal);
   const group = useId();
   const perKg = (key: 'protein' | 'fat', label: string, advised: number) => {
@@ -56,6 +64,7 @@ export function GoalSection({ choice, onChange }: { choice: EstimatorChoice; onC
             ))}
           </div>
           <p className={styles.help}>{gapText(goal.delta)}</p>
+          {nursing && goal.delta < 0 && <p className={styles.help}>{NURSING_LOSS}</p>}
         </div>
       </Section>
       <Section title="Protéines et lipides" aside="g par kg">

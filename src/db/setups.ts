@@ -24,6 +24,8 @@ export interface Trace {
   bmr: number;
   nap: number;
   dej: number;
+  /** Ce que demandait le lait ce jour-là (C25) ; absent : elle n'allaitait pas. */
+  milk?: number;
   protein_per_kg: number;
   fat_per_kg: number;
   floor: boolean;

@@ -1,10 +1,10 @@
-import { timeOf } from '../../core/day.ts';
 import type { Db } from '../../db/db.ts';
 import { rememberChoice } from '../../db/analysis.ts';
 import { changeFood, createEntry } from '../../db/journal.ts';
+import { splitSoon } from '../../off/parts.ts';
 import { bornEntry } from '../add/add.ts';
 import { write } from '../live.ts';
-import { back, closeSheet, openSheet, push, useNav, type Layer } from '../nav.ts';
+import { back, closeSheet, moment, openSheet, push, useNav, type Layer } from '../nav.ts';
 
 const isAdd = (layer: Layer | undefined) => layer?.kind === 'sheet' && layer.sheet.name === 'add';
 const scannerOf = (layerId: number) => {
@@ -12,21 +12,23 @@ const scannerOf = (layerId: number) => {
   return layer?.kind === 'screen' && layer.screen.name === 'scanner' ? layer.screen : undefined;
 };
 
+/** Écrit ce que le scanner ajoute, et en rend la première ligne. */
+export type AddLine = (tx: Db, entryId: number) => Promise<number>;
+
 /**
- * Même règle que la feuille d'ajout (J5, J6) : l'entrée naît avec sa première ligne, dans la même écriture, au jour affiché
- * et à l'heure du moment. Le scanner et la feuille qu'il couvre la retiennent : la suite la rejoint, d'où qu'elle vienne.
+ * Même règle que la feuille d'ajout (J5, J6, J31) : l'entrée naît avec sa première ligne, dans la même écriture, au jour affiché
+ * et dans la section choisie. Le scanner et la feuille qu'il couvre la retiennent : la suite la rejoint, d'où qu'elle vienne.
  */
-export async function addScanned(layerId: number, addLine: (tx: Db, entryId: number) => Promise<number>): Promise<void> {
-  const { day } = useNav.getState();
-  const time = timeOf(new Date());
+export async function addScanned(layerId: number, addLine: AddLine): Promise<void> {
+  const when = moment();
   const born = await bornEntry();
   const known = scannerOf(layerId)?.entryId ?? born;
-  const entryId = await write(async (tx) => {
-    const id = known ?? (await createEntry(tx, { day, time }));
-    await addLine(tx, id);
-    return id;
+  const { entryId, lineId } = await write(async (tx) => {
+    const id = known ?? (await createEntry(tx, when));
+    return { entryId: id, lineId: await addLine(tx, id) };
   });
   if (!scannerOf(layerId)?.entryId) retain(layerId, entryId);
+  void splitSoon(lineId); // un plat préparé noté tel quel lit sa liste derrière (P13)
 }
 
 function retain(layerId: number, entryId: number) {

@@ -1,4 +1,4 @@
-/* La dernière pesée, en tête de l'écran Pesées : même carte que les calories de l'accueil. */
+/* La dernière pesée, en tête de l'écran Pesées. */
 .last {
   display: flex;
   flex-wrap: wrap;
@@ -14,22 +14,22 @@
 }
 
 .number {
-  font-size: min(3.5rem, 19vw);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  font: var(--t-giant);
+  font-size: min(4rem, 17vw); /* « 102,4 kg » tient à 320 px, à côté de la balance */
+  letter-spacing: var(--t-giant-tracking);
 }
 
 .number > small {
-  font-size: min(1.125rem, 9vw);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font: var(--t-section);
+  font-size: min(1.1176rem, 9vw);
+  letter-spacing: var(--t-section-tracking);
   color: var(--text-2);
 }
 
 .when {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  margin-top: 6px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .when::first-letter {
@@ -37,7 +37,8 @@
 }
 
 .since {
-  font-size: 0.875rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 

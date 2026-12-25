@@ -24,11 +24,3 @@ export function excess({ kcal, protein, fat }: Target): { kcal: number; protein:
 const GRAMS = { min: 0, max: 1000 };
 /** Les bornes de chaque nombre (C3). Se passent telles quelles à NumberField. */
 export const TARGET_LIMITS = { kcal: { min: 800, max: 10_000 }, protein: GRAMS, carbs: GRAMS, fat: GRAMS };
-
-/** Quatre nombres entiers, dans leurs bornes (C3). */
-export function withinBounds(target: Target): boolean {
-  return (['kcal', 'protein', 'carbs', 'fat'] as const).every((field) => {
-    const { min, max } = TARGET_LIMITS[field];
-    return Number.isInteger(target[field]) && target[field] >= min && target[field] <= max;
-  });
-}

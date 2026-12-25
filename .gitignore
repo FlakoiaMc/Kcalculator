@@ -14,3 +14,20 @@ playwright-report
 __pycache__
 *.tsbuildinfo
 *.db
+# Photos de TheMealDB : le dépôt est public, leurs conditions n'en permettent pas la copie. Elles restent sur le PC, pour comparer
+# les écrans à leurs maquettes ; « Refaire les maquettes » (doc/specs/v2/maquettes/LISEZMOI.md) refait les captures.
+doc/specs/v2/maquettes/images/aliments/
+doc/specs/v2/maquettes/images/plats/moussaka*.webp
+doc/specs/v2/maquettes/planche-*.webp
+doc/specs/v2/maquettes/ecartees/planche-*.webp
+doc/specs/v2/maquettes/ecartees/captures/Analyse-sombre.webp
+doc/specs/v2/maquettes/ecartees/captures/Recettes-sombre.webp
+doc/specs/v2/maquettes/captures/*
+!doc/specs/v2/maquettes/captures/Accueil-depasse.webp
+!doc/specs/v2/maquettes/captures/Accueil-reperes.webp
+!doc/specs/v2/maquettes/captures/Jauge-*.webp
+!doc/specs/v2/maquettes/captures/Main.webp
+!doc/specs/v2/maquettes/captures/Recettes-envies.webp
+!doc/specs/v2/maquettes/captures/Recherche.webp
+# Le suivi des demandes parle de l'utilisateur, pas de l'appli : il reste sur le PC.
+doc/specs/v2/suivi.md

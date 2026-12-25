@@ -4,7 +4,7 @@ import { useNav, type Screen, type Sheet, type Tab } from './nav.ts';
 /** Une erreur imprévue affiche un texte à copier (partie 16). App.tsx montre le panneau. */
 export const useError = create<{ text?: string }>()(() => ({}));
 
-const TABS: Record<Tab, string> = { home: 'Accueil', progress: 'Progrès', settings: 'Réglages' };
+const TABS: Record<Tab, string> = { home: 'Accueil', recipes: 'Recettes', analysis: 'Analyse', settings: 'Réglages' };
 const LAYERS: Record<Screen['name'] | Sheet['name'], string> = {
   entry: 'Entrée',
   food: 'Aliment',
@@ -25,6 +25,16 @@ const LAYERS: Record<Screen['name'] | Sheet['name'], string> = {
   menu: 'Menu',
   confirm: 'Confirmation',
   calendar: 'Calendrier',
+  dish: 'Fiche recette',
+  results: 'Recherche de recettes',
+  mine: 'Mes recettes',
+  link: 'Coller un lien',
+  fridge: 'Frigo',
+  stock: 'Dans mon frigo',
+  feasible: 'Avec mon frigo',
+  markers: 'Repères',
+  filters: 'Filtres',
+  fodmap: 'Low FODMAP',
 };
 
 function screenName(): string {

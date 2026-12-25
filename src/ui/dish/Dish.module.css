@@ -1,0 +1,346 @@
+/* La fiche d'une recette (maquettes Recette et Recette-adaptee). */
+
+/* Dit par VoiceOver, pas dessiné. Le nom de l'interrupteur, lui, est écrit à côté, en plus gros. */
+.hidden,
+.swap > [role='switch'] > :first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* -------------------------------------------------------- L'image, la barre */
+
+/* Sans photo, ses aliments sur la table : le plus calorique derrière, l'autre devant. */
+.table {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 58px;
+}
+
+.table > :nth-child(2) {
+  margin: 0 0 -4% -14%;
+}
+
+.compact {
+  flex: 1 1 auto;
+  display: grid;
+  min-width: 0;
+}
+
+.compact > b {
+  overflow: hidden;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.compact > small {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+/* ------------------------------------------------------- Nom et catégories */
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+.name {
+  font: var(--t-title);
+  font-size: min(1.4706rem, 12vw);
+  letter-spacing: var(--t-title-tracking);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 44 px sous le doigt, une ligne à l'œil. */
+.facts > a {
+  min-height: var(--size-touch);
+  margin-block: calc(0.497rem - 22px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.facts > a:active,
+.check:active {
+  opacity: 0.6;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tags > span,
+.check > span {
+  min-height: 32px;
+  border-radius: 16px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--size-touch);
+  margin-block: min(0px, max(16px, 0.497rem + 3px) - 22px);
+}
+
+.note {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+/* ---------------------------------------------------- Version low FODMAP */
+
+.swap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--radius-card);
+  background: var(--pastel-sage);
+}
+
+.swapText {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  min-height: var(--size-touch);
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.swapText > small {
+  font: var(--t-quiet);
+  color: var(--on-sage);
+}
+
+.swap > [role='switch'] {
+  flex: none;
+  width: auto;
+}
+
+/* ------------------------------------------------------- Pour une part */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.85rem), 1fr));
+  gap: 7px;
+}
+
+.tile {
+  display: grid;
+  align-content: center;
+  padding: 10px 2px;
+  border-radius: 20px;
+  background: var(--tile);
+  text-align: center;
+}
+
+/* Les calories n'ont pas de couleur à elles ; les macros gardent la leur (E3). */
+.plain {
+  --tile: var(--fill);
+  --on-tone: var(--text);
+}
+
+.tile > small {
+  font: var(--t-small);
+  font-weight: 700;
+  letter-spacing: var(--t-small-tracking);
+  color: var(--on-tone);
+}
+
+.tile > b {
+  font: var(--t-section);
+  letter-spacing: var(--t-number-tracking);
+}
+
+/* ---------------------------------------------------------- Ingrédients */
+
+.ingredients {
+  padding: 2px 14px;
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.ingredients > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+}
+
+.ingredients > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.portions {
+  margin-right: -8px;
+}
+
+.portions > span {
+  flex: none;
+  display: flex;
+}
+
+.portions > p {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+}
+
+/* Le nom, puis son poids en face ; en grand texte, dessous. */
+.food {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-width: 0;
+  padding-block: 6px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.food > :first-child {
+  flex: 1 1 7rem;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.food > b {
+  font: inherit;
+  color: var(--text-2);
+}
+
+.food s {
+  justify-self: start;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+/* Ce qui part s'efface : son image reste, pour le reconnaître. */
+.gone {
+  display: flex;
+  opacity: 0.45;
+}
+
+/* --------------------------------------------------------------- Étapes */
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 14px;
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps > li {
+  display: flex;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  counter-increment: step;
+}
+
+.steps > li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-top: -0.15rem;
+  border-radius: 50%;
+  background: var(--fill);
+  font: var(--t-quiet);
+  font-weight: 800;
+}
+
+.steps > li > span {
+  min-width: 0;
+}
+
+.language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.language > p {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+/* Un lien au gabarit d'un bouton : il ouvre une page, il n'agit pas. */
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--size-button);
+  padding: 9px 18px;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font: var(--t-strong);
+  font-size: min(0.9412rem, 7.4vw);
+  letter-spacing: var(--t-strong-tracking);
+  text-align: center;
+  text-decoration: none;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------- En bas */
+
+.left {
+  flex: 1 1 100%;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.left > b {
+  font-weight: 800;
+  color: var(--text);
+}

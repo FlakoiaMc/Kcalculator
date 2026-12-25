@@ -1,3 +1,4 @@
+import { dayBlocks } from '../../core/gauge.ts';
 import { useId, type ReactNode } from 'react';
 import { fmt, fmtGrams } from '../../core/format.ts';
 import { hide } from '../kit/hide.ts';
@@ -82,7 +83,7 @@ export function Bounds({ value, limits, unit }: { value: number | null; limits: 
 export function Demo() {
   return (
     <div className={styles.demo} {...hide(true)}>
-      <Hero number={fmt(1240)} suffix="kcal restantes" ratio={0.41} onPress={() => {}} />
+      <Hero number={fmt(1240)} suffix="kcal restantes" blocks={dayBlocks({ breakfast: 340, lunch: 520, dinner: 0 }, 2100)} onPress={() => {}} />
       <StatRow>
         <StatCard label="Protéines" value={fmtGrams(62)} state="restantes" ratio={0.59} tone="protein" icon="protein" />
         <StatCard label="Glucides" value={fmtGrams(148)} state="restants" ratio={0.34} tone="carbs" icon="carbs" />

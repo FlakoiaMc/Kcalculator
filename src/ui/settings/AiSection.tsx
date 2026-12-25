@@ -149,8 +149,8 @@ function Leaving() {
       <Card>
         <div className={styles.body}>
           <Fact icon="camera">
-            Une photo ou une phrase part chez Anthropic, qui la garde jusqu'à 30 jours, davantage si un contrôle de sécurité la
-            signale. Elle n'entraîne aucun modèle sans ton accord.
+            Une photo, même de ton frigo, une phrase, l'adresse ou les étapes d'une recette partent chez Anthropic, qui les garde
+            jusqu'à 30 jours, davantage si un contrôle de sécurité les signale. Elles n'entraînent aucun modèle sans ton accord.
           </Fact>
           <Fact icon="label">
             Quand tu corriges un repas, ou pour reconnaître ses aliments, leurs noms et leurs quantités partent aussi. Jamais tes
@@ -215,8 +215,8 @@ function Models() {
   return (
     <div className={styles.after}>
       <List label="Modèles">
-        <SelectField label="Photo et étiquette" value={models.photo} options={OPTIONS} onChange={choose('photo')} />
-        <SelectField label="Texte" value={models.text} options={OPTIONS} onChange={choose('text')} />
+        <SelectField label="Photo, frigo et étiquette" value={models.photo} options={OPTIONS} onChange={choose('photo')} />
+        <SelectField label="Texte, traduction et lien" value={models.text} options={OPTIONS} onChange={choose('text')} />
       </List>
     </div>
   );

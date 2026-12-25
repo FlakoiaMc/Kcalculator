@@ -1,0 +1,719 @@
+/* Le repas ouvert (maquettes Repas, Repas-aliments et Tel-quel). */
+
+/* ------------------------------------------------ La barre, l'image défilée */
+
+.more {
+  pointer-events: auto;
+}
+
+/* La barre dit alors le nom et les calories ; ⋯ leur laisse sa place, comme sur la maquette, et revient en haut. */
+header > :not([aria-hidden]) + .more {
+  display: none;
+}
+
+/* La vignette d'une carte, réduite à 46 px et coupée en rond. */
+.thumb {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.thumb > span {
+  width: 74px;
+  height: 74px;
+  transform: scale(0.6217);
+  transform-origin: 0 0;
+}
+
+.compact {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.compact > b {
+  flex: 1 1 auto;
+  overflow: hidden;
+  font: var(--t-number);
+  font-size: min(1.2353rem, 25px);
+  letter-spacing: var(--t-number-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.compact > span {
+  flex: none;
+  font: var(--t-quiet);
+  font-size: min(0.7647rem, 18px);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.compact > span > b {
+  font: var(--t-title);
+  font-size: min(1.4706rem, 30px);
+  letter-spacing: var(--t-big-tracking);
+  color: var(--text);
+}
+
+/* ------------------------------------------------- Nom, moment, calories */
+
+.box {
+  container-type: inline-size;
+}
+
+/* Le nom et ses pastilles à gauche, les calories à droite sur les deux rangées, puis les tuiles sur toute la largeur. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.head > * {
+  grid-column: 1;
+}
+
+.total {
+  display: contents;
+}
+
+.name textarea {
+  width: 0;
+  min-width: 100%;
+}
+
+/* 44 px sous le doigt ; à l'œil, le nom commence en haut du panneau. */
+.name > div {
+  margin: -8px 0 -5px;
+}
+
+.name [data-copy]::after,
+.name textarea {
+  padding: 8px 0;
+  font: var(--t-title);
+  font-size: min(1.4706rem, 12vw);
+  letter-spacing: var(--t-title-tracking);
+}
+
+.kcal {
+  grid-area: 1 / 2 / span 2;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  text-align: right;
+}
+
+.kcal b,
+.editing > input {
+  display: block;
+  font: var(--t-big);
+  font-size: min(2.8235rem, 24cqi);
+  letter-spacing: var(--t-big-tracking);
+}
+
+.kcal small {
+  display: block;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.about {
+  font: var(--t-title);
+  color: var(--text-2);
+}
+
+.touch {
+  display: block; /* « ≈ » s'aligne sur le nombre, et non sur « kcal » */
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  text-align: right;
+}
+
+.touch:active {
+  opacity: 0.6;
+}
+
+.editing {
+  display: grid;
+  justify-items: end;
+}
+
+.editing > input {
+  letter-spacing: 0; /* serrés, le dernier chiffre dépasse son champ, qui le coupe */
+  width: calc(max(var(--chars), 3) * 1ch + 18px);
+  max-width: 100%;
+  min-height: var(--size-touch);
+  margin: -4px -8px -4px 0;
+  padding: 4px 8px;
+  border-radius: var(--radius-thumb);
+  background: var(--fill);
+  text-align: right;
+}
+
+.notes {
+  grid-column: 1 / -1;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: right;
+  color: var(--text-2);
+}
+
+/* Texte très grand : les calories passent sous le nom. */
+@container (max-width: 14rem) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kcal {
+    grid-area: auto;
+  }
+
+  .notes {
+    text-align: left;
+  }
+
+  .touch,
+  .kcal {
+    text-align: left;
+  }
+
+  .editing {
+    justify-items: start;
+  }
+}
+
+/* --------------------------------------------------- Section, heure, jour */
+
+/* 44 px sous le doigt, 36 à l'œil : un bord transparent. */
+.when {
+  --pill: max(var(--size-touch), 2.2rem);
+  position: relative;
+  margin: -4px -3px;
+}
+
+.when > ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.when li {
+  min-height: 0;
+  padding: 0;
+}
+
+.when label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.when li > div {
+  flex: none;
+  max-width: 100%;
+}
+
+.when li > div > *,
+.brand {
+  width: auto;
+  min-width: var(--size-touch);
+  min-height: var(--pill);
+  margin: 0;
+  padding: 0 11px;
+  border: solid transparent;
+  border-width: 4px 3px;
+  border-radius: calc(var(--pill) / 2);
+  background: var(--fill) padding-box;
+  font-size: max(16px, 0.9412rem);
+  font-weight: 700;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+}
+
+/* iOS donne à une heure la largeur d'un champ de texte ; les autres, celle de leur horloge, parfois sur douze heures. */
+@supports (-webkit-touch-callout: none) {
+  .when li > div > input[type='time'] {
+    width: calc(4.6ch + 28px);
+  }
+}
+
+.when li > div > select {
+  field-sizing: content;
+  padding: 0 13px 0 calc(16px + 1.06rem);
+  background: var(--tile) padding-box;
+  color: var(--on-tone);
+  font-weight: 800;
+}
+
+.sign {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  height: var(--pill);
+  color: var(--on-tone);
+  pointer-events: none;
+}
+
+.breakfast {
+  --tile: var(--morning-tile);
+  --on-tone: var(--morning-text);
+}
+
+.lunch {
+  --tile: var(--noon-tile);
+  --on-tone: var(--noon-text);
+}
+
+.dinner {
+  --tile: var(--evening-tile);
+  --on-tone: var(--evening-text);
+}
+
+/* --------------------------------------------------------------- Macros */
+
+.macros {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.2rem), 1fr));
+  gap: 8px;
+  padding-top: 5px;
+}
+
+.macro {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  min-height: 56px;
+  padding: 5px 6px;
+  border-radius: 22px;
+  background: var(--tile);
+  text-align: center;
+  transition: transform 0.2s var(--ease);
+}
+
+.macro:active {
+  transform: scale(0.97);
+}
+
+.macro[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.figures {
+  flex: 1 1 100%;
+  display: grid;
+  min-width: 0;
+  font: var(--t-tab);
+  letter-spacing: var(--t-tab-tracking);
+  line-height: 1.2;
+}
+
+.figures > b {
+  font: var(--t-strong);
+  line-height: 1.2;
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.figures > small {
+  font-size: inherit;
+  color: var(--on-tone);
+}
+
+/* L'anneau à gauche, dès qu'il y a la place. */
+@container (min-width: 5.4rem) {
+  .figures {
+    flex: 1 1 2.8rem;
+    text-align: left;
+  }
+}
+
+/* -------------------------------------------------------------- Ma part */
+
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 5px 4px 18px;
+  border-radius: 28px;
+  background: var(--fill);
+}
+
+.part > label {
+  flex: 1 1 4.5rem;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.part > label > small {
+  display: block;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
+  color: var(--text-2);
+}
+
+.dial {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Le rond de 38 px de la maquette. */
+.dial > button {
+  width: 46px;
+  height: 46px;
+}
+
+.dial > button::before {
+  inset: 4px;
+}
+
+.weight {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25ch;
+  min-width: 84px;
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
+}
+
+.field {
+  width: calc(var(--chars) * 1ch + 4px);
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+}
+
+.field:not(:last-child) {
+  text-align: right;
+}
+
+.worth {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  color: var(--text-2);
+}
+
+/* --------------------------------------------------------- Tel quel (A20) */
+
+.salad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 11px 12px;
+  border: 2px dashed var(--empty-line);
+  border-radius: var(--radius-card);
+  text-align: left;
+}
+
+.salad:active {
+  background: var(--fill);
+}
+
+.salad > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.plates {
+  flex: none;
+  display: flex;
+}
+
+.plates > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.plates > span + span {
+  margin-left: -10px;
+}
+
+.asked {
+  flex: 1 1 9rem;
+  min-width: 0;
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+}
+
+.asked > small {
+  display: block;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.plain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.plain > p {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  color: var(--text-2);
+}
+
+/* ------------------------------------------------------------- Aliments */
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--size-touch);
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+.count > svg {
+  color: var(--text-2);
+}
+
+.count:active,
+.add:active,
+.save:active {
+  opacity: 0.6;
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--size-touch);
+  padding: 0 15px 0 11px;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  background: var(--pastel-peach) padding-box;
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+  color: var(--on-peach);
+}
+
+.add > svg {
+  stroke-width: 2.6;
+}
+
+.foods {
+  container-type: inline-size;
+  margin-top: -5px;
+}
+
+.foods > ul {
+  border-radius: var(--radius-tile);
+}
+
+.foods > ul > li:not(:last-child)::after {
+  inset-inline: 12px 4px;
+}
+
+/* 54 px par aliment, comme sur la maquette. */
+.foods button:has(> span > .food) {
+  gap: 10px;
+  min-height: 54px;
+  padding: 4px 0 4px 12px;
+}
+
+.food {
+  display: flex;
+}
+
+/* Le nom entier nomme la rangée et son menu ; l'œil lit le nom court (A11). */
+:has(> .food) + * > :first-child > :first-child {
+  font-size: 0;
+}
+
+.short {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  white-space: normal;
+}
+
+.foods span:has(> span > .facts) {
+  margin-top: 0;
+}
+
+/* Une ligne ; ouverte, la rangée dit tout. */
+.facts {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+li:has([data-open]) .facts {
+  -webkit-line-clamp: none;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+}
+
+/* Un très long poids passe sous le nom, au lieu de lui prendre sa place. */
+.foods div:has(> span > .amount) {
+  flex-wrap: wrap;
+}
+
+.foods div:has(> span > .amount) > :first-child {
+  flex-basis: 8.9rem;
+}
+
+.foods span:has(> .amount) {
+  align-items: center;
+  margin: 0 4px 0 auto;
+}
+
+.quantity {
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.quantity:active {
+  opacity: 0.6;
+}
+
+/* « ⋯ » est posé sur l'image de l'aliment, sans se voir : la rangée garde la place de − et de +. Ouverte, elle le montre. */
+.amount + button {
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  opacity: 0;
+}
+
+.amount[data-open] + button {
+  position: relative;
+  inset: auto;
+  opacity: 1;
+}
+
+/* 320 px : « poids à confirmer » tient sans son signe. */
+@container (max-width: 19rem) {
+  .short svg {
+    display: none;
+  }
+}
+
+/* Texte très grand : la place va aux mots, la quantité passe dessous. */
+@container (max-width: 14rem) {
+  .foods div:has(> span > .amount) > :first-child {
+    flex-basis: 100%;
+    padding-right: 12px;
+  }
+
+  .amount + button {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+  }
+
+  span:has(> .food) {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------ Enregistrer comme recette */
+
+.save {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 6px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  text-align: left;
+}
+
+.save > span:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.save > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+/* --------------------------------------------------------------- En bas */
+
+.foot {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Chacun la largeur de ses mots : « Noter à nouveau » tient sur une ligne. Le reste va surtout à « Terminé », comme sur la maquette. */
+.foot > button {
+  flex: 1 1 auto;
+  width: auto;
+  padding-inline: 14px;
+}
+
+.foot:not([data-review]) > :last-child {
+  flex-grow: 9;
+}
+
+.news {
+  display: block;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
+  color: var(--text-2);
+}

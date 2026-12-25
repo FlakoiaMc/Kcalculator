@@ -1,0 +1,285 @@
+# Low FODMAP strict : ce qu'on admet, ce qu'on écarte. Établi le 25 décembre 2026 ; à relire une fois par an.
+# statut : oui, quelle que soit la quantité · plafond, au plus tant de grammes par part · etiquette, oui si l'emballage n'a ni ail ni oignon · non
+# Un ingrédient absent de cette liste vaut « non ». Un libellé vague aussi : « poivron » sans couleur, « lait », « pâtes », « champignons ».
+# Plafonds arrondis en dessous des portions citées par les sources. Sources : M, pages publiques de Monash University ; C, Cambridge University Hospitals 2025 ;
+# G, Gloucestershire Hospitals 2023 ; RP, Revue du Praticien 2024. Aucune table de l'appli Monash n'est recopiée.
+ingredient;statut;plafond_g;sources
+carotte;oui;;M C
+panais;oui;;M C
+navet;oui;;M C
+radis;oui;;M C
+céleri-rave;oui;;M C
+aubergine;oui;;M C
+concombre;oui;;M C
+poivron vert;oui;;M C
+haricot vert;oui;;M C
+chou blanc;oui;;M C
+chou rouge;oui;;M C
+chou kale;oui;;M C
+pak choï;oui;;M C
+épinard;oui;;M C
+blette;oui;;M C
+laitue;oui;;M C
+roquette;oui;;M C
+endive;oui;;M C
+pleurote;oui;;M C
+germe de haricot mungo;oui;;M C
+olive;oui;;M C
+pomme de terre;oui;;M C
+orange;oui;;M C G
+clémentine;oui;;M C G
+citron;oui;;M C G
+citron vert;oui;;M C G
+ananas;oui;;M C G
+kiwi;oui;;M C G
+melon;oui;;M C G
+rhubarbe;oui;;M C G
+myrtille;oui;;M C G
+papaye;oui;;M C G
+riz;oui;;M C G
+quinoa;oui;;M C G
+sarrasin;oui;;M C G
+farine de sarrasin;oui;;M C G
+millet;oui;;M C G
+polenta;oui;;M C G
+farine de maïs;oui;;M C G
+fécule de maïs;oui;;M C G
+fécule de pomme de terre;oui;;M C G
+farine de riz;oui;;M C G
+tapioca;oui;;M C G
+nouille de riz;oui;;M C G
+vermicelle de riz;oui;;M C G
+galette de riz;oui;;M C G
+pâtes sans gluten;oui;;M C G
+pain sans gluten;oui;;M C G
+farine sans gluten;oui;;M C G
+tortilla de maïs;oui;;M C G
+bœuf;oui;;M C
+veau;oui;;M C
+porc;oui;;M C
+agneau;oui;;M C
+poulet;oui;;M C
+dinde;oui;;M C
+canard;oui;;M C
+lapin;oui;;M C
+œuf;oui;;M C
+poisson blanc;oui;;M C
+cabillaud;oui;;M C
+saumon;oui;;M C
+thon;oui;;M C
+sardine;oui;;M C
+maquereau;oui;;M C
+truite;oui;;M C
+crevette;oui;;M C
+moule;oui;;M C
+calamar;oui;;M C
+crabe;oui;;M C
+tofu ferme;oui;;M C
+tempeh;oui;;M C
+lait sans lactose;oui;;M C RP
+yaourt sans lactose;oui;;M C RP
+crème sans lactose;oui;;M C RP
+boisson à l'amande;oui;;M C RP
+huile;oui;;M C RP
+beurre;oui;;M C RP
+saindoux;oui;;C
+graisse de bœuf;oui;;C
+margarine;oui;;M C RP
+persil;oui;;M C
+basilic;oui;;M C
+coriandre;oui;;M C
+menthe;oui;;M C
+thym;oui;;M C
+romarin;oui;;M C
+laurier;oui;;M C
+origan;oui;;M C
+sauge;oui;;M C
+estragon;oui;;M C
+aneth;oui;;M C
+ciboulette;oui;;M C
+vert de ciboule;oui;;M C
+gingembre;oui;;M C
+piment;oui;;M C
+poivre;oui;;M C
+paprika;oui;;M C
+cumin;oui;;M C
+curcuma;oui;;M C
+cannelle;oui;;M C
+muscade;oui;;M C
+clou de girofle;oui;;M C
+safran;oui;;M C
+cardamome;oui;;M C
+piment de la Jamaïque;oui;;M C
+câpre;oui;;M C
+vinaigre de vin;oui;;M C
+vinaigre de cidre;oui;;M C
+vinaigre de riz;oui;;M C
+vinaigre blanc;oui;;C
+sel;oui;;M C
+levure;oui;;M C
+bicarbonate;oui;;M C
+huile infusée à l'ail filtrée;oui;;M C
+sucre;oui;;M C
+sirop d'érable;oui;;M C
+sauce soja;oui;;M C
+eau;oui;;M C
+café;oui;;M C
+thé;oui;;M C
+tomate;plafond;60;C G
+tomate cerise;plafond;45;C
+tomate en boîte;plafond;60;C G
+concentré de tomate;plafond;15;C
+courgette;plafond;60;C
+brocoli;plafond;75;M C
+potiron;plafond;60;M
+patate douce;plafond;60;M C
+maïs en boîte;plafond;60;M C
+champignon de Paris en boîte;plafond;60;M
+fraise;plafond;60;M
+framboise;plafond;50;M
+flocon d'avoine;plafond;50;M C
+noix;plafond;30;M C
+noix de pécan;plafond;30;M C
+noix de macadamia;plafond;30;M
+cacahuète;plafond;25;M C
+pignon;plafond;15;M
+amande;plafond;10;M C
+poudre d'amande;plafond;20;M
+noisette;plafond;10;M C
+graine de courge;plafond;20;M
+sésame;plafond;15;M
+graine de chia;plafond;20;M
+graine de lin;plafond;15;M
+comté;plafond;40;M C
+gruyère;plafond;40;M C
+emmental;plafond;40;M C
+parmesan;plafond;40;M C
+cheddar;plafond;40;M C
+gouda;plafond;40;M C
+brie;plafond;40;M C
+camembert;plafond;40;M C
+bleu;plafond;40;M C
+feta;plafond;40;M C
+mozzarella;plafond;40;M C
+chèvre;plafond;40;C
+crème fraîche;plafond;30;C
+lait de coco;plafond;60;C
+pois chiche en boîte, rincé;plafond;40;M C
+lentille en boîte, rincée;plafond;40;M C
+chocolat noir;plafond;30;M C
+cacao en poudre;plafond;10;M
+vin sec;plafond;150;M C
+vinaigre balsamique;plafond;20;G
+moutarde;etiquette;;M C
+curry en poudre;etiquette;;M C
+garam masala;etiquette;;M C
+jambon;etiquette;;M C
+lardon;etiquette;;M C
+bacon;etiquette;;M C
+beurre de cacahuète;etiquette;;M C
+sauce de poisson;etiquette;;M C
+ail;non;;M C RP
+ail en poudre;non;;M C RP
+oignon;non;;M C RP
+oignon en poudre;non;;M C RP
+oignon nouveau;non;;M C RP
+échalote;non;;M C RP
+poireau;non;;M C RP
+artichaut;non;;M C G
+topinambour;non;;M C G
+asperge;non;;M C G
+petit pois;non;;M C G
+pois gourmand;non;;M C G
+céleri branche;non;;M C G
+champignon;non;;M C G
+cèpe;non;;M C G
+poivron rouge;non;;M C G
+poivron jaune;non;;M C G
+butternut;non;;M C G
+avocat;non;;M C G
+betterave;non;;M C G
+chou-fleur;non;;M C G
+chou de Bruxelles;non;;M C G
+chou de Savoie;non;;M C G
+fenouil;non;;M C G
+choucroute;non;;M C G
+épi de maïs;non;;M C G
+pois chiche;non;;M C G
+farine de pois chiche;non;;M C G
+falafel;non;;M C G
+lentille;non;;M C G
+haricot rouge;non;;M C G
+haricot blanc;non;;M C G
+haricot noir;non;;M C G
+fève;non;;M C G
+pois cassé;non;;M C G
+soja en graines;non;;M C G
+haricot à la tomate;non;;M C G
+tofu soyeux;non;;M C G
+pomme;non;;M C
+poire;non;;M C
+pêche;non;;M C
+nectarine;non;;M C
+abricot;non;;M C
+prune;non;;M C
+pruneau;non;;M C
+cerise;non;;M C
+mangue;non;;M C
+pastèque;non;;M C
+figue;non;;M C
+datte;non;;M C
+mûre;non;;M C
+litchi;non;;M C
+kaki;non;;M C
+raisin;non;;M C
+raisin sec;non;;M C
+pamplemousse;non;;M C
+banane;non;;M C
+jus de pomme;non;;M C
+farine de blé;non;;M C G
+pain;non;;M C G
+pâtes;non;;M C G
+semoule;non;;M C G
+couscous;non;;M C G
+boulgour;non;;M C G
+seigle;non;;M C G
+orge;non;;M C G
+épeautre;non;;M C G
+gnocchi;non;;M C G
+nouille aux œufs;non;;M C G
+nouille udon;non;;M C G
+pâte à tarte;non;;M C G
+pâte feuilletée;non;;M C G
+chapelure;non;;M C G
+biscuit;non;;M C G
+viennoiserie;non;;M C G
+lait;non;;M C RP
+yaourt;non;;M C RP
+fromage blanc;non;;M C RP
+petit-suisse;non;;M C RP
+lait concentré;non;;M C RP
+crème entière;non;;M C RP
+béchamel;non;;M C RP
+crème anglaise;non;;M C RP
+glace;non;;M C RP
+ricotta;non;;M C RP
+mascarpone;non;;M C RP
+fromage à tartiner;non;;M C RP
+halloumi;non;;M C RP
+boisson au soja;non;;M C RP
+noix de cajou;non;;M C
+pistache;non;;M C
+miel;non;;M C
+sirop d'agave;non;;M C
+sirop de glucose-fructose;non;;M C
+mélasse;non;;M C
+édulcorant en -ol;non;;M C
+inuline;non;;M C
+bouillon cube;non;;M C
+bouillon;non;;M C
+sauce tomate du commerce;non;;M C
+viande marinée;non;;M C
+saucisse;non;;M C
+chorizo;non;;M C
+vin doux;non;;M C
+rhum;non;;M C

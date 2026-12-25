@@ -1,0 +1,92 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "statut",
+    "message",
+    "aliments"
+  ],
+  "properties": {
+    "statut": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "aucun_aliment",
+        "illisible"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "description": "Si statut n'est pas ok : une phrase courte pour l'utilisateur. Sinon, chaîne vide."
+    },
+    "aliments": {
+      "type": "array",
+      "description": "Un aliment par ligne, du plus visible au moins visible, trente au plus. Tableau vide si statut n'est pas ok.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nom",
+          "termes",
+          "alternatives",
+          "marque",
+          "photo",
+          "boite"
+        ],
+        "properties": {
+          "nom": {
+            "type": "string",
+            "description": "Nom générique en français, au singulier, comme dans une table de composition : « poivron rouge », « yaourt nature ». Sans marque ni quantité."
+          },
+          "termes": {
+            "type": "array",
+            "description": "1 à 3 synonymes ou noms plus larges, pour la recherche.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "description": "0 à 2 autres aliments possibles en cas de doute.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "marque": {
+            "type": "string",
+            "description": "Marque lisible, sinon chaîne vide."
+          },
+          "photo": {
+            "type": "integer",
+            "description": "Numéro de la photo où il se voit le mieux, à partir de 1."
+          },
+          "boite": {
+            "type": "object",
+            "description": "Le rectangle qui l'entoure, en pixels de cette photo telle que reçue : coin haut gauche, coin bas droit.",
+            "additionalProperties": false,
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "properties": {
+              "x1": {
+                "type": "integer"
+              },
+              "y1": {
+                "type": "integer"
+              },
+              "x2": {
+                "type": "integer"
+              },
+              "y2": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

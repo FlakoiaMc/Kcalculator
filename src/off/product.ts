@@ -1,6 +1,9 @@
 import { z } from 'zod';
+import { readIngredients, type PackIngredient } from '../core/decompose.ts';
 import { fmt } from '../core/format.ts';
 import { parseDecimal } from '../core/numbers.ts';
+import { type Family, familyOfProduct } from '../core/family.ts';
+import { calm } from '../core/productName.ts';
 import { check, type Measured } from '../core/quality.ts';
 import { NUTRIENTS, type Basis, type FoodUnit, type Nutrient, type Values } from '../core/types.ts';
 
@@ -12,10 +15,22 @@ export interface Product extends Values {
   basis: Exclude<Basis, 'piece'>;
   units: Omit<FoodUnit, 'position'>[];
   quality_note: string | null;
+  /** S17 */
+  family: Family | null;
+  /** L'adresse de sa photo de face, 200 px (A19). */
+  image_url: string | null;
+  /** Rangé dans « plats préparés » : il se décompose peut-être (P13). */
+  is_dish: 0 | 1;
+  /** Sa liste, lue en ligne. Absente : il vient du pack, qui ne l'a pas. */
+  ingredients?: readonly PackIngredient[];
 }
+
+/** Le rayon des plats préparés, chez Open Food Facts (P13). */
+export const MEALS = 'en:meals';
 
 // Un champ abîmé vaut un champ absent : il ne fait pas perdre les autres.
 const text = z.string().optional().catch(undefined);
+const tags = z.array(z.string()).catch([]);
 /** Texte ou nombre. Une valeur négative n'en est pas une. */
 const amount = z
   .union([z.number(), z.string().transform(parseDecimal)])
@@ -45,6 +60,10 @@ const answer = z.object({
       serving_size: text,
       serving_quantity: amount,
       serving_quantity_unit: text,
+      categories_tags: tags,
+      food_groups_tags: tags,
+      image_front_small_url: text,
+      ingredients: z.unknown().optional(),
       nutrition: z
         .object({
           aggregated_set: nutrientSet.optional().catch(undefined),
@@ -80,14 +99,20 @@ export function readProduct(json: unknown, code: string): Product | null {
   const { values, estimated, extra } = readValues(set);
   if ([values.kcal, values.protein, values.carbs, values.fat].every((x) => x === null)) return null;
   const notes = [...check({ ...values, ...extra }), ...(estimated ? ['valeur estimée'] : [])];
+  const name = calm(product.product_name_fr?.trim() || product.product_name?.trim() || `Produit ${code}`);
+  const image = product.image_front_small_url;
   return {
     code,
-    name: product.product_name_fr?.trim() || product.product_name?.trim() || `Produit ${code}`,
+    name,
     brand: readBrand(product.brands),
     basis: basisOf(set),
     ...values,
     units: readUnits(product),
     quality_note: notes.join(', ') || null,
+    family: familyOfProduct(product.food_groups_tags, name),
+    image_url: image?.startsWith('https://') ? image : null,
+    is_dish: product.categories_tags.includes(MEALS) ? 1 : 0,
+    ingredients: readIngredients(product.ingredients),
   };
 }
 

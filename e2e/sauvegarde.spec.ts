@@ -61,7 +61,7 @@ for (const storage of ['opfs', 'indexeddb'] satisfies StorageKind[]) {
     await goTo(page, 'Accueil');
     await button(page, 'Plus : Tomate sans précision').click();
     await button(page, 'Supprimer').click();
-    await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
 
     await goTo(page, 'Réglages');
     await choose(page, file);

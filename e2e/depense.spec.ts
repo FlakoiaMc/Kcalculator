@@ -46,6 +46,10 @@ test('I19 la dépense se voit par jour, par période, et une barre dit son jour,
   await expect(card(page).getByRole('link')).toHaveAttribute('href', 'https://platform.claude.com/spending/billing');
   await expect(card(page).getByRole('row', { name: /vendredi 25 décembre 0,05.\$ 4.*1 photo.*1 vérification.*1 phrase.*1 étiquette/ })).toHaveCount(1);
 
+  const bars = card(page).locator('[class*=usd]');
+  await expect(bars, 'une barre par jour qui a coûté').toHaveCount(25);
+  await expect(bars.last(), 'le gris des repères (E3)').toHaveCSS('background-color', 'rgb(107, 98, 113)');
+
   await card(page).scrollIntoViewIfNeeded();
   await touch(page, 0.99);
   const bubble = card(page).locator('[class*=bubble]');
@@ -66,6 +70,22 @@ test('I19 la dépense se voit par jour, par période, et une barre dit son jour,
   await card(page).getByRole('radio', { name: '7\u00a0j', exact: true }).check();
   await expect(card(page)).toContainText('sur 7\u00a0jours');
   await checkScreen(page, 'depense-7');
+});
+
+test('I19 I20 I21 I22 le frigo, les traductions et les liens se comptent sous leur nom', async ({ page }) => {
+  await openApp(page, {
+    now,
+    seed: async (db) => {
+      await call(db, 0, 'fridge', 6000, 2000);
+      await call(db, 0, 'translation', 900, 700, 'claude-haiku-5-5');
+      await call(db, 0, 'translation', 900, 700, 'claude-haiku-5-5');
+      await call(db, 0, 'link', 20_000, 900, 'claude-haiku-5-5');
+    },
+  });
+  await goSettings(page);
+  // 0,032 pour le frigo, 0,0009 pour les deux traductions, 0,0025 pour le lien.
+  await expect(card(page)).toContainText('0,04\u00a0$');
+  await expect(card(page).getByRole('row', { name: /vendredi 25 décembre 0,04.\$ 4 : 1.frigo, 2.traductions, 1.lien/ })).toHaveCount(1);
 });
 
 test('I19 un modèle au tarif inconnu donne « ? », et le total devient « au moins »', async ({ page }) => {

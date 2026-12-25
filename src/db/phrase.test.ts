@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { knownIn, parsePhrase } from '../core/phrase.ts';
-import { prepare, search } from '../core/search.ts';
+import { letterAnswer } from '../../e2e/bibliotheque.ts';
+import { portionsSaid } from '../core/phrase.ts';
+import { prepare } from '../core/search.ts';
+import { classify } from '../recipes/classify.ts';
+import { buildRecipe, readMeals } from '../recipes/library.ts';
+import { dishOf } from '../recipes/mine.ts';
+import type { RecipeTables } from '../recipes/tables.ts';
+import { knownDishes } from '../ui/add/dishes.ts';
+import type { ShelfDish } from '../ui/library.ts';
+import { ciqualFoods, myRecipes } from './dishes.ts';
 import { foodItems } from './foods.ts';
 import { entryView } from './journal.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
-import { notePhrase } from './phrase.ts';
+import { notePhrase, readLines } from './phrase.ts';
+import { addRecipeFood, createRecipe } from './recipes.ts';
 import { applyReference, readReference } from './reference.ts';
 
 const db = openNode();
@@ -17,8 +27,7 @@ const foods = (await foodItems(db)).map((item) => prepare(item));
 async function read(text: string) {
   // La dernière quantité notée ne doit pas servir d'habitude à la phrase suivante (A11).
   await db.run('DELETE FROM entry');
-  const lines = parsePhrase(text, knownIn(foods)).map((said) => ({ said, foodId: search(said.name, foods, 1)[0]?.item.id ?? null }));
-  return (await entryView(db, await notePhrase(db, { day: '2026-12-24', time: '12:30' }, lines)))!;
+  return (await entryView(db, await notePhrase(db, { day: '2026-12-24', time: '12:30' }, readLines(text, foods))))!;
 }
 
 test('A16 une phrase devient une entrée marquée « ≈ », nommée par ses aliments (J8)', async () => {
@@ -390,8 +399,109 @@ test('A16 un compte ne multiplie jamais un contenant, ni 100 g', async () => {
 
 test('A11 A16 la dernière quantité notée reste l’habituelle, même pour un corps gras', async () => {
   await read("25 g d'huile d'olive");
-  const said = parsePhrase("de l'huile d'olive", knownIn(foods))[0]!;
-  const foodId = search(said.name, foods, 1)[0]!.item.id;
-  const view = (await entryView(db, await notePhrase(db, { day: '2026-12-24', time: '13:00' }, [{ said, foodId }])))!;
+  const view = (await entryView(db, await notePhrase(db, { day: '2026-12-24', time: '13:00' }, readLines("de l'huile d'olive", foods))))!;
   assert.deepEqual([view.lines[0]!.quantity, view.lines[0]!.unit_label], [25, 'g']);
+});
+
+// ------------------------------------------------- « Détailler » : un plat dont l'appli connaît la composition
+
+const tables = JSON.parse(readFileSync('public/recettes.json', 'utf8')) as RecipeTables;
+const about = { tables, foods: await ciqualFoods(db), month: 12, choices: {} };
+/** La bibliothèque des essais (e2e/bibliotheque.ts) et mes recettes, comme src/ui/library.ts les calcule. */
+async function shelf(): Promise<ShelfDish[]> {
+  const mine = (await myRecipes(db)).map((recipe) => {
+    const [ref, dish] = [`recipe:${recipe.id}`, dishOf(recipe, tables)];
+    return { ...dish, ref, portions: recipe.yield_portions, photo: null, photo_file: null, source: null, mealId: null, ...classify(ref, dish, about) };
+  });
+  const theirs = [...'abcdefghijklmnopqrstuvwxyz'].flatMap((letter) => readMeals(letterAnswer(letter))).flatMap((meal) => {
+    const { recipe } = buildRecipe(meal, tables, about.foods);
+    return recipe ? [{ ...recipe, photo_file: null, mealId: meal.id, ...classify(recipe.ref, recipe, about) }] : [];
+  });
+  return [...mine, ...theirs];
+}
+const library = await shelf();
+const moussaka = library.find(({ ref }) => ref === 'mealdb:53006')!;
+
+async function tell(text: string, strict = false) {
+  await db.run('DELETE FROM entry');
+  const lines = readLines(text, foods, knownDishes({ dishes: await shelf(), strict }));
+  return (await entryView(db, await notePhrase(db, { day: '2026-12-24', time: '12:30' }, lines)))!;
+}
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} et non ${b}`);
+
+for (const [phrase, portions] of [
+  ['une part de moussaka', 1],
+  ['de la moussaka', 1],
+  ['j’ai mangé une moussaka ce midi', 1],
+  ['deux parts de moussaka', 2],
+  ['une demi-part de moussaka', 0.5],
+  ['une assiette de moussaka', 1],
+  ['300 g de moussaka', 300 / moussaka.grams!],
+  ['moussaka 300 g', 300 / moussaka.grams!],
+] as const)
+  test(`A16 A17 « ${phrase} » entre avec ses aliments, sous son nom`, async () => {
+    const { entry, lines, total, picture, grams } = await tell(phrase);
+    assert.deepEqual([entry.name, entry.from_recipe, entry.needs_review, lines.length], ['Moussaka', 'mealdb:53006', 1, 8]);
+    assert.equal(picture.dish, 'mealdb:53006');
+    near(grams!, portions * moussaka.grams!);
+    near(total.kcal, portions * moussaka.totals.kcal);
+  });
+
+test('A16 A17 « moussaka et une pomme » : les aliments du plat, puis la pomme ; l’entrée dit les deux', async () => {
+  for (const [phrase, name] of [['moussaka et une pomme', 'Moussaka, pomme'], ['une pomme et une part de moussaka', 'Pomme, moussaka']] as const) {
+    const { entry, lines, total } = await tell(phrase);
+    assert.deepEqual([entry.name, entry.portions, entry.needs_review, lines.length], [name, 1, 1, 9]);
+    const apple = lines.at(phrase.startsWith('moussaka') ? -1 : 0)!;
+    assert.match(apple.name, /^Pomme, /);
+    near(total.kcal, moussaka.totals.kcal + apple.amounts.kcal!);
+  }
+});
+
+test('A16 deux plats dans une phrase, et un aliment introuvable, gardent chacun leur place', async () => {
+  const { entry, lines } = await tell('200 g de moussaka, du xyzzy et une part de ratatouille');
+  assert.equal(entry.from_recipe, 'mealdb:53006');
+  const at = lines.findIndex(({ name }) => name === 'Xyzzy');
+  assert.equal(at, 8);
+  assert.equal(lines[at]!.kcal, null);
+  assert.ok(lines.length > 10);
+});
+
+test('A16 un nom de plat qui contient « et » ne se coupe pas', async () => {
+  const { entry, lines } = await tell('une part de crumble aux pommes et aux mûres et un café');
+  assert.equal(entry.name, 'Crumble aux pommes et aux mûres, café');
+  assert.match(lines.at(-1)!.name, /^Café/);
+});
+
+test('A16 sous un autre nom, ou un nom de plus, un plat reste une ligne', async () => {
+  for (const phrase of ['une part de lasagnes', '300 g de gratin dauphinois', 'une moussaka végétarienne']) {
+    const { entry, lines } = await tell(phrase);
+    assert.deepEqual([lines.length, entry.from_recipe], [1, null], phrase);
+  }
+});
+
+test('A16 mes recettes d’abord ; « 300 g » se lit au poids du plat cuit', async () => {
+  const beef = foods.find(({ item }) => item.source_code === '6254')!.item.id;
+  const id = await createRecipe(db, { name: 'La moussaka', yield_portions: 4, cooked_weight: 1200 });
+  await addRecipeFood(db, id, beef, { quantity: 1000, unit_label: 'g', unit_amount: 1 });
+  try {
+    const { entry, lines, total } = await tell('600 g de moussaka');
+    assert.deepEqual([entry.name, entry.from_recipe, lines.length], ['La moussaka', `recipe:${id}`, 1]);
+    near(total.kcal, 2 * lines[0]!.kcal! * 2.5);
+  } finally {
+    await db.run('DELETE FROM recipe');
+  }
+});
+
+test('A16 R17 avec « Low FODMAP strict », sa version adaptée', async () => {
+  const dish = library.find(({ ref }) => ref === 'mealdb:53011')!;
+  const { lines } = await tell(`une part de ${dish.title.toLowerCase()}`, true);
+  assert.equal(lines.length, dish.lines.length - 1); // sans l'ail
+});
+
+test('A16 des pièces ne sont pas des parts, un bol dit un poids, une part sans poids connu compte pour une', () => {
+  const said = (name: string, quantity: number | null, unit: Parameters<typeof portionsSaid>[0]['unit'] = null) => ({ name, quantity, unit });
+  assert.equal(portionsSaid(said('blinis', 3), 90), 0.5); // 3 × 15 g
+  assert.equal(portionsSaid(said('soupe à la tomate', 1, 'bol'), 500), 0.5);
+  assert.equal(portionsSaid(said('chili', 300, 'g'), null), 1);
+  assert.equal(portionsSaid(said('chili', 1, 'g'), 300), 0.05);
 });

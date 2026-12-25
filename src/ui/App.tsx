@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { WebDatabase } from '../db/web.ts';
+import { startFridge } from '../ai/fridge.ts';
 import { startAnalyses } from '../ai/queue.ts';
 import { startQueue } from '../off/lookup.ts';
 import { setDatabase } from './database.ts';
@@ -11,8 +12,10 @@ import { startFocus } from './kit/focus.ts';
 import { CalendarSheet, ConfirmSheet, MenuSheet } from './kit/sheets.tsx';
 import { connect } from './live.ts';
 import { startNav, useNav, type Layer, type Tab } from './nav.ts';
+import { startLibrary } from './library.ts';
 import { startPack } from './pack.ts';
 import { AddSheet } from './screens/AddSheet.tsx';
+import { Analysis } from './screens/Analysis.tsx';
 import { EntryScreen } from './screens/EntryScreen.tsx';
 import { FoodScreen } from './screens/FoodScreen.tsx';
 import { Home } from './screens/Home.tsx';
@@ -25,24 +28,28 @@ import { LabelScreen } from './screens/LabelScreen.tsx';
 import { EstimateScreen } from './screens/EstimateScreen.tsx';
 import { SetupsScreen } from './screens/SetupsScreen.tsx';
 import { CopySheet } from './screens/CopySheet.tsx';
+import { DishScreen } from './screens/DishScreen.tsx';
+import { FeasibleScreen } from './screens/FeasibleScreen.tsx';
+import { FiltersSheet } from './screens/FiltersSheet.tsx';
+import { FodmapSheet } from './screens/FodmapSheet.tsx';
+import { FridgeScreen } from './screens/FridgeScreen.tsx';
+import { LinkScreen } from './screens/LinkScreen.tsx';
+import { MarkersScreen } from './screens/MarkersScreen.tsx';
+import { MyRecipesScreen } from './screens/MyRecipesScreen.tsx';
+import { ResultsScreen } from './screens/ResultsScreen.tsx';
+import { StockScreen } from './screens/StockScreen.tsx';
 import { PortionSheet } from './screens/PortionSheet.tsx';
 import { RecipeScreen } from './screens/RecipeScreen.tsx';
-import { Progress } from './screens/Progress.tsx';
+import { Recipes } from './screens/Recipes.tsx';
 import { ScoreSheet } from './screens/ScoreSheet.tsx';
 import { WeightsScreen } from './screens/WeightsScreen.tsx';
 import { WelcomeScreen } from './screens/WelcomeScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
-import type { TabItem } from './TabBar.tsx';
+import { TABS } from './TabBar.tsx';
 import { startWelcome } from './welcome/answers.ts';
 
-const TABS: readonly TabItem[] = [
-  { tab: 'home', label: 'Accueil', icon: 'home' },
-  { tab: 'progress', label: 'Progrès', icon: 'progress' },
-  { tab: 'settings', label: 'Réglages', icon: 'settings' },
-];
-
-const PAGES: Record<Tab, ReactNode> = { home: <Home />, progress: <Progress />, settings: <Settings /> };
+const PAGES: Record<Tab, ReactNode> = { home: <Home />, recipes: <Recipes />, analysis: <Analysis />, settings: <Settings /> };
 
 function renderLayer(layer: Layer): ReactNode {
   if (layer.kind === 'screen') {
@@ -70,6 +77,24 @@ function renderLayer(layer: Layer): ReactNode {
         return <ScannerScreen {...screen} />;
       case 'label':
         return <LabelScreen {...screen} />;
+      case 'dish': {
+        const { ref: dish, name, ...rest } = screen; // « ref » est un mot de React
+        return <DishScreen dish={dish} {...rest} />;
+      }
+      case 'results':
+        return <ResultsScreen />;
+      case 'mine':
+        return <MyRecipesScreen />;
+      case 'link':
+        return <LinkScreen />;
+      case 'fridge':
+        return <FridgeScreen />;
+      case 'stock':
+        return <StockScreen />;
+      case 'feasible':
+        return <FeasibleScreen />;
+      case 'markers':
+        return <MarkersScreen {...screen} />;
     }
   }
   const { sheet } = layer;
@@ -90,6 +115,12 @@ function renderLayer(layer: Layer): ReactNode {
       return <PortionSheet {...sheet} />;
     case 'correction':
       return <CorrectionSheet {...sheet} />;
+    case 'filters':
+      return <FiltersSheet />;
+    case 'fodmap': {
+      const { ref: dish, name, ...rest } = sheet;
+      return <FodmapSheet {...(dish && { dish })} {...rest} />;
+    }
   }
 }
 
@@ -113,6 +144,8 @@ export function App({ database }: { database: WebDatabase }) {
     startSpending();
     startAnalyses();
     startPack();
+    startLibrary();
+    startFridge();
     return () => stop.forEach((end) => end());
   }, [database]);
 

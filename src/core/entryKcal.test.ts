@@ -39,3 +39,10 @@ test('J20 les portions restent de 0,05 à 50 (J3), une ligne seule dans ses prop
   assert.equal(200 * portionsFor([line(100, 200)], 1e6)!, 5000);
   assert.equal(kcalLimits([line(140, 2, 'œuf', 50)])!.max, 7000); // 100 mesures
 });
+
+test('J20 J3 depuis une part de 2, les calories voulues changent les portions en proportion', () => {
+  const twice = MEAL.map((one) => ({ ...one, quantity: 2 * one.quantity })); // ce que montre l'écran : 791 kcal
+  assert.equal(fmt(portionsFor(twice, 600, 2)!, 2), '1,52');
+  assert.equal(portionsFor(twice, 1, 2), 0.05);
+  assert.equal(Math.round(kcalLimits(twice, 2)!.max), Math.round(50 * 395.54));
+});

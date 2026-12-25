@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import type { Db } from '../src/db/db.ts';
 import { addFood as addLine, createEntry } from '../src/db/journal.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 /** Les produits dans la feuille d'ajout : le bouton Code-barres, la recherche en ligne, la marque et le badge. */
@@ -33,7 +33,8 @@ const sheet = (page: Page) => page.getByRole('dialog');
 const field = (page: Page) => page.getByLabel('Chercher un aliment');
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const online = (page: Page) => button(page, 'Produits en ligne');
-const row = (page: Page, name: RegExp) => sheet(page).getByRole('listitem').filter({ hasText: name });
+/** La rangée d'un produit, par son nom. */
+const row = (page: Page, name: RegExp) => sheet(page).getByRole('listitem').filter({ has: page.getByRole('button', { name }) });
 const cors = { 'access-control-allow-origin': '*' };
 
 /** Open Food Facts simulé. Rend le nombre d'appels de chaque sorte. */
@@ -51,22 +52,22 @@ async function simulate(page: Page, answers: { search?: (route: Route) => unknow
 }
 
 async function search(page: Page, text = 'skyr') {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill(text);
 }
 
 /** Un produit déjà lu, à la fiche douteuse. */
 const doubtful = async (db: Db) => {
   await db.run(
-    `INSERT INTO food (source, source_code, name, brand, basis, kcal, quality_note)
-     VALUES ('off', ?, 'Skyr nature', 'Marque test', 'g', 57, 'sucres > glucides')`,
+    `INSERT INTO food (source, source_code, name, brand, basis, kcal, quality_note, parts_at)
+     VALUES ('off', ?, 'Skyr nature', 'Marque test', 'g', 57, 'sucres > glucides', '2026-12-20T12:00:00Z')`,
     [SKYR],
   );
 };
 
 test('P1 « Code-barres », sous le champ, ouvre le scanner ; absent dès qu’un texte est tapé', async ({ page }) => {
   await openApp(page, { now, seed: async () => {} });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await expect(button(page, 'Code-barres')).toBeVisible();
   await checkScreen(page, 'en-ligne-facons');
   await field(page).fill('s');
@@ -209,13 +210,13 @@ test('P9 feuille fermée pendant la lecture : rien ne s’ajoute, et c’est dit
   await expect(sheet(page)).toBeHidden();
   answer();
   await expect(page.getByText('Pas ajouté : Skyr nature.')).toBeVisible();
-  await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rien noté', { exact: true })).toBeVisible();
 });
 
 test('P5 un produit montre sa marque et le badge « valeurs douteuses »', async ({ page }) => {
   await openApp(page, { now, seed: doubtful });
   await search(page);
-  await expect(row(page, /^Skyr nature/)).toHaveText(/^Skyr nature valeurs douteuses Marque test 57\skcal pour 100\sg/);
+  await expect(row(page, /^Skyr nature/)).toHaveText(/Skyr nature valeurs douteuses Marque test 57\skcal pour 100\sg/);
   await checkScreen(page, 'en-ligne-badge');
 });
 

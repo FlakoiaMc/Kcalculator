@@ -139,7 +139,7 @@ function Sports({ sports, onChange }: { sports: readonly WeekSport[]; onChange: 
 export function PaceField({ pace, onChange }: { pace: number; onChange: (pace: number) => void }) {
   const [text, setText] = useState<string>();
   const button = (name: string, icon: 'minus' | 'plus', next: number | null) => (
-    <IconButton label={name} icon={icon} tone="fill" disabled={next === null} onPress={() => next !== null && onChange(next)} />
+    <IconButton label={name} icon={icon} tone="raised" disabled={next === null} onPress={() => next !== null && onChange(next)} />
   );
   return (
     <div role="group" aria-label="Allure">

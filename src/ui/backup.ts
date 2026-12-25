@@ -11,6 +11,7 @@ import type { WebDatabase } from '../db/web.ts';
 import { database } from './database.ts';
 import { showError } from './errors.ts';
 import { startFoods } from './foods.ts';
+import { startCupboards } from './library.ts';
 import { refresh } from './live.ts';
 import { goTab, openSheet } from './nav.ts';
 import { resumePending } from './resume.ts';
@@ -117,7 +118,7 @@ export const openBackup = (file: File): Promise<void> =>
     const incoming = await withCandidate(database(), bytes, (candidate) => inspect(candidate, database().db));
     openSheet({
       name: 'confirm',
-      title: 'Importer cette sauvegarde ?',
+      title: 'Importer cette sauvegarde\u00a0?',
       text: describe(incoming, await summary(database().db)),
       action: 'Remplacer',
       run: () => void replace(bytes),
@@ -135,6 +136,7 @@ const replace = (bytes: Uint8Array) =>
     });
     // Ciqual à la version de l'appli (A7), et l'index de recherche. Les analyses reprises s'en servent.
     void startFoods(database()).then(resumePending);
+    await startCupboards();
     refresh();
     goTab('home');
     announce(entries);

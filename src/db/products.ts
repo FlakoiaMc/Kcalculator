@@ -1,10 +1,11 @@
 import { NUTRIENTS, type Quantity, type Values } from '../core/types.ts';
 import type { Product } from '../off/product.ts';
 import type { Db } from './db.ts';
-import { absorbRecipe, addedByHand, nextPosition } from './journal.ts';
+import { addedByHand, nextPosition } from './journal.ts';
+import { awaitParts } from './parts.ts';
 
 const VALUES = NUTRIENTS.join(', ');
-const PRODUCT = ['name', 'brand', 'basis', ...NUTRIENTS, 'quality_note'] as const;
+const PRODUCT = ['name', 'brand', 'basis', ...NUTRIENTS, 'quality_note', 'family', 'image_url', 'is_dish'] as const;
 
 /** L'aliment personnel d'abord, puis le produit déjà lu (P3). */
 export async function foodByBarcode(db: Db, code: string): Promise<number | null> {
@@ -32,9 +33,24 @@ export const saveProduct = (db: Db, product: Product): Promise<number> =>
     return id;
   });
 
+/** Ce qu'une nouvelle lecture apprend d'un produit gardé (P3) : photo, famille, plat préparé. Ses valeurs, ses mesures et ses corrections restent. */
+export async function learnProduct(db: Db, foodId: number, { image_url, family, is_dish }: Product): Promise<void> {
+  await db.run('UPDATE food SET image_url = COALESCE(?, image_url), family = COALESCE(?, family), is_dish = ? WHERE id = ?', [image_url, family, is_dish, foodId]);
+}
+
+/** Les produits à compléter derrière (P3) : ceux de la V1, sans photo ni liste lue, et les plats préparés dont la liste manque. Le dernier lu d'abord. */
+export const productsToLearn = (db: Db): Promise<{ id: number; code: string; image_url: string | null }[]> =>
+  db.all(
+    `SELECT id, source_code AS code, image_url FROM food
+     WHERE source = 'off' AND parts_at IS NULL AND (image_url IS NULL OR is_dish) ORDER BY id DESC`,
+  );
+
 // ------------------------------------------------- Lignes à compléter (P8)
 
-/** Une ligne à compléter : « Produit 3000000000001 », valeurs « ? », 100 g par défaut. Rend la ligne. */
+/**
+ * Une ligne à compléter : « Produit 3000000000001 », valeurs « ? », 100 g par défaut dans ma part (J3). C'est peut-être un plat préparé : sa liste
+ * s'attend aussi (P13). Rend la ligne.
+ */
 export const addPending = (
   db: Db,
   entryId: number,
@@ -42,13 +58,14 @@ export const addPending = (
   q: Quantity = { quantity: 100, unit_label: 'g', unit_amount: 1 },
 ): Promise<number> =>
   db.tx(async (tx) => {
-    await absorbRecipe(tx, entryId);
+    const position = await nextPosition(tx, entryId);
     const { lastId } = await tx.run(
       `INSERT INTO entry_line (entry_id, position, barcode, name, quantity, unit_label, unit_amount)
-       VALUES (?1, ?6, ?2, 'Produit ' || ?2, ?3, ?4, ?5)`,
-      [entryId, code, q.quantity, q.unit_label, q.unit_amount, await nextPosition(tx, entryId)],
+       VALUES (?1, ?6, ?2, 'Produit ' || ?2, ?3 / (SELECT portions FROM entry WHERE id = ?1), ?4, ?5)`,
+      [entryId, code, q.quantity, q.unit_label, q.unit_amount, position],
     );
     await addedByHand(tx, entryId);
+    await awaitParts(tx, lastId);
     return lastId;
   });
 
@@ -60,21 +77,23 @@ export async function pendingCodes(db: Db): Promise<string[]> {
   return rows.map((row) => row.barcode);
 }
 
-/** Remplit toutes les lignes vides du même code, copies comprises. Rend leur nombre. */
-export async function fillPending(db: Db, foodId: number): Promise<number> {
-  // Le code s'efface : même sans calories sur la fiche, la ligne a quitté la file et ne bougera plus.
-  // La quantité reste, au nom de l'unité près ; 100 g d'une fiche à la pièce en feraient 100 pièces.
-  const { changes } = await db.run(
-    `UPDATE entry_line AS l SET barcode = NULL, food_id = f.id, name = f.name, basis = f.basis,
-       ${NUTRIENTS.map((n) => `${n} = f.${n}`)},
-       quantity = IIF(f.basis = 'piece', 1, l.quantity),
-       unit_amount = IIF(f.basis = 'piece', 1, l.unit_amount),
-       unit_label = CASE WHEN f.basis = 'piece' THEN 'pièce' WHEN l.unit_label IN ('g', 'ml') THEN f.basis ELSE l.unit_label END
-     FROM food_current f WHERE f.id = ? AND l.barcode = f.source_code AND l.kcal IS NULL`,
-    [foodId],
-  );
-  return changes;
-}
+/** Remplit toutes les lignes vides du même code, copies comprises. Un plat préparé se remplit tel quel, puis attend sa liste (P13). Rend leur nombre. */
+export const fillPending = (db: Db, foodId: number): Promise<number> =>
+  db.tx(async (tx) => {
+    // Le code s'efface : même sans calories sur la fiche, la ligne a quitté la file et ne bougera plus.
+    // La quantité reste, au nom de l'unité près ; 100 g d'une fiche à la pièce en feraient 100 pièces.
+    const lines = await tx.all<{ id: number }>(
+      `UPDATE entry_line AS l SET barcode = NULL, food_id = f.id, name = f.name, basis = f.basis,
+         ${NUTRIENTS.map((n) => `${n} = f.${n}`)},
+         quantity = IIF(f.basis = 'piece', 1, l.quantity),
+         unit_amount = IIF(f.basis = 'piece', 1, l.unit_amount),
+         unit_label = CASE WHEN f.basis = 'piece' THEN 'pièce' WHEN l.unit_label IN ('g', 'ml') THEN f.basis ELSE l.unit_label END
+       FROM food_current f WHERE f.id = ? AND l.barcode = f.source_code AND l.kcal IS NULL RETURNING id`,
+      [foodId],
+    );
+    for (const { id } of lines) await awaitParts(tx, id, true);
+    return lines.length;
+  });
 
 // --------------------------------------------------------- Corriger (P6)
 

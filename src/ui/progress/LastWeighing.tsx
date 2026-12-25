@@ -1,14 +1,15 @@
 import { dayTitle } from '../../core/day.ts';
 import { fmt, signed } from '../../core/format.ts';
-import { changes, type Weighing } from '../../core/trends.ts';
+import { changes, readings, type Weighing } from '../../core/trends.ts';
 import { Icon, Panel } from '../kit/index.ts';
+import { fmtFat } from './body/measure.ts';
 import { shortDay } from './words.ts';
 import styles from './Weights.module.css';
 
-/** La dernière pesée en grand, et l'écart depuis la première. Sans pesée, la carte est là quand même (S1). */
+/** La dernière pesée en grand, avec la masse grasse qu'elle porte (S25), et l'écart depuis la première. Sans pesée, la carte est là quand même (S1). */
 export function LastWeighing({ list, today }: { list: readonly Weighing[]; today: string }) {
   const last = list.at(-1);
-  const step = changes(list, today).at(-1)!.kg; // « Depuis le début »
+  const step = changes(readings(list, 'kg'), today).at(-1)!.by; // « Depuis le début »
   return (
     <Panel className={styles.last}>
       <div className={styles.figures}>
@@ -17,6 +18,7 @@ export function LastWeighing({ list, today }: { list: readonly Weighing[]; today
           <small>{'\u00a0'}kg</small>
         </p>
         <p className={styles.when}>{last ? dayTitle(last.day, today) : 'Pas encore de pesée'}</p>
+        {last?.body_fat != null && <p className={styles.since}>{fmtFat(last.body_fat)} de masse grasse</p>}
         <p className={styles.since}>
           {step === null
             ? 'Une par jour suffit.'

@@ -1,7 +1,7 @@
 /* La piste déborde de la marge de la page, et de 34 px en bas : les ombres des cartes ne sont pas coupées. */
 .track {
   display: flex;
-  margin: -12px calc(-1 * var(--page)) -34px;
+  margin: -10px calc(-1 * var(--size-page)) -34px;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -17,10 +17,15 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px var(--page) 34px;
+  gap: var(--size-gap);
+  padding: 12px var(--size-page) 34px;
   scroll-snap-align: center;
   scroll-snap-stop: always;
+}
+
+/* Les deux pages ont la même hauteur (J25) : la première carte prend ce qui manque à la plus courte. */
+.page > :first-child {
+  flex: 1 1 auto;
 }
 
 /* Devant la piste, qui passe dessous avec ses ombres. */
@@ -29,25 +34,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  width: 88px;
-  height: 44px;
-  margin: 0 auto -14px;
+  gap: 6px;
+  width: 72px;
+  height: var(--size-touch);
+  margin: -4px auto -16px;
 }
 
 .dot {
   width: 7px;
   height: 7px;
   border-radius: 4px;
-  background: var(--text-2);
-  opacity: 0.35;
+  background: var(--empty-line);
   transition:
     width 0.25s var(--ease),
-    opacity 0.25s;
+    background-color 0.25s;
 }
 
 .on {
-  width: 18px;
+  width: 20px;
   background: var(--text);
-  opacity: 1;
 }

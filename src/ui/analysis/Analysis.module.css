@@ -1,0 +1,465 @@
+/* « Peser » et le choix de la vue, en face du titre (maquette Analyse). */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+/* ------------------------------------------------------- La grande carte */
+
+.style {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+  gap: 14px;
+  padding: 7px 18px 16px;
+  border-radius: var(--radius-section);
+  background: var(--pastel-sage);
+  overflow: hidden;
+}
+
+/* La hauteur de la maquette, quand il y a de quoi la remplir. */
+.style:has(.nine) {
+  min-height: 208px;
+}
+
+.head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+/* 44 px sous le doigt, 34 à l'œil. */
+.when {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-left: -2px;
+}
+
+.when > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 11px 5px 14px;
+  border-radius: 17px;
+  background: var(--card);
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+}
+
+.when:active,
+.nine:active {
+  opacity: 0.55;
+}
+
+/* Le mot le plus long, « Méditerranéen, », tient toujours sur sa ligne. */
+.name {
+  max-width: 12.5rem;
+  margin-top: 1px;
+  font: var(--t-title);
+  font-size: min(1.4706rem, 8vw);
+  letter-spacing: var(--t-title-tracking);
+}
+
+.name > span {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+
+.lack {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+.counted {
+  margin-top: 5px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--on-sage);
+}
+
+/* L'assiette déborde du coin. Elle prend la place que laisse « Méditerranéen, » : aucune en grand texte. */
+.corner {
+  --plate: clamp(0px, (100cqi - 10.7rem - 18px) / 0.7, 198px);
+  position: absolute;
+  top: calc(var(--plate) * -0.23);
+  right: calc(var(--plate) * -0.3);
+}
+
+.corner > span {
+  width: var(--plate);
+}
+
+.nine {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+  min-height: var(--size-touch);
+}
+
+.total {
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.see {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--on-sage);
+}
+
+.blocks {
+  flex: 1 1 100%;
+  display: flex;
+  gap: 5px;
+}
+
+.blocks > span {
+  flex: 1 1 0;
+  height: 14px;
+  border-radius: 5.8px;
+  background: color-mix(in srgb, var(--card) 75%, transparent);
+}
+
+.blocks > .on {
+  background: var(--carbs);
+}
+
+/* --------------------------------------------- Protéines, puis curseurs */
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+
+.title {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+}
+
+.quiet {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text-2);
+}
+
+.origins {
+  display: flex;
+  gap: 3px;
+  height: 46px;
+}
+
+.origins > span {
+  container-type: inline-size;
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--tile);
+  overflow: hidden;
+}
+
+.origins > :first-child {
+  border-start-start-radius: 18px;
+  border-end-start-radius: 18px;
+}
+
+.origins > :last-child {
+  border-start-end-radius: 14px;
+  border-end-end-radius: 14px;
+}
+
+/* Une part trop fine n'a que sa couleur. */
+@container (max-width: 32px) {
+  .origins > span > span {
+    display: none;
+  }
+}
+
+.plant {
+  --tile: var(--pastel-sage);
+  --solid: var(--carbs);
+}
+
+.fish {
+  --tile: var(--pastel-sky);
+  --solid: var(--noon);
+}
+
+.poultry {
+  --tile: var(--pastel-hazelnut);
+  --solid: var(--fat);
+}
+
+.dairy {
+  --tile: var(--pastel-lavender);
+  --solid: var(--evening);
+}
+
+.egg {
+  --tile: var(--pastel-butter);
+  --solid: var(--morning);
+}
+
+.red_meat {
+  --tile: var(--pastel-rose);
+  --solid: var(--protein);
+}
+
+.shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 7px 12px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.shares > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shares strong {
+  flex: none;
+  min-width: 2.5rem;
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text);
+}
+
+.key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--solid);
+}
+
+.cursors {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+}
+
+/* La piste entre ses deux bouts ; dessous quand le texte grandit. */
+.cursors > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.end {
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+}
+
+.track {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 22px;
+  margin-inline: 2px;
+}
+
+@container (min-width: 15rem) {
+  .cursors > li {
+    grid-template-columns: 3.4rem minmax(0, 1fr) 3rem;
+  }
+
+  .track {
+    grid-area: 1 / 2;
+  }
+
+  .end:nth-child(2) {
+    grid-column: 3;
+    text-align: right;
+  }
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 5px;
+  background: linear-gradient(to right, var(--pastel-sage), var(--pastel-butter), var(--pastel-hazelnut));
+}
+
+/* `--at`, de 0 à 1 : le point ne sort jamais de sa piste. */
+.here,
+.past {
+  position: absolute;
+  left: calc(11px + (100% - 22px) * var(--at));
+  border-radius: 50%;
+  translate: -50%;
+}
+
+.here {
+  top: 0;
+  width: 22px;
+  height: 22px;
+  background: var(--text);
+  box-shadow: 0 0 0 4px var(--card);
+}
+
+.past {
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 2.5px var(--text-2);
+  opacity: 0.55;
+}
+
+.cursors p {
+  grid-column: 1 / -1;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  text-align: center;
+  color: var(--text-2);
+}
+
+/* ------------------------------------------------------ Pistes, repères */
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-gap);
+}
+
+.hints {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-section);
+  background: var(--pastel-butter);
+}
+
+.hints > ul {
+  display: grid;
+  gap: 8px;
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px 7px 7px;
+  border-radius: var(--radius-tile);
+  background: var(--card);
+}
+
+.way:active {
+  background: var(--fill);
+}
+
+.shot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+}
+
+.says {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.says > strong {
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+  color: var(--text);
+}
+
+.way > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.markers {
+  padding: 2px 14px;
+}
+
+.marker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+
+.markers li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Le nom et sa valeur face à face ; l'une sous l'autre quand la place manque. */
+.what {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  min-width: 0;
+  padding-block: 4px;
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.value {
+  font: var(--t-quiet);
+  font-weight: 700;
+  letter-spacing: var(--t-quiet-tracking);
+  color: var(--text-2);
+}
+
+.reached,
+.missed {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.reached {
+  background: var(--carbs-icon);
+  color: var(--card);
+}
+
+.reached > svg {
+  stroke-width: 3.2;
+}
+
+.missed {
+  border: 2px dashed var(--text-2);
+}

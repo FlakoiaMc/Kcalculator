@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AnswerError, readAnalysis, readChoice, readLabel } from './answers.ts';
-import { ANALYSIS, CHOICE, LABEL } from './contract.ts';
+import { AnswerError, readAnalysis, readChoice, readFridge, readLabel, readLink, readSteps } from './answers.ts';
+import { ANALYSIS, CHOICE, FRIDGE, LABEL, LINK, TRANSLATION } from './contract.ts';
 
 const line = {
   ...{ ligne: 0, nom: 'riz blanc', termes: ['riz'], alternatives: [], marque: '', etat: 'cuit' },
@@ -81,4 +81,37 @@ test('règle 1 des calories écrites dans un nom ne passent pas : l’entrée pe
   for (const name of ['Bol de riz', 'Soda sans calories', '2 œufs']) assert.equal(entry(name), name);
   const food = (nom: string) => readAnalysis({ ...analysis, lignes: [{ ...line, nom }] }).lignes[0]!.nom;
   assert.deepEqual([food('riz blanc, 233 kcal'), food('riz (155 kcal)'), food('lait 1,5 %')], ['riz blanc', 'riz', 'lait 1,5 %']);
+});
+
+const seen = { nom: 'poivron rouge', termes: ['poivron'], alternatives: [], marque: '', photo: 1, boite: { x1: 10, y1: 20, x2: 200, y2: 180 } };
+const fridge = { statut: 'ok', message: '', aliments: [seen] };
+const part = { nom: 'bœuf haché', termes: ['bœuf'], etat: 'cru', quantite: '500 g', grammes: 500 };
+const link = { statut: 'ok', message: '', titre: 'Moussaka', portions: 4, portions_estimees: false, minutes: 90, ingredients: [part] };
+
+test('I3 I20 I21 I22 frigo, étapes et lien : une réponse conforme se lit ; une clé de trop ou absente est refusée', () => {
+  assert.deepEqual(readFridge(fridge), fridge);
+  assert.deepEqual(readSteps({ etapes: ['Couper les aubergines.'] }), { etapes: ['Couper les aubergines.'] });
+  assert.deepEqual(readLink(link), link);
+  assert.throws(() => readFridge({ ...fridge, aliments: [{ ...seen, grammes: 200 }] }), AnswerError);
+  assert.throws(() => readLink({ ...link, kcal: 460 }), AnswerError);
+  assert.throws(() => readLink({ ...link, ingredients: [{ ...part, kcal: 1 }] }), AnswerError);
+  for (const key of FRIDGE.schema.required) assert.throws(() => readFridge(without(fridge, key)), AnswerError, key);
+  for (const key of FRIDGE.schema.properties.aliments.items.required)
+    assert.throws(() => readFridge({ ...fridge, aliments: [without(seen, key)] }), AnswerError, key);
+  for (const key of TRANSLATION.schema.required) assert.throws(() => readSteps(without({ etapes: [] }, key)), AnswerError, key);
+  for (const key of LINK.schema.required) assert.throws(() => readLink(without(link, key)), AnswerError, key);
+  for (const key of LINK.schema.properties.ingredients.items.required)
+    assert.throws(() => readLink({ ...link, ingredients: [without(part, key)] }), AnswerError, key);
+});
+
+test('I3 I20 I21 I22 des calories citées au détour d’un texte s’en vont', () => {
+  assert.equal(readFridge({ ...fridge, aliments: [{ ...seen, nom: 'yaourt (60 kcal)' }] }).aliments[0]!.nom, 'yaourt');
+  assert.deepEqual(readSteps({ etapes: ['Servir : 460 kcal', '  '] }).etapes, ['Servir']);
+  assert.equal(readLink({ ...link, titre: 'Moussaka, 460 kcal' }).titre, 'Moussaka');
+});
+
+test('I22 une recette sans portion ni ingrédient n’en est pas une ; sans recette, rien d’autre n’est exigé', () => {
+  assert.throws(() => readLink({ ...link, portions: 0 }), AnswerError);
+  assert.throws(() => readLink({ ...link, ingredients: [] }), AnswerError);
+  assert.equal(readLink({ ...link, statut: 'pas_de_recette', message: 'Une page de blog.', portions: 0, ingredients: [] }).message, 'Une page de blog.');
 });

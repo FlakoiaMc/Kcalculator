@@ -233,3 +233,44 @@ test('C9 ouverte depuis un objectif de Setups, « Utiliser » crée un setup à 
   await expect(setups.getByRole('listitem').filter({ hasText: 'actif' })).toContainText(/Sèche/);
   await expect(setups.getByText('Mes cibles')).toBeVisible();
 });
+
+test('C25 « J’allaite » : l’âge de l’enfant règle ce qui s’ajoute, le déficit épargne le lait, et tout se garde', async ({ page }) => {
+  await open(page, { goal: 'maintenance', seed: known });
+  await expect(page.getByRole('switch', { name: "J'allaite" })).toHaveCount(0); // un homme
+  await radio(page, 'Femme').check();
+  const before = Number((await result(page).innerText()).match(/([\d\s]+)\skcal|^([\d\s]+)/)![0].replace(/\D/g, ''));
+  await page.getByRole('switch', { name: "J'allaite" }).click();
+  await shows(page, "Il manque : naissance de l'enfant.");
+  await page.getByLabel("Naissance de l'enfant").fill('2016-10-20');
+  await expect(page.getByText(/Entre 0 et 48\smois\./)).toBeVisible();
+  await page.getByLabel("Naissance de l'enfant").fill('2026-10-20');
+  await expect(page.getByText(/^\+\s490\skcal par jour, pour un enfant de 2\smois : l'énergie du lait/)).toBeVisible();
+  const kcal = (x: number) => `${Math.floor(x / 1000)} ${String(x % 1000).padStart(3, '0')} kcal`;
+  await shows(page, kcal(before + 490));
+  await checkScreen(page, 'estimation-allaitement');
+  await button(page, 'Voir le calcul').click();
+  await expect(page.getByText(/^Allaitement, enfant de 2\smois : \+ 490\s=/)).toBeVisible();
+  await radio(page, 'Sèche').check();
+  await expect(page.getByText(/Le déficit ne porte pas sur le lait\. .* ta sage-femme ou ton médecin\./)).toBeVisible();
+  await radio(page, 'Maintien').check();
+  await page.getByRole('switch', { name: 'Aussi du lait infantile' }).click();
+  await shows(page, kcal(before + 245));
+  await page.getByRole('switch', { name: 'Aussi du lait infantile' }).click();
+  await button(page, 'Utiliser').click();
+  await expect(page.getByText(new RegExp(`^Cible : ${kcal(before + 490).replaceAll(' ', '\\s')} par jour\\.`))).toBeVisible();
+});
+
+test('C22 C25 l’enfant a grandi : l’accueil propose de recalculer, et « Voir » mène à l’estimation à jour', async ({ page }) => {
+  const mother: Body = { ...MAN, sex: 'female', nursing: { birth: '2026-10-20', mixed: false } };
+  await open(page, { goal: 'maintenance', seed: async (db) => (await writeBody(db, mother), weigh(db, '2026-12-20', 65)) });
+  await button(page, 'Utiliser').click();
+  await expect(page.getByText(/^Cible : .* par jour\./)).toBeVisible();
+  await page.waitForTimeout(600); // la base de repli s'écrit un peu après
+  await page.clock.setSystemTime(new Date('2027-03-24T12:30'));
+  await page.reload();
+  await expect(page.getByText("L'allaitement change ta cible : la recalculer ?")).toBeVisible();
+  await button(page, 'Voir').click();
+  await expect(page.getByText(/^\+\s580\skcal par jour, pour un enfant de 5\smois/)).toBeVisible();
+  await button(page, 'Utiliser').click();
+  await expect(page.getByText('la recalculer ?')).toHaveCount(0);
+});

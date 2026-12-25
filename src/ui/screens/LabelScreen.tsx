@@ -127,7 +127,7 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
             <p className={`${styles.about} ${styles.quiet}`} role="status">
               {NO_KEY}
             </p>
-            <Button wide icon="key" onPress={() => goTab('settings')}>
+            <Button tone="card" wide icon="key" onPress={() => goTab('settings')}>
               Ajouter une clé
             </Button>
           </>
@@ -151,12 +151,12 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
             <Button tone="primary" wide icon="again" onPress={() => setCut(false)}>
               Reprendre
             </Button>
-            <Button wide icon="edit" onPress={() => void typeByHand()}>
+            <Button tone="card" wide icon="edit" onPress={() => void typeByHand()}>
               Saisir à la main
             </Button>
           </>
         )}
-        <Button {...(cut && { tone: 'quiet' as const })} wide onPress={back}>
+        <Button tone={cut ? 'quiet' : 'card'} wide onPress={back}>
           Annuler
         </Button>
       </Screen>
@@ -175,7 +175,7 @@ export function LabelScreen({ barcode, ...target }: LabelScreenProps) {
       <PhotoButton camera icon="camera" tone="primary" wide allow={needsKey} onPhoto={setPhoto}>
         {note ? 'Reprendre la photo' : "Prendre l'étiquette en photo"}
       </PhotoButton>
-      <Button wide icon="edit" onPress={() => void typeByHand()}>
+      <Button tone="card" wide icon="edit" onPress={() => void typeByHand()}>
         Saisir à la main
       </Button>
     </Screen>

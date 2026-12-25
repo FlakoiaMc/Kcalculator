@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { NUTRIENTS } from '../src/core/types.ts';
 import type { Db } from '../src/db/db.ts';
 import { writeState } from '../src/db/state.ts';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 /** L'écran d'une recette (partie 6), ouvert comme une saisie interrompue (D4). Le décor est en SQL. */
@@ -146,14 +146,14 @@ test('R1 quittée sans ligne, une recette disparaît ; avec une ligne, elle rest
   await expect(field(page, 'Nom')).toHaveValue('Riz sauté'); // fermer la feuille ne quitte pas la recette
   await page.getByRole('button', { name: 'Retour' }).click();
   await reopen(page); // le brouillon du décor rouvre une recette qui n'est plus : retour à l'accueil
-  await expect(page.getByRole('button', { name: 'Ajouter', exact: true })).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(field(page, 'Nom')).toHaveCount(0);
 });
 
 test('R1 quittée avec une ligne, la recette reste, même par le geste retour', async ({ page }) => {
   await openRecipe(page, [RICE]);
   await page.goBack();
-  await expect(page.getByRole('button', { name: 'Ajouter', exact: true })).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await reopen(page);
   await expect(field(page, 'Nom')).toHaveValue('Riz sauté');
 });
@@ -161,7 +161,7 @@ test('R1 quittée avec une ligne, la recette reste, même par le geste retour', 
 test('D4 interrompue avec une ligne, une recette est déjà gardée : l’accueil s’ouvre', async ({ page }) => {
   await openRecipe(page, [RICE], { draft: 'draft.recipe' });
   await reopen(page);
-  await expect(page.getByRole('button', { name: 'Ajouter', exact: true })).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(field(page, 'Nom')).toHaveCount(0);
 });
 
@@ -183,9 +183,9 @@ test('R5 « Supprimer la recette » se confirme', async ({ page }) => {
   await expect(row(page, 'Riz blanc')).toBeVisible();
   await remove.click();
   await sheet.getByRole('button', { name: 'Supprimer', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Ajouter', exact: true })).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await reopen(page);
-  await expect(page.getByRole('button', { name: 'Ajouter', exact: true })).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await expect(field(page, 'Nom')).toHaveCount(0);
 });
 

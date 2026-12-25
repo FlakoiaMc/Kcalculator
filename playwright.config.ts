@@ -26,6 +26,12 @@ const PLATFORM = /(plateforme|\.banc)\.spec\.ts$/;
 const KIT = /[\\/]kit\.spec\.ts$/; // et non accueil.webkit.spec.ts
 const WEBKIT = /\.webkit\.spec\.ts$/;
 
+/** En français : sans cette option, un champ d'heure de Chromium dit « 07:30 PM » dans les captures, malgré `locale`. */
+const chromium = { browserName: 'chromium' as const, launchOptions: { args: ['--lang=fr-FR'] } };
+/** Sur Windows, le WebKit de Playwright va dix fois moins vite que Chromium : le même geste, plus de patience. */
+const webkit = { browserName: 'webkit' as const, actionTimeout: 20_000 };
+const patient = { timeout: 90_000 };
+
 export default defineConfig({
   testDir: 'e2e',
   outputDir: `test-results-${port}`,
@@ -49,17 +55,19 @@ export default defineConfig({
     // Une trace coûte un quart du temps. Ici, un essai se relance avec --trace on ; en CI, elle est tout ce qui reste.
     trace: github ? 'retain-on-failure' : 'off',
   },
-  projects: [
-    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: [WEBKIT, PLATFORM, KIT] },
+  // npm run essai -- … --webkit : les essais voulus, dans le moteur d'iOS.
+  projects: process.env.E2E_WEBKIT ? [{ name: 'webkit', use: webkit, ...patient }] : [
+    { name: 'chromium', use: chromium, testIgnore: [WEBKIT, PLATFORM, KIT] },
     // WebKit pour l'affichage (PRD, partie 17), et pour ce qui tient au navigateur : socle et base.
     // Dans WebKit, une page tenue par un service worker échappe à page.route : un appel simulé partirait sur le réseau.
-    { name: 'webkit', use: { browserName: 'webkit' }, testMatch: [WEBKIT, /socle\.spec\.ts$/] },
-    { name: 'banc-chromium', use: { browserName: 'chromium', baseURL: bench }, testMatch: PLATFORM },
-    { name: 'banc-webkit', use: { browserName: 'webkit', baseURL: bench }, testMatch: PLATFORM },
-    { name: 'galerie', use: { browserName: 'chromium', baseURL: gallery }, testMatch: KIT },
+    { name: 'webkit', use: webkit, ...patient, testMatch: [WEBKIT, /socle\.spec\.ts$/] },
+    { name: 'banc-chromium', use: { ...chromium, baseURL: bench }, testMatch: PLATFORM },
+    { name: 'banc-webkit', use: { ...webkit, baseURL: bench }, ...patient, testMatch: PLATFORM },
+    { name: 'galerie', use: { ...chromium, baseURL: gallery }, testMatch: KIT },
     {
       name: 'galerie-webkit',
-      use: { browserName: 'webkit', baseURL: gallery },
+      use: { ...webkit, baseURL: gallery },
+      ...patient,
       testMatch: KIT,
       grepInvert: /rangée|jours|glisser|en haut de sa liste/, // le doigt qui glisse se simule dans Chromium seul
     },

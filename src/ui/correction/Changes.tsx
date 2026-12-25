@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Change } from '../../core/diff.ts';
 import type { FoodUnit } from '../../core/types.ts';
-import { Badge, Button, List, Section, Sheet } from '../kit/index.ts';
+import { Badge, Button, List, Sheet } from '../kit/index.ts';
 import styles from './Correction.module.css';
 import { describe } from './describe.ts';
 
@@ -11,14 +11,13 @@ interface ChangesProps {
   units: ReadonlyMap<number, FoodUnit[]>;
   phrase: string;
   message: string;
-  portions: number;
   busy: boolean;
   onApply: (changes: readonly Change[]) => void;
   onGiveUp: () => void;
 }
 
 /** Les différences, à cocher : rien ne change avant « Appliquer » (I14). */
-export function Changes({ changes: proposed, units, phrase, message, portions, busy, onApply, onGiveUp }: ChangesProps) {
+export function Changes({ changes: proposed, units, phrase, message, busy, onApply, onGiveUp }: ChangesProps) {
   // Figées à l'ouverture : une relecture de la base ne décoche rien.
   const [changes, setChanges] = useState(proposed);
   const toggle = (index: number) =>
@@ -44,15 +43,13 @@ export function Changes({ changes: proposed, units, phrase, message, portions, b
     >
       <div className={styles.stack}>
         <p className={styles.phrase}>« {phrase} »</p>
-        {message && <p>{message}</p>}
-        {!different && <p>Aucune différence proposée.</p>}
-        <Section {...(portions !== 1 && { title: 'Pour 1 portion' })}>
-          <List label="Différences">
-            {changes.map((change, i) => (
-              <ChangeRow key={i} change={change} units={units.get(change.line?.food_id ?? 0)} onToggle={() => toggle(i)} />
-            ))}
-          </List>
-        </Section>
+        {message && <p className={styles.state}>{message}</p>}
+        {!different && <p className={styles.state}>Aucune différence proposée.</p>}
+        <List label="Différences">
+          {changes.map((change, i) => (
+            <ChangeRow key={i} change={change} units={units.get(change.line?.food_id ?? 0)} onToggle={() => toggle(i)} />
+          ))}
+        </List>
       </div>
     </Sheet>
   );

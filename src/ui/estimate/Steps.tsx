@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ACTIVITIES, DAY_LINES, LEISURE_MET, MARGIN, metOf } from '../../core/activities.ts';
 import { ageOn, type Estimate, type EstimateInput } from '../../core/estimate.ts';
 import { fmt, fmtGrams, fmtKcal } from '../../core/format.ts';
+import { monthsOn } from '../../core/nursing.ts';
 import { Panel } from '../kit/index.ts';
 import { goalOf } from './choice.ts';
 import { fmtPace } from './pace.ts';
@@ -19,7 +20,8 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 /** « Voir le calcul » (C19) : chaque étape avec les nombres de l'utilisateur. `shown` : l'estimation affichée en bas. */
 export function Steps({ input, result, shown }: { input: EstimateInput; result: Estimate; shown: Estimate }) {
   const { body, kg, today, week, proteinPerKg, fatPerKg } = input;
-  const { bmr, nap, dej, leisure } = result;
+  const { bmr, milk, nap, dej, leisure } = result;
+  const months = milk > 0 ? monthsOn(body.nursing!.birth!, today) : 0;
   const { delta } = goalOf(input.goal);
   const { kcal, protein, carbs, fat } = shown.target;
   const spread = dej * MARGIN;
@@ -55,8 +57,13 @@ export function Steps({ input, result, shown }: { input: EstimateInput; result: 
       </Step>
       <Step title="3. Ta dépense">
         <p>
-          {fmt(bmr)} × {fixed3(nap)}{'\u00a0'}= <strong>{fmtKcal(dej)}</strong>
+          {fmt(bmr)} × {fixed3(nap)}{'\u00a0'}= <strong>{fmtKcal(bmr * nap)}</strong>
         </p>
+        {milk > 0 && (
+          <p>
+            Allaitement, enfant {months ? `de ${months}\u00a0mois` : "de moins d'un mois"} : + {fmt(milk)}{'\u00a0'}= <strong>{fmtKcal(dej)}</strong>
+          </p>
+        )}
         <p>
           À {fmt(MARGIN * 100)} % près : entre {fmt(dej - spread)} et {fmtKcal(dej + spread)}
         </p>
@@ -64,7 +71,7 @@ export function Steps({ input, result, shown }: { input: EstimateInput; result: 
       <Step title="4. Ton objectif">
         <p>
           {goalOf(input.goal).label}, {delta > 0 && '+'}
-          {fmt(delta * 100)} % : <strong>{fmtKcal(result.target.kcal)}</strong>
+          {fmt(delta * 100)} %{milk > 0 && ' hors lait'} : <strong>{fmtKcal(result.target.kcal)}</strong>
         </p>
         {floored && (
           <p>

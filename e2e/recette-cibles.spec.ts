@@ -5,7 +5,7 @@ import { createFood } from '../src/db/foods.ts';
 import { addFood, createEntry } from '../src/db/journal.ts';
 import { applyProposal } from '../src/db/setups.ts';
 import { saveTargets, setRollover } from '../src/db/targets.ts';
-import { openApp } from './app.ts';
+import { openApp, openBody } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 /** Recette, partie 11 : cibles, setups, estimation, report. Les nombres attendus sont refaits à la main depuis le PRD. */
@@ -50,7 +50,7 @@ test('C18 C8 recette : l’estimation donne 1 961, « Fermer » ne touche à rie
   await button(page, 'Fermer').click();
   await button(page, 'Retour').click();
   await expect(button(page, /^2.100 − 0$/)).toBeVisible();
-  await tab(page, 'Progrès');
+  await openBody(page);
   await expect(main(page).getByText('Pas encore de pesée'), '« Fermer » ne change rien : pas de pesée').toBeVisible();
   await tab(page, 'Accueil');
   await button(page, /^2.100 − 0$/).click();
@@ -62,7 +62,7 @@ test('C18 C8 recette : l’estimation donne 1 961, « Fermer » ne touche à rie
   await day(page, /^mercredi 23 décembre/);
   await expect(button(page, /^2.100 − 0$/)).toBeVisible();
   for (const grams of [/^150\s*g$/, /^236\s*g$/, /^62\s*g$/]) await expect(main(page).getByText(grams).first()).toBeVisible();
-  await tab(page, 'Progrès');
+  await openBody(page);
   await expect(main(page).getByText(/^80\s*kg$/).first(), 'C10 : le poids devient la pesée du jour').toBeVisible();
 });
 
@@ -187,7 +187,7 @@ test('C10 S1 un poids que personne n’a tapé ne devient pas une pesée', async
   await page.getByRole('radio', { name: 'Maintien', exact: true }).check();
   await button(page, 'Utiliser').click();
   await button(page, 'Retour').click();
-  await tab(page, 'Progrès');
+  await openBody(page);
   await expect(main(page).getByText('Encore une pesée pour tracer la courbe.'), 'une seule pesée a été faite').toBeVisible();
 });
 
@@ -198,7 +198,7 @@ test('C10 S1 « Ajuster » non plus ne pèse pas ; un poids tapé, si', async ({
     await button(page, 'Enregistrer').click();
     await expect(button(page, 'Estimer mes calories'), 'enregistré : les deux écrans se sont fermés').toBeVisible();
     await button(page, 'Retour').click();
-    await tab(page, 'Progrès');
+    await openBody(page);
   };
   await button(page, /^1.961 − 0$/).click();
   await button(page, 'Estimer mes calories').click();
@@ -244,21 +244,21 @@ test('C22 C18 la pesée du jour n’est pas remplacée par un poids essayé avan
   await field(page, 'Poids').fill('82');
   await button(page, 'Fermer').click();
   await button(page, 'Retour').click();
-  await tab(page, 'Progrès');
+  await openBody(page);
   await button(page, 'Peser').first().click();
   await page.getByRole('textbox', { name: 'Poids du jour' }).fill('75');
   await button(page, 'Enregistrer').click();
   await tab(page, 'Accueil');
   await button(page, 'Voir').click();
-  await expect.soft(field(page, 'Poids'), '« Ton poids a changé », pour 75 kg').toHaveValue('75');
+  await expect.soft(field(page, 'Poids'), '« Ta dernière pesée change ta cible », pour 75 kg').toHaveValue('75');
   await button(page, 'Utiliser').click();
-  await tab(page, 'Progrès');
+  await openBody(page);
   await expect(main(page).getByText(/^75\s*kg$/).first(), 'la pesée du jour').toBeVisible();
 });
 
 test('C22 « Voir » recalcule la cible du setup, pas un autre objectif essayé puis fermé', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await profile(db), await weigh(db, TODAY, 74)) });
-  await expect(page.getByText('Ton poids a changé : recalculer ta cible ?')).toBeVisible();
+  await expect(page.getByText('Ta dernière pesée change ta cible : la recalculer ?')).toBeVisible();
   await button(page, /^1.961 − 0$/).click();
   await button(page, 'Estimer mes calories').click();
   await page.getByRole('radio', { name: 'Prise de muscle', exact: true }).check(); // pour voir
@@ -275,19 +275,19 @@ test('C22 un poids changé : « Voir » mène au bon calcul, « Utiliser » fait
   await openApp(page, { now, seed: async (db) => void (await profile(db), await weigh(db, TODAY, 76)) });
   // 76 kg : bmr 1 740, × 1,377 = 2 395,8, −20 % : 1 917. 44 kcal d'écart : rien.
   await expect(button(page, /^1.961 − 0$/)).toBeVisible();
-  await expect(page.getByText('Ton poids a changé')).toHaveCount(0);
-  await tab(page, 'Progrès');
+  await expect(page.getByText('Ta dernière pesée change ta cible')).toHaveCount(0);
+  await tab(page, 'Analyse');
   await button(page, 'Peser').first().click();
   await page.getByRole('textbox', { name: 'Poids du jour' }).fill('75'); // 1 730 × 1,3771 × 0,8 = 1 906 : 55 d'écart
   await button(page, 'Enregistrer').click();
   await tab(page, 'Accueil');
-  await expect(page.getByText('Ton poids a changé : recalculer ta cible ?')).toBeVisible();
+  await expect(page.getByText('Ta dernière pesée change ta cible : la recalculer ?')).toBeVisible();
   await button(page, 'Voir').click();
   await expect(field(page, 'Poids')).toHaveValue('75');
   await expect(result(page)).toContainText(/1\s906/);
   await button(page, 'Utiliser').click();
   await expect(button(page, /^1.906 − 0$/)).toBeVisible();
-  await expect(page.getByText('Ton poids a changé')).toHaveCount(0);
+  await expect(page.getByText('Ta dernière pesée change ta cible')).toHaveCount(0);
   await day(page, /^mercredi 23 décembre/);
   await expect(button(page, /^1.961 − 0$/)).toBeVisible();
 });
@@ -378,8 +378,8 @@ test('C17 C22 cible au plancher : la pesée suivante propose le nouveau plancher
   await button(page, /^Utiliser 1.718$/).click();
   await button(page, 'Retour').click();
   await expect(button(page, /^1.718 − 0$/)).toBeVisible();
-  await expect(page.getByText('Ton poids a changé')).toHaveCount(0);
-  await tab(page, 'Progrès');
+  await expect(page.getByText('Ta dernière pesée change ta cible')).toHaveCount(0);
+  await tab(page, 'Analyse');
   await button(page, 'Peser').first().click();
   await page.getByRole('textbox', { name: 'Poids du jour' }).fill('80');
   await button(page, 'Enregistrer').click();

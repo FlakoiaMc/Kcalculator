@@ -8,7 +8,7 @@ import { useDraft } from '../drafts.ts';
 import { Button, List, MACROS, NumberField, Panel, Row, Screen } from '../kit/index.ts';
 import { useLive, write } from '../live.ts';
 import { back, push, useNav } from '../nav.ts';
-import { bmrOn, floorText } from '../targets/floor.ts';
+import { floorText, restOn } from '../targets/floor.ts';
 import { edit, EMPTY, isComplete, problem, type TargetForm } from '../targets/form.ts';
 import { Glyph, Overview } from '../targets/Overview.tsx';
 import styles from './TargetsScreen.module.css';
@@ -30,7 +30,7 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
     async (db) => ({
       saved: await targetOn(db, today),
       setup: await activeSetup(db),
-      bmr: proposed ? proposed.trace.bmr : await bmrOn(db, today),
+      rest: proposed ? proposed.trace.bmr + (proposed.trace.milk ?? 0) : await restOn(db, today),
     }),
     [today],
   );
@@ -41,7 +41,7 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
   const start = useRef<{ field: keyof Target } & TargetDraft>(null);
 
   if (!found) return <Screen title="Cibles">{null}</Screen>;
-  const { saved, setup, bmr } = found;
+  const { saved, setup, rest } = found;
   const { kcal, protein, carbs, fat } = proposed?.target ?? saved ?? EMPTY;
   const initial: TargetForm = { kcal, protein, carbs, fat };
   const from = JSON.stringify([proposed ? null : saved?.setup_id, initial]);
@@ -56,7 +56,7 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
     },
   });
   const wrong = problem(form);
-  const low = !wrong && form.kcal !== null && bmr !== null ? floorText(form.kcal, bmr) : null; // C17 : sans bloquer
+  const low = !wrong && form.kcal !== null && rest !== null ? floorText(form.kcal, rest) : null; // C17 : sans bloquer
   /** Rien de posé : l'estimation est l'action de l'écran, jusqu'à ce qu'on tape soi-même. */
   const first = !proposed && !saved;
   const untouched = first && Object.values(form).every((x) => x === null);

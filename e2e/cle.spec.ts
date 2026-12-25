@@ -24,7 +24,7 @@ test('I1 la clé se tape masquée, se vérifie, reste après un rechargement et 
   const calls = await fakeClaude(page, () => ({ raw: {} }), { key: null });
   await open(page);
   await expect(field(page)).toHaveAttribute('type', 'password');
-  await expect(page.getByText("Une photo ou une phrase part chez Anthropic, qui la garde jusqu'à 30 jours, davantage si un contrôle de sécurité la signale. Elle n'entraîne aucun modèle sans ton accord.")).toBeVisible();
+  await expect(page.getByText("Une photo, même de ton frigo, une phrase, l'adresse ou les étapes d'une recette partent chez Anthropic, qui les garde jusqu'à 30 jours, davantage si un contrôle de sécurité les signale. Elles n'entraînent aucun modèle sans ton accord.")).toBeVisible();
   await expect(page.getByText(/^Quand tu corriges un repas, ou pour reconnaître ses aliments, leurs noms et leurs quantités partent aussi/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Fixer un plafond de dépense' })).toHaveAttribute('href', 'https://platform.claude.com/spending/spend-limits');
   await field(page).scrollIntoViewIfNeeded();
@@ -34,7 +34,8 @@ test('I1 la clé se tape masquée, se vérifie, reste après un rechargement et 
   await expect(field(page)).toHaveCount(0);
   expect(calls).toHaveLength(1);
   expect(await kept(page)).toBe(KEY);
-  await page.getByLabel('Texte', { exact: true }).scrollIntoViewIfNeeded();
+  await page.getByLabel('Texte, traduction et lien').scrollIntoViewIfNeeded();
+  await expect(page.getByRole('list', { name: 'Ce que fait Claude' }).getByRole('listitem').first(), 'son filet reste dans sa rangée').toHaveCSS('position', 'relative');
   await checkScreen(page, 'cle-verifiee');
 
   await page.reload();
@@ -97,14 +98,14 @@ test('I1 la clé n’est ni dans la base, ni dans l’export ; I2 les modèles c
   await open(page);
   await check(page, KEY);
   await expect(page.getByText('Clé vérifiée.')).toBeVisible();
-  await expect(page.getByLabel('Photo et étiquette')).toHaveValue('claude-sonnet-5-6');
-  await expect(page.getByLabel('Texte', { exact: true })).toHaveValue('claude-haiku-5-5');
-  await page.getByLabel('Photo et étiquette').selectOption('Haiku 5.5');
-  await page.getByLabel('Texte', { exact: true }).selectOption('Sonnet 5.6');
+  await expect(page.getByLabel('Photo, frigo et étiquette')).toHaveValue('claude-sonnet-5-6');
+  await expect(page.getByLabel('Texte, traduction et lien')).toHaveValue('claude-haiku-5-5');
+  await page.getByLabel('Photo, frigo et étiquette').selectOption('Haiku 5.5');
+  await page.getByLabel('Texte, traduction et lien').selectOption('Sonnet 5.6');
   // Quitter l'onglet puis y revenir relit la base.
   await page.getByRole('navigation', { name: 'Onglets' }).getByRole('button', { name: 'Accueil' }).click();
   await goSettings(page);
-  await expect(page.getByLabel('Photo et étiquette')).toHaveValue('claude-haiku-5-5');
+  await expect(page.getByLabel('Photo, frigo et étiquette')).toHaveValue('claude-haiku-5-5');
   await button(page, 'Exporter').click();
   await expect(page.getByText("Dernière sauvegarde aujourd'hui.")).toBeVisible();
 

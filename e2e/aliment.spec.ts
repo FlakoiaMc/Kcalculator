@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createFood } from '../src/db/foods.ts';
-import { openApp } from './app.ts';
+import { addFood, createEntry } from '../src/db/journal.ts';
+import { openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 /** La fiche d'un aliment personnel : créer, modifier, supprimer. */
@@ -10,10 +11,11 @@ const bread = { ...NOTHING, name: 'Pain maison', basis: 'g', kcal: 250, unit: { 
 
 const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+/** Par rôle : la feuille qui s'en va n'en a plus. */
+const query = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 const search = async (page: Page, text: string) => {
-  const query = field(page, 'Chercher un aliment');
-  if (!(await query.isVisible())) await button(page, 'Ajouter').click();
-  await query.fill(text);
+  if (!(await query(page).isVisible())) await plus(page).click();
+  await query(page).fill(text);
 };
 
 test('A12 « Créer » reprend le nom cherché, ajoute l’aliment et revient à la feuille, champ vidé', async ({ page }) => {
@@ -26,7 +28,7 @@ test('A12 « Créer » reprend le nom cherché, ajoute l’aliment et revient à
   await field(page, 'Vaut').fill('60');
   await button(page, 'Enregistrer').click();
   await expect(button(page, '1 aliment · 270 kcal')).toBeVisible();
-  await expect(field(page, 'Chercher un aliment')).toHaveValue('');
+  await expect(query(page)).toHaveValue('');
   await search(page, 'granola');
   await expect(page.getByRole('button', { name: /^granola maison 450 kcal pour 100 g 1 × bol · 60 g/ })).toBeVisible();
 });
@@ -65,6 +67,42 @@ test('A12 l’aliment créé se modifie, puis se supprime', async ({ page }) => 
   await expect(page.getByRole('button', { name: /^Pain maison/ })).toHaveCount(0);
 });
 
+test('S17 un aliment créé choisit sa famille, sans obligation ; elle se garde, se change, et aucun repas noté ne bouge', async ({ page }) => {
+  await openApp(page, {
+    now,
+    seed: async (db) => {
+      const line = await createEntry(db, { day: '2026-12-24', time: '12:30' });
+      await addFood(db, line, await createFood(db, bread), { quantity: 100, unit_label: 'g', unit_amount: 1 });
+    },
+  });
+  await search(page, 'granola');
+  await button(page, 'Créer “granola”').click();
+  await expect(field(page, 'Famille')).toHaveValue('');
+  await expect(field(page, 'Famille').locator('option')).toHaveCount(25); // « Aucune », puis les vingt-quatre
+  await button(page, 'Retour').click();
+
+  const open = async () => {
+    await expect(query(page)).toBeVisible(); // la fiche d'avant finit de sortir
+    await query(page).fill('pain maison');
+    await button(page, 'Plus : Pain maison').click();
+    await button(page, 'Modifier la fiche').click();
+  };
+  await open();
+  await expect(field(page, 'Famille').locator('option:checked')).toHaveText('Aucune');
+  await field(page, 'Famille').selectOption('Autre matière grasse');
+  await checkScreen(page, 'aliment-famille');
+  await button(page, 'Enregistrer').click();
+  await open();
+  await expect(field(page, 'Famille').locator('option:checked')).toHaveText('Autre matière grasse');
+  await field(page, 'Famille').selectOption('Aucune');
+  await button(page, 'Enregistrer').click();
+  await open();
+  await expect(field(page, 'Famille').locator('option:checked')).toHaveText('Aucune');
+  await button(page, 'Retour').click();
+  await page.getByRole('button', { name: 'Terminé' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: /^Pain maison/ })).toContainText(/250\skcal/);
+});
+
 test('D4 une fiche interrompue se retrouve, au-dessus de sa recherche', async ({ page }) => {
   await openApp(page, { now, seed: async () => {} });
   await search(page, 'granola');
@@ -75,5 +113,5 @@ test('D4 une fiche interrompue se retrouve, au-dessus de sa recherche', async ({
   await expect(field(page, 'Nom')).toHaveValue('granola');
   await expect(field(page, 'Calories')).toHaveValue('450');
   await button(page, 'Retour').click();
-  await expect(field(page, 'Chercher un aliment')).toHaveValue('granola');
+  await expect(query(page)).toHaveValue('granola');
 });

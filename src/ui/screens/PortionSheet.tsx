@@ -61,7 +61,7 @@ function Portion({ view: { recipe, lines }, entryId }: { view: RecipeView; entry
       ) : (
         <Stepper key="portions" label="Portions" value={portions} onChange={setPortions} {...PORTIONS} />
       )}
-      <div className={entry.inSheet}>
+      <div className={entry.total}>
         <KcalCard note={served.kcal_unknown > 0 && 'Il manque des valeurs.'}>
           <p role="status">
             <BigKcal text={sumText(fmtKcal, served.kcal, served.kcal_unknown, lines.length)} />

@@ -1,7 +1,8 @@
 import { ageOn, BODY_LIMITS, type Body } from '../../core/estimate.ts';
-import { fmt } from '../../core/format.ts';
 import { FieldRow, List, NumberField, Section, Segments } from '../kit/index.ts';
+import { Bounds } from './Bounds.tsx';
 import styles from './Estimate.module.css';
+import { NursingRows } from './NursingRows.tsx';
 
 interface BodySectionProps {
   body: Body;
@@ -14,8 +15,6 @@ interface BodySectionProps {
 
 /** Le champ laisse passer une valeur hors bornes : elle compte comme manquante, et ses bornes se disent dessous. */
 const ANY = { min: 0, max: Infinity, optional: true } as const;
-type Range = { min: number; max: number };
-export const inRange = (x: number, { min, max }: Range) => x >= min && x <= max;
 
 const SEXES = [{ value: 'male', label: 'Homme' }, { value: 'female', label: 'Femme' }] as const;
 const FORMULAS = [{ value: 'mifflin', label: 'Mifflin-St Jeor' }, { value: 'katch', label: 'Katch-McArdle' }] as const;
@@ -24,7 +23,7 @@ const ABOUT = {
   katch: 'Part de ta masse maigre. Plus juste si tu es très sec ou très musclé, avec une masse grasse bien mesurée.',
 };
 
-/** Sexe, naissance, taille, poids, masse grasse, formule (C10). */
+/** Sexe, allaitement, naissance, taille, poids, masse grasse, formule (C10, C25). */
 export function BodySection({ body, kg, today, onBody, onKg }: BodySectionProps) {
   const change = (part: Partial<Body>) => onBody({ ...body, ...part });
   return (
@@ -32,6 +31,7 @@ export function BodySection({ body, kg, today, onBody, onKg }: BodySectionProps)
       <div className={styles.stack}>
         {/* Rien de coché tant que rien n'est choisi. */}
         <Segments label="Sexe" options={SEXES} value={body.sex ?? ('' as 'male')} onChange={(sex) => change({ sex })} />
+        {body.sex === 'female' && <NursingRows nursing={body.nursing ?? null} today={today} onChange={(nursing) => change({ nursing })} />}
         <List>
           <FieldRow label="Date de naissance">
             {(id) => (
@@ -60,21 +60,10 @@ export function BodySection({ body, kg, today, onBody, onKg }: BodySectionProps)
           />
           <Bounds value={body.body_fat} limits={BODY_LIMITS.body_fat} unit="%" />
         </List>
-        <p className={styles.help}>Le poids tapé ici devient ta pesée du jour. La masse grasse est facultative.</p>
+        <p className={styles.help}>Le poids tapé ici devient ta pesée du jour. La masse grasse est facultative : ta dernière mesure y est reprise.</p>
         <Segments label="Formule" options={FORMULAS} value={body.formula} onChange={(formula) => change({ formula })} />
         <p className={styles.help}>{ABOUT[body.formula]}</p>
       </div>
     </Section>
-  );
-}
-
-function Bounds({ value, limits, unit }: { value: number | null | ''; limits: Range; unit: string }) {
-  if (typeof value !== 'number' || inRange(value, limits)) return null;
-  return (
-    <li className={styles.bounds}>
-      Entre {fmt(limits.min)} et {fmt(limits.max)}
-      {'\u00a0'}
-      {unit}.
-    </li>
   );
 }

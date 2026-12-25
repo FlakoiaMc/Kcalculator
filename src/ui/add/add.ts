@@ -1,20 +1,26 @@
 import { create } from 'zustand';
+import { timeIn } from '../../core/meal.ts';
 import { timeOf } from '../../core/day.ts';
-import type { FoodInput } from '../../core/types.ts';
+import type { FoodInput, Section } from '../../core/types.ts';
 import type { Db } from '../../db/db.ts';
 import { rememberChoice } from '../../db/analysis.ts';
 import { createFood, quantitiesToAdd } from '../../db/foods.ts';
-import { addFood as addLine, changeFood, createEntry } from '../../db/journal.ts';
+import { changeFood, createEntry, setEntry } from '../../db/journal.ts';
 import { productByCode } from '../../db/pack.ts';
+import { addPackaged } from '../../db/parts.ts';
 import { fillPending, foodByBarcode, saveProduct } from '../../db/products.ts';
+import { noteMeal } from '../../db/recent.ts';
 import { addRecipeFood, changeRecipeFood, createRecipe, logRecipe } from '../../db/recipes.ts';
 import { OffError, type OnlineHit } from '../../off/client.ts';
 import { lookup, type Lookup } from '../../off/lookup.ts';
+import { splitSoon } from '../../off/parts.ts';
+import { noteDish } from '../dish/log.ts';
 import { showError } from '../errors.ts';
 import { writeFoods } from '../foods.ts';
-import { DOUBLE_TAP } from '../kit/press.ts';
+import { DOUBLE_TAP, ignoreDoubleTap } from '../kit/press.ts';
+import type { ShelfDish } from '../library.ts';
 import { write } from '../live.ts';
-import { back, closeSheet, openSheet, push, useNav, type Layer, type Sheet } from '../nav.ts';
+import { addLayer, back, closeSheet, moment, openSheet, push, useNav, type Layer, type Sheet } from '../nav.ts';
 import { openPack } from '../pack.ts';
 import { toast } from '../toast.ts';
 
@@ -28,7 +34,6 @@ type Picked = Result | FoodInput;
 
 const isAdd = (layer: Layer | undefined): layer is Layer & { sheet: AddSheet } =>
   layer?.kind === 'sheet' && layer.sheet.name === 'add';
-const addLayer = () => useNav.getState().layers.findLast(isAdd);
 
 /** Le champ de recherche reprend le clavier, vidé ou non : la feuille s'y abonne. */
 export const useField = create<{ cleared: number; focused: number }>()(() => ({ cleared: 0, focused: 0 }));
@@ -37,10 +42,11 @@ const focusSearch = () => useField.setState(({ focused }) => ({ focused: focused
 
 let lockedUntil = 0;
 
-/** La liste vient de changer sous le doigt : un second toucher aussitôt n'ajoute rien. Taper une lettre la rouvre. */
+/** La liste change sous le doigt : un second toucher aussitôt n'ajoute rien, ni n'ouvre la tuile venue à sa place. Taper une lettre la rouvre. */
 function lock(): boolean {
   if (performance.now() < lockedUntil) return false;
   lockedUntil = performance.now() + DOUBLE_TAP;
+  ignoreDoubleTap();
   return true;
 }
 export const unlock = () => {
@@ -69,12 +75,12 @@ let born: { layer: number; entryId: number } | undefined;
 let last: Promise<unknown> = Promise.resolve();
 
 /**
- * Le seul chemin vers le journal. L'entrée naît avec sa première ligne, dans la même écriture (J5), au jour affiché et à
- * l'heure du moment (J6). Un ajout attend le précédent : le deuxième doit connaître l'entrée du premier.
+ * Le seul chemin vers le journal. L'entrée naît avec sa première ligne, dans la même écriture (J5), au jour affiché et dans
+ * la section choisie (J6, J31). Un ajout attend le précédent : le deuxième doit connaître l'entrée du premier.
  */
 function join<T extends { entryId: number }>(job: (known: number | undefined, when: { day: string; time: string }) => Promise<T>): Promise<T> {
   const layer = addLayer()?.id;
-  const when = { day: useNav.getState().day, time: timeOf(new Date()) };
+  const when = moment();
   return next(async () => {
     const sheet = addLayer();
     const known = (sheet?.id === layer && sheet?.sheet.entryId) || (born && born.layer === layer ? born.entryId : undefined);
@@ -91,8 +97,11 @@ function next<T>(run: () => Promise<T>): Promise<T> {
   return job;
 }
 
-/** Un aliment et la quantité de son + : dans la recette d'où vient la feuille, sinon dans l'entrée. */
-function add(food: Picked): Promise<{ entryId?: number; lineId: number }> {
+/**
+ * Un aliment et la quantité de son + : dans la recette d'où vient la feuille, sinon dans l'entrée. Un plat préparé y entre avec ses aliments, ou
+ * tel quel tant que sa liste n'est pas lue (P13). Rend sa ligne, à ouvrir ; aucune s'il en a fait plusieurs.
+ */
+async function add(food: Picked): Promise<{ entryId?: number; lineId?: number }> {
   const recipeId = addLayer()?.sheet.recipeId;
   const picked = async (tx: Db) => {
     const foodId = await idOf(tx, food);
@@ -100,33 +109,50 @@ function add(food: Picked): Promise<{ entryId?: number; lineId: number }> {
   };
   if (recipeId !== undefined)
     return next(() => save(food, async (tx) => ({ lineId: await addRecipeFood(tx, recipeId, ...(await picked(tx))) })));
-  return join((known, when) =>
+  const { entryId, lineIds, split } = await join((known, when) =>
     save(food, async (tx) => {
       const [foodId, quantity] = await picked(tx);
       const entryId = known ?? (await createEntry(tx, when));
-      return { entryId, lineId: await addLine(tx, entryId, foodId, quantity) };
+      return { entryId, ...(await addPackaged(tx, entryId, foodId, quantity)) };
     }),
   );
+  if (split) return { entryId };
+  const lineId = lineIds[0]!;
+  void splitSoon(lineId); // une fois l'écriture finie ; une ligne qui n'est pas un plat préparé n'attend rien
+  return { entryId, lineId };
 }
 
-/** Une recette : seule, elle nomme l'entrée ; dans une entrée en cours, elle verse ses lignes (R4). */
-const addRecipe = (recipeId: number, portions: number, entryId?: number) =>
-  join(async (known = entryId, when) => ({
-    entryId: await write((tx) => logRecipe(tx, recipeId, { ...when, portions, ...(known !== undefined && { entryId: known }) })),
-  }));
+/** Ce qui se note d'un coup, avec ses aliments : seul, il nomme l'entrée ; dans une entrée en cours, il y verse ses lignes (R4). */
+type To = { entryId?: number; day: string; time: string };
+const pour = (note: (to: To) => Promise<number>, entryId?: number) =>
+  join(async (known = entryId, when) => ({ entryId: await note({ ...when, ...(known !== undefined && { entryId: known }) }) }));
+
+const pourDish = (dish: ShelfDish, adapted: boolean) =>
+  pour(({ entryId, ...at }) => noteDish(dish, { adapted, at, ...(entryId !== undefined && { entryId }) }));
+const pourMeal = (source: number) => pour((to) => write((tx) => noteMeal(tx, source, to)));
 
 /** La feuille retient l'entrée née, si elle est toujours au-dessus : fermée ou couverte, openSheet en ouvrirait une autre. */
 function retain() {
   const top = useNav.getState().layers.at(-1);
   if (!born || !isAdd(top) || top.id !== born.layer) return;
-  if (!top.sheet.entryId) openSheet({ name: 'add', entryId: born.entryId });
+  if (!top.sheet.entryId) openSheet({ ...top.sheet, entryId: born.entryId });
   born = undefined;
+}
+
+/** Matin, Midi, Soir, en tête de la feuille : la suite y naîtra, et ce qui est déjà ajouté s'y range, à son heure (J31). */
+export async function chooseSection(section: Section): Promise<void> {
+  const sheet = addLayer()?.sheet;
+  if (!sheet || sheet.section === section) return;
+  openSheet({ ...sheet, section });
+  const entryId = sheet.entryId ?? (await bornEntry());
+  if (entryId) await write((tx) => setEntry(tx, entryId, { time: timeIn(section, timeOf(new Date())) }));
 }
 
 /** L'entrée que la feuille vient de faire naître sans la retenir encore : le scanner qui la couvre la rejoint aussi (J5). */
 export async function bornEntry(): Promise<number | undefined> {
   await last;
-  return born && born.layer === addLayer()?.id ? born.entryId : undefined;
+  const top = addLayer();
+  return born && born.layer === top?.id ? born.entryId : top?.sheet.entryId; // la feuille a pu la retenir pendant l'attente
 }
 
 /** Le + d'un résultat. */
@@ -136,11 +162,35 @@ export async function addAndStay(food: Result): Promise<void> {
   await add(food);
 }
 
-/** Le + d'une recette : une portion (R2). */
-export async function addPortionAndStay(recipeId: number): Promise<void> {
+/** Le + d'une recette, la mienne ou de la bibliothèque : une part, aliment par aliment (A17, R4). */
+export async function addDishAndStay(dish: ShelfDish, adapted: boolean): Promise<void> {
   if (!lock()) return;
   clearSearch();
-  await addRecipe(recipeId, 1);
+  await pourDish(dish, adapted);
+}
+
+/** « Ajouter » de sa fiche, ouverte depuis la feuille : comme son +, puis la feuille revient et attend la suite. */
+export async function addDishAndReturn(dish: ShelfDish, adapted: boolean): Promise<void> {
+  await pourDish(dish, adapted);
+  ignoreDoubleTap(); // une rangée de la feuille vient sous le doigt
+  if (useNav.getState().layers.at(-1)?.kind === 'screen') back();
+  clearSearch();
+  retain();
+}
+
+/** Le + d'un plat de « Récents » : le même repas, noté à nouveau (A10). */
+export async function addMealAndStay(entryId: number): Promise<void> {
+  if (!lock()) return;
+  clearSearch();
+  await pourMeal(entryId);
+}
+
+/** Le toucher l'ajoute aussi, et ouvre l'entrée, comme un aliment (A11). */
+export async function pickMeal(source: number): Promise<void> {
+  if (!lock()) return;
+  const { entryId } = await pourMeal(source);
+  closeSheet();
+  push({ name: 'entry', entryId });
 }
 
 /** « Ajouter » de la feuille Portion : c'est noté, la feuille d'ajout qu'elle couvre se ferme aussi (partie 6 : trois gestes). */
@@ -148,7 +198,7 @@ export async function addPortions(recipeId: number, portions: number, entryId?: 
   if (!lock()) return;
   const covers = isAdd(useNav.getState().layers.at(-2));
   // La feuille d'ajout sait mieux : passé minuit, elle a oublié l'entrée d'hier (D5).
-  await addRecipe(recipeId, portions, covers ? undefined : entryId);
+  await pour((to) => write((tx) => logRecipe(tx, recipeId, { ...to, portions })), covers ? undefined : entryId);
   closeSheet();
   if (covers) closeSheet();
 }
@@ -220,7 +270,7 @@ async function place(food: Picked): Promise<void> {
   const { entryId, replaceLineId, recipeId } = addLayer()?.sheet ?? {};
   if (recipeId !== undefined) {
     if (replaceLineId) await save(food, async (tx) => changeRecipeFood(tx, replaceLineId, await idOf(tx, food)));
-    const lineId = replaceLineId ?? (await add(food)).lineId;
+    const lineId = replaceLineId ?? (await add(food)).lineId!;
     closeSheet();
     return push({ name: 'recipe', recipeId, lineId });
   }
@@ -233,7 +283,7 @@ async function place(food: Picked): Promise<void> {
     });
   const { entryId: opened, lineId } = line ?? (await add(food));
   closeSheet();
-  push({ name: 'entry', entryId: opened!, lineId });
+  push({ name: 'entry', entryId: opened!, ...(lineId !== undefined && { lineId }) });
 }
 
 /** « Enregistrer » d'une fiche neuve : elle rejoint l'entrée, et la feuille attend l'aliment suivant. */

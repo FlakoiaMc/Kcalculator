@@ -1,16 +1,16 @@
 import { useRef } from 'react';
 import { Button, type IconName } from '../kit/index.ts';
-import { Tile } from './Tile.tsx';
+import { Tile, type TileLook } from './Tile.tsx';
 
 interface PhotoButtonProps {
   /** L'appareil photo tout de suite ; sinon, la photothèque. */
   camera?: boolean;
-  tone?: 'primary' | 'secondary';
+  tone?: 'primary' | 'secondary' | 'card';
   icon?: IconName;
   wide?: boolean;
   disabled?: boolean;
-  /** Une tuile de la feuille d'ajout, claire ou foncée, au lieu d'un bouton. */
-  tile?: 'light' | 'dark';
+  /** Une tuile de la feuille d'ajout, au lieu d'un bouton. */
+  tile?: TileLook;
   /** Avant d'ouvrir l'appareil : rend faux pour ne pas l'ouvrir. */
   allow: () => boolean;
   onPhoto: (photo: File) => void;
@@ -24,7 +24,7 @@ export function PhotoButton({ camera, tile, allow, onPhoto, children, ...button 
   return (
     <>
       {tile ? (
-        <Tile icon={button.icon ?? 'camera'} dark={tile === 'dark'} {...(button.disabled && { disabled: true })} onPress={open}>
+        <Tile icon={button.icon ?? 'camera'} {...tile} {...(button.disabled && { disabled: true })} onPress={open}>
           {children}
         </Tile>
       ) : (

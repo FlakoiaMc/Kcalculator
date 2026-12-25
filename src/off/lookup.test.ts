@@ -166,7 +166,7 @@ test('P8 la file laisse des lectures au scanner et finit la minute suivante', as
 // En dernier : une fois ouvert, le pack le reste.
 test('P3 P11 le pack passe après food et avant le réseau, file comprise ; un produit utilisé se recopie dans food', async () => {
   const [scanned, waiting, elsewhere] = [newCode(), newCode(), newCode()];
-  const values = { kcal: 539, protein: 6.3, carbs: 57.5, fat: 30.9, serving: 15 };
+  const values = { kcal: 539, protein: 6.3, carbs: 57.5, fat: 30.9, serving: 15, image: 'front_fr.4' };
   const pack = await smallPack([scanned, waiting].map((code) => ({ code, name: 'Pâte du pack', brand: 'Marque', ...values })), 'essai');
   const files = { match: async () => new Response('pack') };
   Object.assign(globalThis, { caches: { open: async () => files } });

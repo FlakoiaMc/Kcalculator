@@ -16,16 +16,19 @@ const expand = (list: string) =>
 export function check(prd: string, titles: readonly string[]) {
   const texts = new Map([...prd.matchAll(/^- \*\*([A-Z]\d+)\*\* (.*)$/gm)].map(([, rule, text]) => [rule!, text!]));
   const cited = new Set(titles.flatMap((title) => title.match(/\b[A-Z]\d+\b/g) ?? []));
+  const planned = new Set<string>();
   const steps = [...prd.matchAll(/^### Étape (\d+) [^]*?\*\*Contenu\*\* : (.*)$/gm)].map(([, step, list]) => {
     const rules = expand(list!);
-    return { step: step!, rules, missing: rules.filter((rule) => !cited.has(rule)) };
+    // Une règle réécrite plus tard appartient à sa première étape : ses vieux essais ne commencent pas la nouvelle.
+    const started = rules.some((rule) => cited.has(rule) && !planned.has(rule));
+    for (const rule of rules) planned.add(rule);
+    return { step: step!, rules, missing: rules.filter((rule) => !cited.has(rule)), started };
   });
-  const planned = new Set(steps.flatMap(({ rules }) => rules));
   return {
     texts,
     steps,
-    /** Sans essai, dans une étape commencée. Une étape dont aucune règle n'est citée est à venir. */
-    late: steps.filter(({ rules, missing }) => missing.length < rules.length).flatMap(({ missing }) => missing),
+    /** Sans essai, dans une étape commencée. Une étape dont aucune règle neuve n'est citée est à venir. */
+    late: steps.filter(({ started }) => started).flatMap(({ missing }) => missing),
     unknown: [...cited].filter((rule) => !texts.has(rule)),
     loose: [...texts.keys()].filter((rule) => !planned.has(rule)),
   };

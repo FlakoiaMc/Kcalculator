@@ -3,17 +3,18 @@
 .group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 /* Deux de front, même sur le plus petit iPhone ; l'une sous l'autre quand le texte grandit. */
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: 10px;
+  gap: var(--size-gap);
 }
 
 .half {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -33,49 +34,41 @@
 }
 
 .title {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-}
-
-.pill {
-  padding: 4px 11px;
-  border-radius: 1rem;
-  background: var(--fill);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
 }
 
 .big,
 .huge {
-  font-size: 2.375rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  font: var(--t-big);
+  letter-spacing: var(--t-big-tracking);
 }
 
-.huge {
-  font-size: 3rem;
+/* Dans une demi-carte, il suit sa largeur : « 102,4 kg » tient à 320 px. */
+.big {
+  font-size: min(2.8235rem, 31cqi);
+  white-space: nowrap;
 }
 
 .big > small {
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font: var(--t-body);
+  font-size: min(0.8824rem, 16cqi);
+  letter-spacing: var(--t-body-tracking);
   color: var(--text-2);
 }
 
-.tiny {
-  font-size: 0.8125rem;
+.tiny,
+.delta,
+.unit,
+.note {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
+}
+
+/* Le nom d'un nombre, dessous. */
+.big + .tiny {
+  margin-top: 5px;
 }
 
 .day::first-letter {
@@ -84,34 +77,21 @@
 
 .under {
   display: block;
+  margin-top: 4px;
 }
 
 .quiet {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   color: var(--text-2);
 }
 
 .delta {
   margin-top: 2px;
-  font-size: 0.875rem;
-  color: var(--text-2);
 }
 
 .delta > strong {
   color: var(--text);
-}
-
-.track {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--fill);
-}
-
-.track > div {
-  height: 100%;
-  border-radius: 4px;
-  background: var(--text);
-  transition: width 0.5s var(--ease);
 }
 
 .link {
@@ -119,9 +99,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  min-height: 44px;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  min-height: var(--size-touch);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
 }
 
 .link:active,
@@ -140,12 +120,6 @@
   padding-inline: 8px;
 }
 
-/* Noir, blanc en sombre : l'orange reste à « Enregistrer ». */
-.ink > button {
-  background: var(--text);
-  color: var(--bg);
-}
-
 /* ------------------------------------------------------------ Pesées */
 
 .form {
@@ -154,19 +128,21 @@
   gap: 12px;
 }
 
-/* La date se fond dans la carte de la pesée. */
 .weighing {
-  --list-shadow: none;
-  --list-radius: 0;
-  --list-bleed: -16px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 18px;
 }
 
-.weighing.under {
+/* Sous une rangée, la carte est déjà là. */
+.weighing.inside {
   padding: 0;
+}
+
+/* La date se fond dans la carte de la pesée : une rangée, sans carte à elle. */
+.date {
+  margin-inline: -16px;
 }
 
 .weigh {
@@ -178,23 +154,18 @@
 
 .giant {
   width: 100%;
-  font-size: min(3.5rem, 19vw);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font: var(--t-giant);
+  font-size: min(4rem, 19vw);
+  letter-spacing: var(--t-giant-tracking);
   text-align: center;
 }
 
 .unit {
   grid-column: 2;
-  font-size: 0.875rem;
-  color: var(--text-2);
 }
 
 .note {
   padding: 0 4px;
-  font-size: 0.875rem;
-  color: var(--text-2);
 }
 
 /* À parts égales ; l'un sous l'autre en grand texte. */
@@ -218,7 +189,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-weight: 700;
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
 }
 
 .change {
@@ -226,9 +198,8 @@
 }
 
 .figure {
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font: var(--t-number);
+  letter-spacing: var(--t-number-tracking);
 }
 
 /* ------------------------------------------------------------- Dessins */
@@ -241,7 +212,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 6px 8px;
-  font-size: 0.75rem;
+  font: var(--t-small);
+  letter-spacing: var(--t-small-tracking);
   line-height: 1;
   color: var(--text-2);
 }
@@ -285,12 +257,12 @@
   gap: 3px;
   width: max-content;
   max-width: 100%;
-  padding: 9px 12px;
-  border-radius: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-thumb);
   background: var(--text);
   color: var(--bg);
-  font-size: min(0.75rem, 20px);
-  line-height: 1.2;
+  font: var(--t-small);
+  font-size: min(0.7059rem, 20px);
   pointer-events: none;
 }
 
@@ -300,7 +272,9 @@
 }
 
 .bubble > strong {
-  font-size: min(1.0625rem, 24px);
+  font: var(--t-strong);
+  font-size: min(0.9412rem, 24px);
+  letter-spacing: var(--t-strong-tracking);
 }
 
 .bubble > span::first-letter {
@@ -347,15 +321,11 @@
 }
 
 .bar > span:last-child {
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius-block) var(--radius-block) 0 0;
 }
 
 .dimmed {
   opacity: 0.4;
-}
-
-.partial {
-  opacity: 0.45;
 }
 
 .fat {
@@ -370,10 +340,24 @@
   background: var(--protein);
 }
 
-.rest,
-.restKey,
-.partialKey {
-  background: var(--text-2);
+.rest {
+  background: var(--guide);
+}
+
+/* Un jour incomplet, barre et légende : gris, et pâle. */
+.partial {
+  display: flex;
+  opacity: 0.45;
+}
+
+.partial > span {
+  background: var(--guide);
+}
+
+/* Ce qui dépasse le budget (E4). Une calorie de trop se voit. */
+.bar > .over {
+  min-height: 4px;
+  background: var(--over);
 }
 
 .budget {
@@ -416,7 +400,8 @@
   flex-wrap: wrap;
   gap: 4px 14px;
   margin-top: 12px;
-  font-size: 0.8125rem;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
   color: var(--text-2);
 }
 
@@ -437,27 +422,15 @@
 }
 
 .proteinKey {
-  color: var(--protein);
+  color: var(--protein-icon);
 }
 
 .carbsKey {
-  color: var(--carbs);
+  color: var(--carbs-icon);
 }
 
 .fatKey {
-  color: var(--fat);
-}
-
-.restKey,
-.partialKey {
-  flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 3px;
-}
-
-.partialKey {
-  opacity: 0.45;
+  color: var(--fat-icon);
 }
 
 .budgetKey,

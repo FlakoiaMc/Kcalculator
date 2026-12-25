@@ -1,0 +1,436 @@
+/* L'onglet Recettes et « Mes recettes », aux mesures des maquettes Recettes et Recettes-envies. */
+.tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 19px;
+  padding-top: 2px;
+}
+
+.top {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+/* La page avance ce qui est en face de son titre, pour un ⋯ sans rond ; celui-ci s'aligne sur la marge. */
+.star {
+  padding-right: 8px;
+}
+
+/* ----------------------------------------------------- Chercher, filtrer */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.field {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 16px;
+  border-radius: 25px;
+  background: var(--fill);
+  font: var(--t-strong);
+  font-size: min(0.9412rem, 6vw);
+  font-weight: 600;
+  letter-spacing: var(--t-strong-tracking);
+  color: var(--text-2);
+}
+
+/* ----------------------------------------------------- Scanner mon frigo */
+
+.fridge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 104px;
+  padding: 12px 14px 12px 18px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-section);
+  background: var(--pastel-lavender);
+}
+
+/* Derrière les mots et le bouton. */
+.shelf {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  /* 150 px sur 390 ; moins sur un petit écran, où elle passerait sous les mots. */
+  width: min(150px, 42cqw);
+}
+
+.shelf > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shelf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--pastel-lavender), transparent 62%);
+}
+
+.says {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--on-lavender);
+}
+
+.says > b {
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
+  color: var(--text);
+}
+
+.says > span {
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+}
+
+/* Le bouton principal du kit, en rond : son texte est à côté, et toute la carte le touche. */
+.fridge > button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-card);
+}
+
+.fridge > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.fridge > button > svg {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.fridge > button > span {
+  display: none;
+}
+
+/* Une carte s'enfonce tout entière : le bouton seul rapetisserait sous le doigt. */
+.fridge,
+.card,
+.food,
+.mood {
+  transition: transform 0.2s var(--ease);
+}
+
+.fridge:active,
+.card:active,
+.food:active,
+.mood:active {
+  transform: scale(0.97);
+}
+
+.fridge > button:active:not(:disabled) {
+  transform: none;
+}
+
+/* En très grand texte, les mots prennent la place de la photo. */
+@container (max-width: 14rem) {
+  .shelf {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------- Où en est la bibliothèque */
+
+.arrival {
+  display: grid;
+  gap: 12px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choices > button {
+  flex: 1 1 auto;
+}
+
+/* ----------------------------------------------------- Une rangée qui défile de côté */
+
+/* 44 px sous le doigt, sans écarter le titre ; devant la rangée, qui passe dessous avec ses ombres. */
+.all {
+  position: relative;
+  min-height: var(--size-touch);
+  margin: -12px -8px;
+  padding: 0 8px;
+  font-weight: 700;
+}
+
+.all:active {
+  opacity: 0.6;
+}
+
+.season {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+/*
+ * La piste va d'un bord à l'autre de l'écran, et laisse leur place aux ombres. Pas de scroll-snap : la bibliothèque arrivée après mes
+ * recettes, le navigateur garderait la mienne au bord, et la première de la rangée resterait cachée à gauche.
+ */
+.track {
+  display: flex;
+  margin: -12px calc(-1 * var(--size-page)) -30px;
+  padding: 12px var(--size-page) 30px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track > li {
+  flex: none;
+  display: grid;
+}
+
+/* ----------------------------------------------------- Les fruits et légumes du mois */
+
+.foods {
+  gap: max(9px, 0.53rem);
+}
+
+.food {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  min-width: 60px;
+  font: var(--t-small);
+  font-weight: 700;
+  letter-spacing: var(--t-small-tracking);
+  white-space: nowrap;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+/* ----------------------------------------------------- Une grande carte : l'assiette déborde, le reste se lit */
+
+.dishes {
+  gap: 10px;
+}
+
+/* Seule sous son titre, une rangée de grandes cartes respire un peu plus. */
+section > .dishes {
+  margin-top: -9px;
+}
+
+.dishes > li {
+  width: min(12.6rem, 100%);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  min-height: 262px;
+  /* Sous l'assiette, quel que soit le texte. */
+  padding: 150px 12px 14px 14px;
+  overflow: hidden;
+  border-radius: var(--radius-section);
+  background: var(--tone);
+}
+
+.card > .plate {
+  position: absolute;
+  top: -26px;
+  right: -22px;
+}
+
+/* Deux lignes au plus ; VoiceOver lit le nom entier. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--t-strong);
+  line-height: 1.18;
+  letter-spacing: var(--t-strong-tracking);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font: var(--t-quiet);
+  letter-spacing: var(--t-quiet-tracking);
+  white-space: nowrap;
+}
+
+.kcal {
+  font-weight: 700;
+}
+
+.kcal > b {
+  font: var(--t-strong);
+  letter-spacing: var(--t-strong-tracking);
+}
+
+.minutes {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--on-tone, var(--text-2));
+}
+
+/* Ses aliments, faute de photo : le plus calorique derrière, l'autre devant. */
+.pair {
+  display: flex;
+  align-items: flex-end;
+}
+
+.pair > :nth-child(2) {
+  margin: 0 0 -4% -14%;
+}
+
+/* ----------------------------------------------------- Selon ton envie */
+
+.moods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 9px;
+  padding-top: 2px;
+}
+
+.mood {
+  position: relative;
+  min-height: 84px;
+  padding: 11px 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  border-radius: var(--radius-card);
+  background: var(--tone);
+  font: var(--t-body);
+  font-weight: 800;
+  letter-spacing: var(--t-body-tracking);
+}
+
+.mood > .plate {
+  position: absolute;
+  right: -12px;
+  bottom: -24px;
+}
+
+/* ----------------------------------------------------- Mes recettes */
+
+.mine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.recipe {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.press {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  /* La place de l'étoile. */
+  padding: 6px 48px 6px 6px;
+  transition: background-color 0.25s;
+}
+
+.press:active {
+  background: var(--fill);
+}
+
+.recipe > button:last-child {
+  position: absolute;
+  top: calc(50% - var(--size-touch) / 2);
+  right: 4px;
+}
+
+.thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-thumb);
+  height: var(--size-thumb);
+  overflow: hidden;
+  border-radius: var(--radius-thumb);
+  background: var(--tone);
+}
+
+.body {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.recipe .name {
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.quiet {
+  color: var(--text-2);
+}
+
+/* En grand texte, l'image passe au-dessus : un mot du nom ne se coupe pas. */
+@container (max-width: 15rem) {
+  .press {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 6px 12px;
+  }
+
+  .recipe .body {
+    padding-inline: 8px;
+  }
+
+  .recipe > button:last-child {
+    top: 6px;
+  }
+}

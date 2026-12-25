@@ -26,6 +26,35 @@ export interface AiChoice {
   choix: { ligne: number; candidat: number }[];
 }
 
+/** Un frigo photographié (I20) : ce qu'on y voit et où, jamais un poids ni des calories. */
+export interface AiFridge {
+  statut: 'ok' | 'aucun_aliment' | 'illisible';
+  message: string;
+  aliments: (Pick<AiLine, 'nom' | 'termes' | 'alternatives' | 'marque'> & {
+    /** À partir de 1. */
+    photo: number;
+    /** En pixels de la photo envoyée ; frames.ts la borne. */
+    boite: { x1: number; y1: number; x2: number; y2: number };
+  })[];
+}
+
+/** Les étapes d'une recette, traduites (I21). Vide : l'anglais reste. */
+export interface AiSteps {
+  etapes: string[];
+}
+
+/** Une recette lue sur une page (I22), en grammes crus pour toute la recette. */
+export interface AiLink {
+  statut: 'ok' | 'pas_de_recette' | 'illisible';
+  message: string;
+  titre: string;
+  portions: number;
+  portions_estimees: boolean;
+  /** 0 : la page ne le dit pas. */
+  minutes: number;
+  ingredients: (Pick<AiLine, 'nom' | 'termes' | 'etat' | 'grammes'> & { quantite: string })[];
+}
+
 /** Une étiquette recopiée : la seule réponse qui porte des calories. */
 export interface AiLabel {
   statut: 'ok' | 'illisible';

@@ -8,7 +8,7 @@ import { BackupError, backupName, backupStatus, describe, inspect, looksLikeSqli
 import type { Db } from './db.ts';
 import { createFood } from './foods.ts';
 import { addFood, createEntry, dayView, entryView, removeEntry } from './journal.ts';
-import { openSchema, type Migration } from './migrate.ts';
+import { type Migration, MIGRATIONS, openSchema, SCHEMA_VERSION } from './migrate.ts';
 import { openNode } from './node.ts';
 import { readState, writeState } from './state.ts';
 import { saveTargets } from './targets.ts';
@@ -182,10 +182,11 @@ test('D7 un fichier abîmé est refusé', async () => {
 
 test('D7 un fichier trop récent est refusé, un plus ancien passe par les migrations', async () => {
   const migrations: Migration[] = [
-    { to: 2, sql: "ALTER TABLE water ADD COLUMN note TEXT NOT NULL DEFAULT 'vide'" },
-    { to: 3, sql: 'CREATE TABLE mood (day TEXT PRIMARY KEY, word TEXT NOT NULL) STRICT' },
+    ...MIGRATIONS,
+    { to: SCHEMA_VERSION + 1, sql: "ALTER TABLE water ADD COLUMN note TEXT NOT NULL DEFAULT 'vide'" },
+    { to: SCHEMA_VERSION + 2, sql: 'CREATE TABLE mood (day TEXT PRIMARY KEY, word TEXT NOT NULL) STRICT' },
   ];
-  const old = await filled(['2026-03-03'], { migrations: [] });
+  const old = await filled(['2026-03-03']);
   await old.run("INSERT INTO water (day, ml) VALUES ('2026-03-03', 500)");
   const recent = await filled(['2026-12-24'], { migrations });
   await recent.run("INSERT INTO mood VALUES ('2026-12-24', 'bien')");

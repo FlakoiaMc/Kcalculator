@@ -29,6 +29,12 @@ export function macroIn(eaten: Eaten | null, key: 'protein' | 'carbs' | 'fat'): 
   return `${unknown ? 'au moins ' : ''}${fmtGrams(eaten[key])}`;
 }
 
+/** « 18 au 24 décembre » : une période, sans redire le mois qui ne change pas (S16). */
+export function datesText(from: string, to: string, today: string): string {
+  const [first, last] = [from, to].map((day) => dayLong(day, today).split(' ').slice(1)) as [string[], string[]];
+  return `${from.slice(0, 7) === to.slice(0, 7) ? first[0] : first.join(' ')} au ${last.join(' ')}`;
+}
+
 /** « 17 déc. », sous un axe ; avec l'année si ce n'est pas celle d'aujourd'hui. */
 export function shortDay(day: string, today: string): string {
   const [year, month, date] = day.split('-');

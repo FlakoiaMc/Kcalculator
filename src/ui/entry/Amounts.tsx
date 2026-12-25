@@ -4,10 +4,10 @@ import { round } from '../../core/numbers.ts';
 import { macroShares } from '../../core/shares.ts';
 import type { Totals } from '../../core/types.ts';
 import { sumText } from '../home/amounts.ts';
-import { Icon, MACROS, MINORS, Panel, StatCard, StatRow, type Macro } from '../kit/index.ts';
+import { Icon, MACROS, MINORS, Panel, StatCard, StatRow } from '../kit/index.ts';
 import styles from './Entry.module.css';
 
-/** Les valeurs d'un repas, d'une portion ou d'un produit : les mêmes cartes partout. */
+/** Les valeurs d'une portion ou d'un produit : les mêmes cartes partout. Celles d'un repas : EntryTotals. */
 
 /** « au moins 1 140 kcal » : le nombre en très grand, les mots en petit. */
 export function BigKcal({ text }: { text: string }) {
@@ -45,14 +45,8 @@ interface SumProps {
   lines: number;
 }
 
-interface MacroCardsProps extends SumProps {
-  /** La macro dont les lignes montrent leur part (J21). */
-  macro?: Macro | undefined;
-  onMacro?: (macro: Macro | undefined) => void;
-}
-
 /** Une carte par macro ; l'anneau : sa part dans les calories. */
-export function MacroCards({ total, lines, macro, onMacro }: MacroCardsProps) {
+export function MacroCards({ total, lines }: SumProps) {
   const shares = macroShares(total);
   return (
     <StatRow>
@@ -60,7 +54,7 @@ export function MacroCards({ total, lines, macro, onMacro }: MacroCardsProps) {
         const text = sumText(fmtGrams, total[key], total[`${key}_unknown`], lines);
         const share = shares && `${fmt(round(100 * shares[key]))}\u00a0%`;
         const atLeast = text.startsWith('au moins ');
-        const card = (
+        return (
           <StatCard
             key={key}
             label={label}
@@ -71,19 +65,6 @@ export function MacroCards({ total, lines, macro, onMacro }: MacroCardsProps) {
             tone={key}
             icon={key}
           />
-        );
-        if (!onMacro) return card;
-        return (
-          <button
-            key={key}
-            type="button"
-            className={styles.macro}
-            aria-pressed={macro === key}
-            aria-label={[label, text, share && `${share} des calories`].filter(Boolean).join(', ')}
-            onClick={() => onMacro(macro === key ? undefined : key)}
-          >
-            {card}
-          </button>
         );
       })}
     </StatRow>
@@ -100,7 +81,7 @@ export function MinorCard({ total, lines }: SumProps) {
           const [, before, grams] = /^(au moins )?(.*)$/.exec(text)!;
           return (
             <div key={key} className={styles.minor}>
-              <span className={styles[key]} data-decor>
+              <span className={styles.guide} data-decor>
                 <Icon name={key} size="1.1rem" />
               </span>
               <p>

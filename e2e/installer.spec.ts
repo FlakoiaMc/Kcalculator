@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './app.ts';
+import { openApp, plus } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
@@ -12,7 +12,6 @@ const OTHERS = {
 };
 
 const title = (page: Page) => page.getByRole('heading', { name: 'Installe KCalculator' });
-const add = (page: Page) => page.getByRole('button', { name: 'Ajouter', exact: true });
 
 test.describe('dans Safari', () => {
   test.use({ userAgent: SAFARI, serviceWorkers: 'allow' });
@@ -30,6 +29,17 @@ test.describe('dans Safari', () => {
     await expect(steps.locator('svg')).toHaveCount(3);
     await expect(page.getByRole('button')).toHaveCount(0);
     await checkScreen(page, 'installer-safari');
+  });
+
+  test('E1 E5 l’écran Installer est crème et en Manrope, même sur un iPhone en sombre', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openApp(page);
+    await expect(title(page)).toHaveCSS('font-size', /^28(\.\d+)?px$/);
+    await expect(title(page)).toHaveCSS('font-weight', '800');
+    await expect(page.getByRole('main')).toHaveCSS('background-color', 'rgb(250, 247, 242)');
+    expect(await page.evaluate(async () => (await document.fonts.ready, [...document.fonts].map(({ family, status }) => `${family} ${status}`)))).toEqual([
+      expect.stringMatching(/^"?Manrope"? loaded$/),
+    ]);
   });
 
   test('D10 Safari sur iPhone : aucune base ouverte, rien d’écrit', async ({ page }) => {
@@ -51,7 +61,7 @@ test.describe('dans Safari', () => {
   test('D10 ouverte depuis l’écran d’accueil de l’iPhone, l’appli s’affiche', async ({ page, context }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
     await openApp(page);
-    await expect(add(page)).toBeVisible();
+    await expect(plus(page)).toBeVisible();
     await page.close();
 
     const next = await context.newPage();
@@ -60,7 +70,7 @@ test.describe('dans Safari', () => {
       window.matchMedia = (query) => (query === '(display-mode: standalone)' ? ({ matches: true } as MediaQueryList) : ask(query));
     });
     await openApp(next);
-    await expect(add(next)).toBeVisible();
+    await expect(plus(next)).toBeVisible();
   });
 });
 
@@ -76,7 +86,27 @@ for (const [name, userAgent] of Object.entries(OTHERS))
     });
   });
 
+test('E1 E2 partie 16 déjà ouverte ailleurs, ou arrêtée : les écrans de démarrage ont le crème et les textes de l’appli', async ({ page, context }) => {
+  await openApp(page, { storage: 'opfs' });
+  await expect(plus(page)).toBeVisible();
+  const second = await context.newPage();
+  const look = async (title: string, name: string) => {
+    const heading = second.getByRole('heading', { name: title });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCSS('font-size', /^28(\.\d+)?px$/);
+    await expect(second.getByRole('main')).toHaveCSS('background-color', 'rgb(250, 247, 242)');
+    await checkScreen(second, name);
+  };
+  await second.goto('./');
+  await look('KCalculator est déjà ouverte ailleurs.', 'demarrage-ailleurs');
+  await page.close();
+  await second.route('**/*.wasm', (route) => route.abort());
+  await second.getByRole('button', { name: 'Réessayer' }).click();
+  await look("KCalculator s'est arrêtée.", 'demarrage-arretee');
+  await expect(second.getByText('Écran : Démarrage')).toBeVisible();
+});
+
 test('D10 ailleurs que sur un iPhone, l’appli s’ouvre dans le navigateur', async ({ page }) => {
   await openApp(page);
-  await expect(add(page)).toBeVisible();
+  await expect(plus(page)).toBeVisible();
 });

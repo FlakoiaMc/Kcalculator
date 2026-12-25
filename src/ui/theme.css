@@ -1,61 +1,120 @@
-/* Couleurs, mesures et remises à zéro (plan, partie 4). Le thème suit iOS. */
-:root {
-  color-scheme: light dark;
-  --bg: #f4f4f5;
-  --card: #ffffff;
-  /* Posé sur --fill : le choix actif. En sombre, plus clair que sa piste, sinon il paraît enfoncé. */
-  --raised: #ffffff;
-  --fill: #e9e9ec;
-  --line: #e4e4e7;
-  --text: #09090b;
-  --text-2: #52525b;
-  --accent: #ff6b00;
-  --on-accent: #09090b;
-  /* Barres et points seulement, jamais du texte. */
-  --protein: #ff6b00;
-  --carbs: #10b981;
-  --fat: #fbbf24;
-  --fiber: #8b5cf6;
-  --sugars: #f472b6;
-  --salt: #94a3b8;
-  /* La piste d'un anneau : sa couleur, très pâle. */
-  --protein-soft: #ffe9d9;
-  --carbs-soft: #dbf5ec;
-  --fat-soft: #fef5de;
-  --fiber-soft: #ece5fe;
-  --sugars-soft: #fde8f2;
-  --salt-soft: #e8ecf1;
+/* Les jetons du design (partie 6 du PRD), à l'identique de doc/specs/v2/maquettes/jetons.css : theme.test.ts y veille. Puis les remises à zéro. */
+@font-face {
+  font-family: 'Manrope';
+  src: url('/manrope.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+}
 
-  /* Une carte se détache par son ombre ; en sombre, par un filet. */
-  --radius: 24px;
-  --shadow: 0 1px 2px rgb(9 9 11 / 0.05), 0 8px 24px rgb(9 9 11 / 0.06);
-  /* Une lueur aux couleurs de la marque, en haut des onglets. */
-  --glow: radial-gradient(130% 22rem at 50% -7rem, rgb(255 107 0 / 0.13), transparent);
-  --page: 16px;
+:root {
+  color-scheme: light;
+  --bg: #FAF7F2;
+  --card: #FFFFFF;
+  --raised: #FFFFFF;
+  --fill: #F3EADF;
+  --line: #EDE4D9;
+  --text: #26222E;
+  --text-2: #6B6271;
+  --accent: #F7A36C;
+  --on-accent: #26222E;
+  --empty: #FAF7F2;
+  --empty-line: #DCD2C5;
+  --morning-tile: #F4E1A8;
+  --morning: #EFCB6B;
+  --morning-text: #664B04;
+  --noon-tile: #C6DEE9;
+  --noon: #94C3DB;
+  --noon-text: #1D5069;
+  --evening-tile: #CFD0E8;
+  --evening: #918FCD;
+  --evening-text: #423F88;
+  --evening-icon: #6F6CB8;
+  --protein-tile: #F2CDCE;
+  --protein: #E28D94;
+  --protein-text: #8A2F3E;
+  --protein-icon: #CC5D69;
+  --carbs-tile: #D6DBB4;
+  --carbs: #9FAE5E;
+  --carbs-text: #47541A;
+  --carbs-icon: #74853A;
+  --fat-tile: #EAD8BF;
+  --fat: #C0935C;
+  --fat-text: #5B3F14;
+  --fat-icon: #A0743A;
+  --guide-tile: #F0E6DA;
+  --guide: #6B6271;
+  --guide-text: #55505C;
+  --guide-icon: #6B6271;
+  --pastel-peach: #F5D7BE;
+  --pastel-rose: #F2CDCE;
+  --pastel-sage: #D6DBB4;
+  --pastel-lavender: #CFD0E8;
+  --pastel-butter: #F4E1A8;
+  --pastel-sky: #C6DEE9;
+  --pastel-hazelnut: #EAD8BF;
+  --on-peach: #87420F;
+  --on-rose: #8A2F3E;
+  --on-sage: #47541A;
+  --on-lavender: #423F88;
+  --on-butter: #664B04;
+  --on-sky: #1D5069;
+  --on-hazelnut: #5B3F14;
+  --over: repeating-linear-gradient(-45deg, #26222E 0 4px, #FAF7F2 4px 6px);
+  --glow: radial-gradient(130% 400px at 50% -130px, rgba(244,168,114,.36), rgba(244,168,114,0));
+  --t-giant: 800 4rem/1 var(--font);
+  --t-giant-tracking: -0.05em;
+  --t-big: 800 2.8235rem/1 var(--font);
+  --t-big-tracking: -0.05em;
+  --t-screen: 800 1.6471rem/1.12 var(--font);
+  --t-screen-tracking: -0.03em;
+  --t-title: 800 1.4706rem/1.12 var(--font);
+  --t-title-tracking: -0.03em;
+  --t-number: 800 1.2353rem/1.3 var(--font);
+  --t-number-tracking: -0.03em;
+  --t-section: 800 1.1176rem/1.3 var(--font);
+  --t-section-tracking: -0.01em;
+  --t-strong: 800 0.9412rem/1.3 var(--font);
+  --t-strong-tracking: -0.01em;
+  --t-body: 700 0.8824rem/1.3 var(--font);
+  --t-body-tracking: -0.01em;
+  --t-quiet: 600 0.7647rem/1.3 var(--font);
+  --t-quiet-tracking: -0.01em;
+  --t-small: 600 0.7059rem/1.3 var(--font);
+  --t-small-tracking: -0.01em;
+  --t-tab: 700 0.6471rem/1.3 var(--font);
+  --t-tab-tracking: -0.01em;
+  --font: 'Manrope', -apple-system, system-ui, sans-serif;
+  --radius-sheet: 34px;
+  --radius-section: 30px;
+  --radius-card: 26px;
+  --radius-tile: 24px;
+  --radius-thumb: 18px;
+  --radius-block: 5px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(74,52,30,.05), 0 10px 26px rgba(74,52,30,.08);
+  --shadow-bar: 0 0 0 1px #EDE4D9, 0 8px 24px rgba(56,34,14,.12);
+  --shadow-plus: 0 10px 22px rgba(214,122,62,.38);
+  --shadow-band: 0 8px 22px rgba(74,52,30,.10);
+  --shadow-sheet: 0 -14px 40px rgba(30,18,8,.22);
+  --veil: rgba(38,26,18,.42);
+  --size-page: 16px;
+  --size-gap: 10px;
+  --size-touch: 44px;
+  --size-button: 54px;
+  --size-plus: 64px;
+  --size-tabbar: 64px;
+  --size-thumb: 84px;
+  --size-plate: 296px;
+
+  /* L'ombre d'une assiette et d'un aliment détouré : sa taille suit la leur (picture/Picture.module.css). */
+  --shade-plate: rgba(56,34,14,.45);
+  --shade-cutout: rgba(56,34,14,.24);
+
+  /* Ce que les maquettes ne disent pas. */
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --safe-top: env(safe-area-inset-top, 0px);
   /* Zéro quand le clavier est ouvert : Shell.module.css. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #09090b;
-    --card: #18181b;
-    --raised: #48484f;
-    --fill: #27272a;
-    --line: #2e2e33;
-    --text: #fafafa;
-    --text-2: #a1a1aa;
-    --shadow: 0 0 0 1px var(--line);
-    --protein-soft: #4b2a15;
-    --carbs-soft: #163b31;
-    --fat-soft: #4a3d1d;
-    --fiber-soft: #33284f;
-    --sugars-soft: #4a2638;
-    --salt-soft: #2f363f;
-    --glow: radial-gradient(130% 22rem at 50% -8rem, rgb(255 107 0 / 0.13), transparent);
-  }
 }
 
 *,
@@ -64,14 +123,18 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  /* « font » remet les chiffres à leur largeur naturelle : ici, partout, ils s'alignent. */
+  font-variant-numeric: tabular-nums !important;
 }
 
 html {
   font: 17px system-ui, sans-serif;
-  /* iOS : police et taille de texte réglées par l'utilisateur. Tout le reste est en rem. */
+  /* iOS : la taille de texte réglée par l'utilisateur. Tout le reste est en rem. */
   font: -apple-system-body;
+  font-family: var(--font);
+  font-weight: 500;
   line-height: 1.35;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -124,7 +187,6 @@ textarea {
   min-width: 0;
   /* Sous 16 px, Safari zoome en entrant dans le champ. */
   font-size: max(16px, 1rem);
-  font-variant-numeric: inherit;
   -webkit-user-select: text;
   user-select: text;
 }

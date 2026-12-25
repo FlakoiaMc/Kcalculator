@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { AiLabel } from '../src/core/ai.ts';
-import { addFood, openApp } from './app.ts';
+import { addFood, openApp, plus } from './app.ts';
 import { fakeClaude, lostNetwork, meal, nothing, type ClaudeCall } from './claude.ts';
 import { checkScreen } from './ecran.ts';
 
@@ -10,7 +10,7 @@ const seed = async () => {};
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Chercher un aliment' });
 const main = (page: Page) => page.getByRole('main');
-const entry = (page: Page) => page.getByRole('region', { name: 'Entrée' });
+const entry = (page: Page) => page.getByRole('region', { name: 'Repas', exact: true });
 const card = (page: Page, name: string) => main(page).getByRole('listitem').filter({ hasText: name });
 const say = async (page: Page, what: string, where = page.locator('#root')) => {
   if (process.env.VOIR) console.log(`--- ${what}\n${(await where.innerText()).replace(/\n+/g, ' | ')}`);
@@ -23,9 +23,9 @@ const with1 = (reply: (call: ClaudeCall, n: number) => object | Promise<object>)
 };
 
 async function detail(page: Page, text: string) {
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await field(page).fill(text);
-  await button(page, "Détailler avec l'IA").click();
+  await button(page, 'Détailler avec Claude').click();
 }
 async function picture(page: Page, colour = '#c84') {
   const base64 = await page.evaluate((colour) => {
@@ -139,11 +139,11 @@ test('I12 deux photos à la suite : chaque réponse va à sa photo', async ({ pa
     return n === 0 ? RICE : meal({ nom: 'pomme', etat: 'cru', grammes: 200 });
   }));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
-  await shoot(page, 'Photo', '#ff0000');
+  await plus(page).click();
+  await shoot(page, 'Photo du plat', '#ff0000');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await button(page, 'Ajouter').click();
-  await shoot(page, 'Photo', '#0000ff');
+  await plus(page).click();
+  await shoot(page, 'Photo du plat', '#0000ff');
   await expect(main(page).getByRole('listitem')).toHaveCount(2);
   await say(page, 'deux photos');
   release();
@@ -214,10 +214,10 @@ test('I12 J15 supprimée pendant son analyse, puis « Annuler » : l’entrée r
 test('I5 J15 une photo supprimée puis rétablie garde sa photo', async ({ page, context }) => {
   await fakeClaude(page, with1(() => RICE));
   await openApp(page, { now, seed });
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await context.setOffline(true);
-  await button(page, 'Ajouter').click();
-  await shoot(page, 'Photo');
+  await plus(page).click();
+  await shoot(page, 'Photo du plat');
   await expect(main(page).getByText('En attente du réseau')).toBeVisible();
   await main(page).getByRole('button', { name: /^Plus : / }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click();
@@ -273,7 +273,7 @@ test('I6 règle 1 un plat de tous les jours par la phrase : chaque ligne trouve 
   await detail(page, 'mon déjeuner');
   await expect(card(page, 'mon déjeuner')).toContainText(/\d\skcal/);
   await card(page, 'mon déjeuner').getByRole('button').first().click();
-  await expect(entry(page)).toContainText('Aliments');
+  await expect(entry(page)).toContainText(/\d aliments/);
   await say(page, 'tous les jours', entry(page));
   await expect(entry(page)).toContainText(/2 œufs|100\s?g/);
 });
@@ -283,8 +283,8 @@ test('I5 photo depuis un jour passé : elle va au jour montré', async ({ page }
   await openApp(page, { now, seed });
   await say(page, 'accueil');
   await page.getByRole('button', { name: /mercredi 23/i }).first().click();
-  await button(page, 'Ajouter').click();
-  await shoot(page, 'Photo');
+  await plus(page).click();
+  await shoot(page, 'Photo du plat');
   await expect(page.getByRole('dialog')).toBeHidden();
   await say(page, 'hier');
   await expect(main(page).getByRole('listitem').first()).toContainText(/\d\skcal/);
@@ -309,7 +309,7 @@ for (const [name, reply] of LABELS)
   test(`I15 étiquette ${name} : on peut finir à la main`, async ({ page, context }) => {
     await fakeClaude(page, () => reply ?? LABEL);
     await openApp(page, { now, seed });
-    await button(page, 'Ajouter').click();
+    await plus(page).click();
     if (!reply) await context.setOffline(true);
     if (reply) await shoot(page, 'Étiquette');
     else {
@@ -366,7 +366,7 @@ test('I15 P7 l’étiquette d’un produit, laissée, ne passe pas au produit su
   await page.route('https://world.openfoodfacts.org/**', (route) => route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, json: { status: 'failure' } }));
   await fakeClaude(page, () => LABEL);
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await labelOf(page, CODES[0]);
   await shoot(page, "Prendre l'étiquette en photo");
@@ -385,7 +385,7 @@ test('I15 passer un instant dans une autre appli pendant la lecture : la photo n
   let hang = true;
   await fakeClaude(page, () => (hang ? new Promise<object>(() => {}) : LABEL));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await shoot(page, 'Étiquette');
   await expect(page.getByText("Lecture de l'étiquette…")).toBeVisible();
   await page.waitForTimeout(500);
@@ -411,7 +411,7 @@ test('I15 au retour, le réseau manque encore : « Lecture interrompue. », et �
   let hang = true;
   await fakeClaude(page, () => (hang ? new Promise<object>(() => {}) : LABEL));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await shoot(page, 'Étiquette');
   await expect(page.getByText("Lecture de l'étiquette…")).toBeVisible();
   const show = (state: string) => page.evaluate((state) => {
@@ -454,7 +454,8 @@ test('I14 pendant l’attente d’une correction, une ligne retirée et une ajou
   await button(page, 'Corriger').click();
   await page.getByRole('dialog').getByRole('textbox').fill('deux fois plus de comté');
   await page.getByRole('dialog').getByRole('button', { name: 'Envoyer' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Tu peux fermer');
+  await page.getByRole('dialog').getByText('Fermer', { exact: true }).click(); // et non la poignée, qui a le même nom
   await entry(page).getByRole('button', { name: /^Plus : Pomme/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /Retirer|Supprimer/ }).click();
   await expect(entry(page)).not.toContainText('Pomme');
@@ -479,7 +480,7 @@ test('I12 la clé retirée pendant qu’un repas attend : la carte le dit au ret
   await fakeClaude(page, with1(() => RICE));
   const networkBack = await lostNetwork(page);
   await openApp(page, { now, seed });
-  await expect(button(page, 'Ajouter')).toBeVisible();
+  await expect(plus(page)).toBeVisible();
   await detail(page, 'plat de mamie');
   await expect(card(page, 'plat de mamie')).toContainText('En attente du réseau');
   await page.evaluate(() => localStorage.removeItem('kcal.key'));
@@ -512,7 +513,7 @@ test('I12 l’appli passée derrière pendant l’envoi, puis devant : l’analy
 test('I5 deux fois la même photo d’affilée, et un fichier qui n’est pas une image', async ({ page }) => {
   await fakeClaude(page, with1(() => RICE));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page, 'Photothèque').click()]);
   await chooser.setFiles({ name: 'faux.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('pas une image') });
   await page.waitForTimeout(800);
@@ -545,7 +546,7 @@ test('I6 I10 une marque donnée, déjà utilisée : le produit de la marque pass
   } } }));
   await fakeClaude(page, with1(() => meal({ nom: 'skyr', marque: "Siggi's", etat: 'inconnu', grammes: 200 }, { nom: 'yaourt nature', marque: 'Zorblax', etat: 'inconnu', grammes: 100 })));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await button(page, 'Code-barres').click();
   await button(page, 'Taper le code').click();
   await page.locator('input[inputmode=numeric]').fill('3017620422003');
@@ -564,11 +565,11 @@ test('I12 règle 6 Claude surchargé, réseau présent : l’attente ne se dit p
   const calls = await fakeClaude(page, () => ({ fail: { status: 529 } }));
   await openApp(page, { now, seed });
   await detail(page, 'plat de mamie');
-  for (const wait of [6_000, 21_000]) {
-    await page.waitForTimeout(400);
-    await page.clock.runFor(wait);
-  }
-  await expect.poll(() => calls.length).toBe(3);
+  // L'horloge avance jusqu'au troisième appel : sur une machine chargée, l'appli met du temps à programmer le suivant.
+  await expect(async () => {
+    await page.clock.runFor(3_000);
+    expect(calls.length).toBe(3);
+  }).toPass();
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => navigator.onLine)).toBe(true);
   await expect(card(page, 'plat de mamie')).not.toContainText('Analyse en cours');
@@ -639,7 +640,7 @@ test('I12 « Reprendre » touché deux fois ne part qu’une fois ; tout quitter
 test('I15 étiquette en panne passagère : l’écran n’attend pas une éternité, et « Annuler » rend la main', async ({ page }) => {
   const calls = await fakeClaude(page, () => ({ fail: { status: 529 } }));
   await openApp(page, { now, seed });
-  await button(page, 'Ajouter').click();
+  await plus(page).click();
   await shoot(page, 'Étiquette');
   await expect.poll(() => calls.length).toBe(1);
   for (let i = 0; i < 4; i++) { await page.clock.runFor(8_000); await page.waitForTimeout(200); }
@@ -647,16 +648,16 @@ test('I15 étiquette en panne passagère : l’écran n’attend pas une éterni
   await expect(button(page, 'Saisir à la main')).toBeVisible();
 });
 
-test('J20 I14 corriger une entrée à deux portions : les portions restent, le total suit', async ({ page }) => {
+test('J3 I14 corriger ma part, de deux portions : ce que Claude rend est dans ma part', async ({ page }) => {
   let correcting = false;
   await fakeClaude(page, with1(() => correcting
-    ? meal({ ligne: 1, nom: 'riz blanc', etat: 'cuit', grammes: 100 }, { ligne: 2, nom: 'comté', grammes: 30 })
+    ? meal({ ligne: 1, nom: 'riz blanc', etat: 'cuit', grammes: 100 }, { ligne: 2, nom: 'comté', grammes: 60 })
     : meal({ nom: 'riz blanc', etat: 'cuit', grammes: 200 }, { nom: 'comté', grammes: 30 })));
   await openApp(page, { now, seed });
   await detail(page, 'plat de mamie');
   await expect(card(page, 'plat de mamie')).toContainText('434'); // 310 + 123,9
   await card(page, 'plat de mamie').getByRole('button').first().click();
-  await page.getByRole('textbox', { name: 'Portions' }).fill('2');
+  await page.getByRole('textbox', { name: 'Ma part' }).fill('460'); // deux fois 230 g
   await page.keyboard.press('Enter');
   await expect(entry(page)).toContainText(/868\skcal/);
   correcting = true;
@@ -666,5 +667,5 @@ test('J20 I14 corriger une entrée à deux portions : les portions restent, le t
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Appliquer' })).toBeVisible();
   await say(page, 'deux portions, différences', page.getByRole('dialog').last());
   await page.getByRole('dialog').getByRole('button', { name: 'Appliquer' }).click();
-  await expect(entry(page)).toContainText(/558\skcal/); // (155 + 123,9) × 2
+  await expect(entry(page)).toContainText(/403\skcal/); // 155 + 247,8 : le comté n'a pas bougé
 });

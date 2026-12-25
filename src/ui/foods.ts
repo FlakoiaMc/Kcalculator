@@ -2,14 +2,14 @@ import { create } from 'zustand';
 import { prepare, type Prepared } from '../core/search.ts';
 import type { FoodItem } from '../core/types.ts';
 import type { Db } from '../db/db.ts';
-import { foodItems } from '../db/foods.ts';
+import { foodItems, type FoodCard } from '../db/foods.ts';
 import { referenceVersion } from '../db/reference.ts';
 import { DownloadError, updateReference } from '../db/updateReference.ts';
 import type { WebDatabase } from '../db/web.ts';
 import { showError } from './errors.ts';
-import { currentDb, write } from './live.ts';
+import { currentDb, refresh, write } from './live.ts';
 
-type Index = readonly Prepared<FoodItem>[];
+type Index = readonly Prepared<FoodCard>[];
 
 interface Foods {
   foods?: Index;
@@ -51,7 +51,10 @@ export async function startFoods(database: WebDatabase): Promise<void> {
   const { db } = database;
   try {
     await reload(db);
-    if (await updateReference(database)) await reload(db);
+    if (await updateReference(database)) {
+      await reload(db);
+      refresh(); // l'écran ouvert lisait la table d'avant : dans celle de la V1, aucun aliment n'a de famille (S18)
+    }
   } catch (error) {
     if (!(error instanceof DownloadError)) return showError(error);
     useIndex.setState({ offline: true });

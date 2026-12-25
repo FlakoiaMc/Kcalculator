@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Icônes dessinées pour l'appli : grille de 24, trait de 1,8, bouts ronds. */
+/** Icônes dessinées pour l'appli : grille de 24, trait de 1,9, bouts ronds. */
 const dot = (cx: number, cy: number, r = 1.5) => <circle cx={cx} cy={cy} r={r} fill="currentColor" stroke="none" />;
 /** Un pictogramme plein : au centre d'un anneau, il doit se lire à 24 px. */
 const solid = (d: string) => <path d={d} fill="currentColor" stroke="none" fillRule="evenodd" />;
@@ -114,6 +114,28 @@ const ICONS = {
       <path d="M8.4 10.2a5 5 0 0 1 7.2 0M12 11.4l1.5-3" />
     </>
   ),
+  fridge: (
+    <>
+      <rect x="6" y="3.4" width="12" height="17.2" rx="3" />
+      <path d="M6 9.8h12M9 6.2v1.4M9 12.4v2.8" />
+    </>
+  ),
+  people: (
+    <>
+      <circle cx="9.2" cy="8.4" r="3.1" />
+      <path d="M3.6 18.8a5.6 5.6 0 0 1 11.2 0M15.6 5.8a3.1 3.1 0 0 1 0 5.4M17.4 14.2a5.6 5.6 0 0 1 3 4.6" />
+    </>
+  ),
+  link: <path d="M9.4 14.6l5.2-5.2M10.8 7.2l1.5-1.5a4 4 0 0 1 5.7 5.7l-1.5 1.5M13.2 16.8l-1.5 1.5A4 4 0 0 1 6 12.6l1.5-1.5" />,
+  // Les trois sections du jour : soleil levant, soleil, lune
+  morning: <path d="M3.6 18.4h16.8M6.8 18.4a5.2 5.2 0 0 1 10.4 0M12 6.4v2.6M5 10.6l1.8 1.8M19 10.6l-1.8 1.8" />,
+  noon: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M18.2 5.8l-1.4 1.4M7.2 16.8l-1.4 1.4" />
+    </>
+  ),
+  evening: <path d="M19.4 14.4A7.8 7.8 0 1 1 9.6 4.6a6.2 6.2 0 0 0 9.8 9.8Z" />,
   // Pleins : calories, macros et autres nutriments
   flame: solid(
     'M12.6 2.6c.5 3-1 4.7-2.6 6.5-.5-.9-.8-1.5-.9-2.3C6.7 8.7 5 11.3 5 14.2c0 4 3.1 7.2 7 7.2s7-3.2 7-7.2c0-4.6-3.3-8.4-6.4-11.6Zm-.5 16.2c-1.8 0-3.1-1.3-3.1-3 0-1.9 1.5-2.9 2.7-4.7 1.7 1.6 3.4 3 3.4 4.9 0 1.6-1.3 2.8-3 2.8Z',
@@ -153,7 +175,7 @@ export function Icon({ name, size = '1.3rem' }: { name: IconName; size?: string 
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

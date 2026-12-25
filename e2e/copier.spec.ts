@@ -4,7 +4,7 @@ import { addFood, createEntry } from '../src/db/journal.ts';
 import { openApp } from './app.ts';
 import { checkScreen } from './ecran.ts';
 
-/** « Copier vers… » et « Enregistrer comme recette » : d'une carte, d'un repas, d'un jour. */
+/** « Copier vers… » et « Enregistrer comme recette » : d'une carte, d'une section, d'un jour. */
 const [TODAY, now] = ['2026-12-24', '2026-12-24T18:40'];
 
 async function rice(db: Db, time: string, name: string) {
@@ -24,13 +24,13 @@ const sheet = (page: Page) => page.getByRole('dialog', { name: 'Copier vers' });
 const pick = (page: Page, name: string) => sheet(page).getByRole('button', { name, exact: true }).click();
 const cards = (page: Page) => page.getByRole('main').getByRole('listitem');
 
-test('J22 un repas se copie vers plusieurs jours choisis au calendrier ; « Annuler » les vide tous', async ({ page }) => {
+test('J22 une section se copie vers plusieurs jours choisis au calendrier ; « Annuler » les vide tous', async ({ page }) => {
   await openApp(page, { now, seed: day });
   await expect(cards(page)).toHaveCount(3);
   await checkScreen(page, 'copier-accueil');
-  await button(page, 'Plus : Déjeuner').click();
+  await button(page, 'Plus : Midi').click();
   await button(page, 'Copier vers…').click();
-  await expect(sheet(page).getByText('Déjeuner')).toBeVisible();
+  await expect(sheet(page).getByText('Midi')).toBeVisible();
   await expect(button(page, 'Copier')).toBeDisabled();
   await pick(page, 'vendredi 25 décembre');
   await pick(page, 'samedi 26 décembre');
@@ -43,14 +43,15 @@ test('J22 un repas se copie vers plusieurs jours choisis au calendrier ; « Annu
   await button(page, /^dimanche 27 décembre/).click();
   await expect(cards(page)).toHaveText([/Riz blanc.*12:30/, /Riz soufflé.*13:00/]);
   await button(page, 'Annuler').click();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
   await button(page, /^vendredi 25 décembre/).click();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(button(page, "Copier d'hier")).toBeVisible(); // un jour vide, la veille non (J34)
+  await expect(cards(page)).toHaveCount(0);
 });
 
 test('J22 I16 tout le jour se copie depuis son titre, sauf une entrée en attente ; un jour vide n’a pas de ⋯', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await day(db), await createEntry(db, { day: TODAY, time: '17:00', name: 'couscous' })) });
-  await expect(button(page, 'Plus : Goûter')).toHaveCount(0); // rien d'autre qu'une attente
+  await expect(button(page, 'Plus : Soir')).toHaveCount(0); // rien d'autre qu'une attente
   await button(page, "Plus : Aujourd'hui").click();
   await button(page, 'Copier vers…').click();
   await pick(page, 'vendredi 25 décembre');
@@ -58,7 +59,7 @@ test('J22 I16 tout le jour se copie depuis son titre, sauf une entrée en attent
   await button(page, 'Copier').click();
   await expect(page.getByText('3 entrées copiées, 1 en attente laissée')).toBeVisible();
   await button(page, /^samedi 26 décembre/).click();
-  await expect(page.getByText('Rien noté.')).toBeVisible();
+  await expect(button(page, "Copier d'hier")).toBeVisible();
   await expect(page.getByRole('button', { name: /^Plus : / })).toHaveCount(0);
 });
 
@@ -70,8 +71,9 @@ test('R5 « Enregistrer comme recette », sur la carte et dans l’entrée, ouvr
   await button(page, 'Retour').click();
   await page.getByRole('button', { name: /^Riz blanc,/ }).click();
   await checkScreen(page, 'copier-entree');
-  await button(page, 'Plus : Entrée').click();
-  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText(['Copier vers…', 'Enregistrer comme recette']);
-  await button(page, 'Enregistrer comme recette').click();
+  await button(page, 'Plus : Repas').click();
+  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText(['Copier vers…', 'Enregistrer comme recette', 'Changer le jour']);
+  await page.keyboard.press('Escape');
+  await button(page, 'Enregistrer comme recette').click(); // la rangée, sous les aliments
   await expect(page.getByRole('region', { name: 'Recette' })).toBeVisible();
 });

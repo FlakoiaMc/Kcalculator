@@ -5,7 +5,7 @@ import { check } from './quality.ts';
 import type { Food, FoodInput } from './types.ts';
 
 const EMPTY = { kcal: null, protein: null, carbs: null, fat: null, fiber: null, sugars: null, salt: null };
-const food = (part: Partial<FoodInput>): FoodInput => ({ name: 'Pain maison', basis: 'g', unit: null, ...EMPTY, ...part });
+const food = (part: Partial<FoodInput>): FoodInput => ({ name: 'Pain maison', basis: 'g', unit: null, family: null, ...EMPTY, ...part });
 const field = (part: Partial<FoodInput>) => foodProblem(food(part))?.field;
 
 test('A12 seul le nom est obligatoire', () => {
@@ -48,6 +48,16 @@ test('A12 modifier reprend toute la fiche, valeurs non affichées comprises', ()
   const unit = { label: 'tranche', amount: 30, kind: 'autre', position: 0, origin: 'user' } as const;
   assert.deepEqual(inputOf(draftOf(found, [unit])), food({ kcal: 250, salt: 1.2, unit: { label: 'tranche', amount: 30 } }));
   assert.equal(inputOf(draftOf(found, [])).unit, null);
+});
+
+test('S17 la famille est facultative ; choisie, elle suit la fiche, et la modifier la reprend', () => {
+  assert.equal(foodProblem(inputOf(blankFood('Pain maison'))), null);
+  assert.equal(inputOf({ ...blankFood('Pain maison'), family: 'whole_grain' }).family, 'whole_grain');
+  const found = { ...food({}), id: 7, source: 'personal', family: 'whole_grain' } as unknown as Food;
+  assert.equal(inputOf(draftOf(found, [])).family, 'whole_grain');
+  // Une saisie laissée là par une version qui ne la connaissait pas (D4).
+  const { family, ...old } = blankFood('Pain maison');
+  assert.equal(inputOf(old as ReturnType<typeof blankFood>).family, null);
 });
 
 /** Un produit porte le motif trouvé à sa lecture ; les autres fiches se jugent sur leurs valeurs. */

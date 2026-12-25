@@ -14,7 +14,7 @@ const CODE = '3000000000001';
 const DAY = '2026-12-23';
 const NONE = { fiber: null, sugars: null, salt: null };
 const YOGURT: Product = {
-  ...{ code: CODE, name: 'Yaourt test', brand: 'Marque', basis: 'g', quality_note: null },
+  ...{ code: CODE, name: 'Yaourt test', brand: 'Marque', basis: 'g', quality_note: null, family: 'dairy', image_url: null, is_dish: 0 },
   ...{ kcal: 60, protein: 10, carbs: 4, fat: 0.2, ...NONE },
   units: [
     { label: 'part (125 g)', kind: 'autre', amount: 125, origin: 'package' },

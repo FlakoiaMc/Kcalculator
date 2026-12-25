@@ -1,7 +1,7 @@
 /* Au-dessus de la barre d'onglets et du bouton +. */
 .place {
   position: absolute;
-  inset: auto var(--page) calc(12px + 60px + 12px + var(--safe-bottom));
+  inset: auto var(--size-page) calc(24px + var(--size-tabbar) + 12px + var(--safe-bottom));
   pointer-events: none;
 }
 
@@ -17,11 +17,11 @@
   justify-content: space-between;
   gap: 0 12px;
   padding: 6px 6px 6px 18px;
-  border-radius: 28px;
+  border-radius: var(--radius-section);
   background: var(--card);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 6px 20px rgb(0 0 0 / 0.1);
+  box-shadow: var(--shadow-bar);
+  font: var(--t-body);
+  letter-spacing: var(--t-body-tracking);
   pointer-events: auto;
 }
 
@@ -35,5 +35,5 @@
 
 /* La fin de l'onglet défile jusqu'au-dessus du bandeau, même sur deux lignes. */
 [data-base]:has(.banner) [data-scroll] {
-  padding-bottom: calc(12px + 60px + 12px + 5.5rem + 24px + var(--safe-bottom));
+  padding-bottom: calc(24px + var(--size-tabbar) + 12px + 5.5rem + 24px + var(--safe-bottom));
 }

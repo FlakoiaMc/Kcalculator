@@ -2,8 +2,8 @@
   position: absolute;
   inset: 0;
   display: flex;
-  padding: calc(var(--safe-top) + 16px) var(--page) calc(var(--safe-bottom) + 16px);
-  background: rgb(0 0 0 / 0.4);
+  padding: calc(var(--safe-top) + 16px) var(--size-page) calc(var(--safe-bottom) + 16px);
+  background: var(--veil);
 }
 
 .panel {
@@ -14,14 +14,13 @@
   max-height: 100%;
   margin: auto;
   padding: 20px;
-  border-radius: 24px;
-  background: var(--card);
+  border-radius: var(--radius-section);
+  background: var(--bg);
 }
 
 .title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font: var(--t-section);
+  letter-spacing: var(--t-section-tracking);
 }
 
 .help {
@@ -34,10 +33,10 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-thumb);
   background: var(--fill);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8235rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   -webkit-user-select: text;

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Db } from './db.ts';
-import { openSchema, SCHEMA_VERSION } from './migrate.ts';
+import { MIGRATIONS, openSchema, SCHEMA_VERSION } from './migrate.ts';
+import { MIGRATION_3 } from './migration-3.ts';
 import { openNode } from './node.ts';
 import { SCHEMA } from './schema.ts';
 
@@ -18,10 +19,45 @@ test('D1 schema.ts est la copie exacte de reference/schema.sql', () => {
   assert.equal(SCHEMA, lf(reference), 'relance « npm run schema »');
 });
 
-test('D1 une base neuve reçoit seize tables, trois vues, la version et les clés étrangères', async () => {
+test('D14 migration-3.ts est la copie exacte de v2/reference/migration-3.sql', () => {
+  const source = readFileSync(new URL('../../doc/specs/v2/reference/migration-3.sql', import.meta.url), 'utf8');
+  assert.equal(MIGRATION_3, lf(source), 'relance « npm run schema »');
+  assert.equal(SCHEMA_VERSION, 3);
+});
+
+for (const from of [1, 2])
+  test(`D14 une base en version ${from} passe en version 3 sans rien perdre ; un goûter y reste un goûter`, async () => {
+    const db = openNode();
+    await openSchema(db, { migrations: MIGRATIONS.filter(({ to }) => to <= from) });
+    assert.equal(await version(db), from);
+    await db.run("INSERT INTO food (id, source, source_code, name, kcal) VALUES (1, 'off', '3017620422003', 'Pâte à tartiner', 539)");
+    await db.run("INSERT INTO entry (id, day, time, meal, name, portions) VALUES (1, '2026-12-01', '16:10', 'snack', 'Mon goûter', 1.5)");
+    await db.run("INSERT INTO entry_line (entry_id, position, food_id, name, quantity, kcal) VALUES (1, 0, 1, 'Pâte à tartiner', 20, 539)");
+    await db.run("INSERT INTO weighing (day, kg) VALUES ('2026-12-01', 80.5)");
+    await db.run("INSERT INTO recipe (name) VALUES ('Chili')");
+    const before = await db.get('SELECT * FROM day_total');
+    await openSchema(db);
+    assert.equal(await version(db), 3);
+    assert.deepEqual(await db.get('SELECT * FROM day_total'), before);
+    assert.deepEqual(await db.get('SELECT meal, from_recipe, loss_g FROM entry'), { meal: 'snack', from_recipe: null, loss_g: 0 });
+    assert.deepEqual(await db.get('SELECT quantity, from_food_id FROM entry_line'), { quantity: 20, from_food_id: null });
+    assert.deepEqual(await db.get('SELECT kcal, family, image_url, is_dish, parts_at FROM food_current'), { kcal: 539, family: null, image_url: null, is_dish: 0, parts_at: null });
+    assert.deepEqual(await db.get('SELECT kg, body_fat FROM weighing'), { kg: 80.5, body_fat: null }); // S25
+    assert.deepEqual(await db.get('SELECT source, source_ref, minutes FROM recipe'), { source: null, source_ref: null, minutes: null });
+    for (const table of ['food_part', 'recipe_star', 'stock']) assert.equal(await count(db, table), 0);
+  });
+
+test('S25 la masse grasse d’une pesée va de 3 à 60 %', async () => {
   const db = openNode();
   await openSchema(db);
-  assert.equal(await count(db, "sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"), 16);
+  for (const wrong of [2.9, 60.1]) await assert.rejects(db.run("INSERT INTO weighing VALUES ('2026-12-01', 80, ?)", [wrong]), /CHECK/);
+  await db.run("INSERT INTO weighing VALUES ('2026-12-01', 80, 18.7)");
+});
+
+test('D1 une base neuve reçoit dix-neuf tables, trois vues, la version et les clés étrangères', async () => {
+  const db = openNode();
+  await openSchema(db);
+  assert.equal(await count(db, "sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"), 19);
   assert.equal(await count(db, "sqlite_schema WHERE type = 'view'"), 3);
   assert.equal(await version(db), SCHEMA_VERSION);
   assert.equal(await foreignKeys(db), 1);

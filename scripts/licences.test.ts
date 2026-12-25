@@ -24,3 +24,8 @@ test('D8 licences.txt nomme la licence des deux bases livrées avec l’appli', 
   assert.match(text, /Ciqual[^]+CC BY 4\.0/);
   assert.match(text, /produits_fr\.sqlite[^]+ODbL/);
 });
+
+test('D8 licences.txt joint le texte de l’OFL, sous laquelle la police Manrope est embarquée', () => {
+  assert.match(text, /^== Manrope ==\s+Copyright 2018 The Manrope Project Authors/m);
+  assert.match(text, /SIL OPEN FONT LICENSE Version 1\.1[^]+OTHER DEALINGS IN THE FONT SOFTWARE\./);
+});
