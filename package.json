@@ -16,7 +16,7 @@
     "essai": "node scripts/essai.ts",
     "planche": "node scripts/planche.ts",
     "regles": "node scripts/regles.ts",
-    "verif": "npm run types && npm test && npm run build && npm run e2e",
+    "verif": "node scripts/verif.ts",
     "schema": "node scripts/sync-schema.ts",
     "icons": "node scripts/icons.ts",
     "ciqual": "node scripts/import-ciqual.ts",

@@ -48,14 +48,14 @@ export function CorrectionSheet({ entryId }: { entryId: number }) {
     }
   };
   const send = async () => {
-    if (!needsKey()) return;
+    if (!needsKey('correction')) return;
     await act((tx) => requestCorrection(tx, entryId, text.trim()));
     runAnalyses();
     setText('');
     setRewriting(false);
   };
   const retry = async () => {
-    if (!needsKey()) return;
+    if (!needsKey('correction')) return;
     await act((tx) => retryAnalysis(tx, entryId));
     runAnalyses();
   };

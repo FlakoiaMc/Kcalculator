@@ -39,13 +39,13 @@ export interface Job {
   attempts: number;
   response: string | null;
   photo_file: string | null;
-  /** 1 : `response` est déjà la seconde lecture (I18). */
+  /** 1 : plus de seconde lecture à faire, `response` l'est déjà ou elle n'a rien donné (I18). */
   checked: 0 | 1;
 }
 
 const LAST = '(SELECT MAX(id) FROM analysis WHERE entry_id = ?1)';
 const NO_LINE = 'NOT EXISTS (SELECT 1 FROM entry_line WHERE entry_id = analysis.entry_id)';
-const JOB = 'a.id, a.entry_id, a.kind, a.input_text, a.attempts, a.response, a.checked, e.photo_file FROM analysis a JOIN entry e ON e.id = a.entry_id';
+const JOB = 'a.id, a.entry_id, a.kind, a.input_text, a.attempts, a.response, (a.checked OR a.started_at IS NULL) AS checked, e.photo_file FROM analysis a JOIN entry e ON e.id = a.entry_id';
 
 // ------------------------------------------------------------- Demander
 
@@ -67,10 +67,10 @@ export const requestCorrection = (db: Db, entryId: number, text: string): Promis
     await tx.run("INSERT INTO analysis (entry_id, kind, input_text) VALUES (?, 'correction', ?)", [entryId, text]);
   });
 
-/** « Reprendre ». Sans effet sur une réponse déjà là (I13), ni sur une entrée remplie à la main entre-temps (I12). */
+/** « Reprendre ». Une réponse déjà là ne se redemande pas (I13). Sans effet sur une entrée remplie à la main entre-temps (I12). */
 export async function retryAnalysis(db: Db, entryId: number): Promise<void> {
   await db.run(
-    `UPDATE analysis SET state = 'waiting', attempts = 0, next_try_at = NULL, error = NULL
+    `UPDATE analysis SET state = IIF(state = 'cancelled' AND kind <> 'correction' AND response IS NOT NULL, 'answered', 'waiting'), attempts = 0, next_try_at = NULL, error = NULL
      WHERE id = ${LAST} AND state IN ('waiting', 'failed', 'cancelled') AND (kind = 'correction' OR ${NO_LINE})`,
     [entryId],
   );
@@ -85,14 +85,14 @@ export async function cancelAnalysis(db: Db, entryId: number): Promise<void> {
 }
 
 export async function analysisOf(db: Db, entryId: number): Promise<AnalysisView | null> {
-  const row = await db.get<Omit<AnalysisView, 'answer' | 'checking' | 'checked'> & { response: string | null; checked: 0 | 1 }>(
-    `SELECT id, kind, state, input_text AS text, attempts, error, response, checked FROM analysis WHERE id = ${LAST}`,
+  const row = await db.get<Omit<AnalysisView, 'answer' | 'checking' | 'checked'> & { response: string | null; checked: 0 | 1; alone: 0 | 1 }>(
+    `SELECT id, kind, state, input_text AS text, attempts, error, response, checked, started_at IS NULL AS alone FROM analysis WHERE id = ${LAST}`,
     [entryId],
   );
   if (!row) return null;
-  const { response, checked, ...rest } = row;
+  const { response, checked, alone, ...rest } = row;
   const reading = rest.state === 'running' || rest.state === 'answered';
-  const checking = reading && response !== null && (rest.state === 'running' || rest.error !== null || checked === 1);
+  const checking = reading && response !== null && (rest.state === 'running' || rest.error !== null || checked === 1 || alone === 1);
   const view = { ...rest, checking, checked: checked === 1 };
   const settled = view.state === 'answered' || view.state === 'done';
   return { ...view, answer: settled ? answerIn(response) : null };
@@ -165,9 +165,9 @@ export async function startCheck(db: Db, id: number, now: string): Promise<boole
   return changes > 0;
 }
 
-/** La seconde lecture n'a rien donné : retour à la première. `error` : ce qui la fait attendre, null si on s'en passe. */
+/** La seconde lecture n'a rien donné : retour à la première. `error` : ce qui la fait attendre, null si on s'en passe ; l'heure de départ s'efface alors, pour qu'une appli tuée ne la repaie pas. */
 export async function leaveCheck(db: Db, id: number, error: string | null): Promise<void> {
-  await db.run("UPDATE analysis SET state = 'answered', error = ? WHERE id = ? AND state = 'running'", [error, id]);
+  await db.run("UPDATE analysis SET state = 'answered', error = ?1, started_at = IIF(?1 IS NULL, NULL, started_at) WHERE id = ?2 AND state = 'running'", [error, id]);
 }
 
 /** Remet à plus tard. `counted` : l'appel est parti ; sans réseau, l'essai ne compte pas. */
@@ -182,17 +182,18 @@ export async function failAnalysis(db: Db, id: number, error: string): Promise<v
   await db.run("UPDATE analysis SET state = 'failed', error = ? WHERE id = ? AND state IN ('running', 'answered')", [error, id]);
 }
 
-/** Les lignes et « done » d'un seul coup. `foodIds` : l'aliment de chaque ligne de la réponse, null si aucun ne convient. */
-export const fillEntry = (db: Db, id: number, answer: AiAnalysis, foodIds: readonly (number | null)[]): Promise<void> =>
+/** Les lignes et « done » d'un seul coup. `foodIds` : l'aliment de chaque ligne de la réponse, null si aucun ne convient. Rend faux si plus rien ne l'attend. */
+export const fillEntry = (db: Db, id: number, answer: AiAnalysis, foodIds: readonly (number | null)[]): Promise<boolean> =>
   db.tx(async (tx) => {
     const { changes } = await tx.run(`UPDATE analysis SET state = 'done', error = NULL WHERE id = ? AND state = 'answered' AND ${NO_LINE}`, [id]);
-    if (!changes) return;
+    if (!changes) return false;
     const { entry_id, kind } = (await tx.get<{ entry_id: number; kind: Job['kind'] }>('SELECT entry_id, kind FROM analysis WHERE id = ?', [id]))!;
     // Une phrase garde ses lignes comme elles ont été dites ; une photo passe les contrôles d'I18.
     const lines = kind === 'photo' ? tidyLines(answer.lignes, foodIds) : answer.lignes.map((line, rank) => ({ line, rank, foodId: foodIds[rank] ?? null }));
     for (const { rank, line, foodId } of lines) await writeLine(tx, entry_id, rank, line, foodId);
     // Une phrase est déjà le nom de son entrée (I4) ; une photo n'en a pas.
     await tx.run("UPDATE entry SET needs_review = 1, name = IIF(name = '', ?, name) WHERE id = ?", [answer.nom_entree, entry_id]);
+    return true;
   });
 
 const ORIGINS: Record<AiLine['origine'], LineOrigin> = { donnee: 'given', vue: 'seen', supposee: 'assumed' };

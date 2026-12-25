@@ -16,7 +16,7 @@ import { DemoHome } from './DemoHome.tsx';
 import { Crash, DemoKit } from './DemoKit.tsx';
 
 /**
- * Tout le kit, en développement seulement : `npm run dev`, puis /kcalculator/src/ui/gallery/.
+ * Tout le kit, en développement seulement : `npm run dev`, puis /Kcalculator/src/ui/gallery/.
  * Aucune base : des données inventées, en mémoire ; les brouillons, dans sessionStorage.
  * `?tab=progress` : les composants un par un ; `?text=200` : texte à 200 % ; `?tabs=1` : sans barre d'onglets.
  */

@@ -260,7 +260,7 @@ function PlanView({ plan }: { plan: Plan | null }) {
       <p className={styles.after}>Tu pourras tout changer dans Cibles.</p>
       {!hasKey && (
         <List>
-          <Row icon="key" title="Photo et phrase" detail="Elles demandent une clé, à ajouter dans Réglages." />
+          <Row icon="key" title="Photo et étiquette" detail="Claude les lit, avec une clé à ajouter dans Réglages." />
         </List>
       )}
       <p className={styles.note}>Calcul à 12 % près. Il ne remplace pas un avis médical.</p>

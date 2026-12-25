@@ -24,7 +24,7 @@ export function Pending({ entry, analysis }: { entry: Entry; analysis: AnalysisV
   const status = open ? progress : analysis?.state === 'failed' ? analysis.error || "L'analyse n'a pas abouti." : 'Rien noté.';
 
   const retry = async () => {
-    if (!needsKey()) return;
+    if (!needsKey(analysis?.kind)) return;
     await write((db) => retryAnalysis(db, entry.id));
     runAnalyses();
   };

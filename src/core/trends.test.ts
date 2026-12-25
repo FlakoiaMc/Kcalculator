@@ -12,7 +12,7 @@ const fact = (day: string, part: Partial<DayFact> = {}) =>
   }) as DayFact;
 const budget = (kcal: number) => ({ kcal, protein: 100, carbs: 200, fat: 50 }) as Budget;
 
-test('S2 le chemin vers le poids visé, de la première pesée à la dernière, à la perte comme à la prise', () => {
+test('S14 S2 le chemin vers le poids visé, de la première pesée à la dernière, à la perte comme à la prise', () => {
   assert.equal(goalShare(84, 80, 76), 0.5);
   assert.equal(goalShare(60, 63, 66), 0.5);
   assert.equal(goalShare(84, 85, 76), 0);
@@ -20,7 +20,7 @@ test('S2 le chemin vers le poids visé, de la première pesée à la dernière, 
   assert.equal(goalShare(76, 77, 76), null);
 });
 
-test('S2 variations : face à la dernière pesée d’avant la période, null si elle manque ou date trop', () => {
+test('S14 S2 variations : face à la dernière pesée d’avant la période, null si elle manque ou date trop', () => {
   const list = [
     { day: '2026-07-01', kg: 87 },
     { day: '2026-09-12', kg: 86 },
@@ -36,7 +36,7 @@ test('S2 variations : face à la dernière pesée d’avant la période, null si
   assert.deepEqual(changes(list.slice(4), TODAY).map(({ kg }) => kg), [null, null, null, null]);
 });
 
-test('S2 variations : 3 jours de tolérance pour 7, 7 pour 30, 15 pour 90 ; un de plus, « ? »', () => {
+test('S14 S2 variations : 3 jours de tolérance pour 7, 7 pour 30, 15 pour 90 ; un de plus, « ? »', () => {
   const from = (day: string) => [{ day, kg: 82 }, { day: TODAY, kg: 80 }];
   for (const [days, near, far] of [[7, '2026-12-14', '2026-12-13'], [30, '2026-11-17', '2026-11-16'], [90, '2026-09-10', '2026-09-09']] as const) {
     assert.equal(change(from(near), days, TODAY), -2);
@@ -47,7 +47,7 @@ test('S2 variations : 3 jours de tolérance pour 7, 7 pour 30, 15 pour 90 ; un d
 /** Les points d'un tracé : le départ, puis deux poignées et une arrivée par tronçon. */
 const drawn = (path: string) => path.match(/-?[\d.e-]+,-?[\d.e-]+/g)!.map((pair) => pair.split(',').map(Number) as [number, number]);
 
-test('S2 la courbe passe par chaque pesée, sans creux ni bosse entre deux', () => {
+test('S14 S2 la courbe passe par chaque pesée, sans creux ni bosse entre deux', () => {
   const list = [80, 80, 82, 81.9, 79, 79.1, 79.1, 84].map((y, i) => ({ x: i * i, y }));
   const all = drawn(smoothPath(list));
   assert.deepEqual(all.filter((_, i) => i % 3 === 0), list.map(({ x, y }) => [x, y]));
@@ -65,12 +65,12 @@ test('S2 deux pesées font un trait droit ; une seule, un point', () => {
   assert.equal(smoothPath([]), '');
 });
 
-test('S4 la barre garde ses kcal mesurées ; les macros s’en partagent la hauteur', () => {
+test('S15 S4 la barre garde ses kcal mesurées ; les macros s’en partagent la hauteur', () => {
   // 4 × 50 + 4 × 100 + 9 × 40 = 960 pour 1 000 mesurées.
   assert.deepEqual(split(fact(TODAY, { carbs: 100 })), { fat: 0.375, carbs: 400 / 960, protein: 200 / 960, rest: 0 });
 });
 
-test('S4 une macro inconnue laisse sa part non répartie, jamais aux autres (règle 3)', () => {
+test('S15 S4 une macro inconnue laisse sa part non répartie, jamais aux autres (règle 3)', () => {
   assert.deepEqual(split(fact(TODAY, { fat: 0, fat_unknown: 1 })), { fat: 0, carbs: 0.44, protein: 0.2, rest: 0.36 });
   assert.deepEqual(split(fact(TODAY, { protein: 0, carbs: 0, fat: 0 })), { fat: 0, carbs: 0, protein: 0, rest: 1 });
 });
@@ -81,7 +81,7 @@ test('S4 un jour incomplet a sa barre, un jour vide ou inconnu n’en a pas', ()
   assert.deepEqual(bars.map(({ kcal, partial, budget }) => [kcal, partial, budget]), [[1000, true, 1961], [null, true, null], [null, false, null]]);
 });
 
-test('S4 à 90 jours, une barre par semaine : la moyenne de ses jours complets, dans les 90 seulement', () => {
+test('S15 S4 à 90 jours, une barre par semaine : la moyenne de ses jours complets, dans les 90 seulement', () => {
   const facts = [
     fact('2026-09-24', { kcal: 9000 }), // le 91e jour
     fact('2026-09-25', { kcal: 1500 }),

@@ -196,7 +196,7 @@ test('C10 S1 « Ajuster » non plus ne pèse pas ; un poids tapé, si', async ({
   const adjust = async () => {
     await button(page, 'Ajuster').click();
     await button(page, 'Enregistrer').click();
-    await expect(page.getByRole('heading', { name: 'Estimation' })).toHaveCount(0);
+    await expect(button(page, 'Estimer mes calories'), 'enregistré : les deux écrans se sont fermés').toBeVisible();
     await button(page, 'Retour').click();
     await tab(page, 'Progrès');
   };

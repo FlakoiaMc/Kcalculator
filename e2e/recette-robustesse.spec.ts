@@ -49,6 +49,7 @@ test('J15 « Annuler » le retrait d’une ligne garde l’aliment ajouté entre
   await page.getByRole('button', { name: /^Ajouter Banane, chair/ }).first().click();
   await expect(page.getByRole('button', { name: /^\d+ aliments? ·/ })).toBeVisible();
   await button(page, 'Annuler').last().click({ timeout: 4000 });
+  await page.waitForTimeout(500); // le temps de l'écrire : une appli tuée à cet instant n'aurait rien promis
   await page.reload();
   await button(page, /^Riz blanc.*|^Pomme.*|^Oeuf.*/).first().click();
   await expect(row(page, 'Riz blanc')).toBeVisible();
@@ -169,7 +170,7 @@ const lost = async (page: Page) => {
   await openApp(page, { now, storage: 'indexeddb' });
   await expect(page.getByRole('heading', { name: 'Tes repas ne sont plus sur cet iPhone.' })).toBeVisible();
 };
-test('D9 D7 base disparue : un fichier refusé le dit, une sauvegarde ramène les repas, et ils tiennent', async ({ page }) => {
+test('D13 D9 D7 base disparue : un fichier refusé le dit, une sauvegarde ramène les repas, et ils tiennent', async ({ page }) => {
   await lost(page);
   await checkScreen(page, 'base-disparue');
   const choose = async (buffer: Buffer) => {
@@ -191,7 +192,7 @@ test('D9 D7 base disparue : un fichier refusé le dit, une sauvegarde ramène le
   await expect(card).toBeVisible();
 });
 
-test('D9 base disparue, « Repartir de zéro » : un journal vide, sans reposer la question', async ({ page }) => {
+test('D13 D9 base disparue, « Repartir de zéro » : un journal vide, sans reposer la question', async ({ page }) => {
   await lost(page);
   await button(page, 'Repartir de zéro').click();
   await expect(button(page, 'Ajouter')).toBeVisible();
@@ -267,7 +268,7 @@ for (const lasting of [false, true])
       const response = await route.fetch();
       await route.fulfill({ response, body: BREAK + (await response.text()) });
     });
-    const url = `http://localhost:${port}/kcalculator/e2e/banc/`;
+    const url = `http://localhost:${port}/Kcalculator/e2e/banc/`;
     await page.goto(url);
     const open = () => page.evaluate(async () => {
       window.database = await window.bench.openWeb({ storage: 'opfs' });

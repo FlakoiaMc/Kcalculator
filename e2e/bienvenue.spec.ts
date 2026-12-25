@@ -29,7 +29,7 @@ async function answerAll(page: Page, goal: RegExp, sessions?: string) {
   await next(page);
 }
 
-test('Partie 3, règle 7 : « Passer » mène à l’accueil, et le parcours ne revient pas', async ({ page }) => {
+test('C23 Partie 3, règle 7 : « Passer » mène à l’accueil, et le parcours ne revient pas', async ({ page }) => {
   await openApp(page, { now, welcome: true, storage: 'indexeddb' });
   await asks(page, 'Bienvenue');
   await checkScreen(page, 'bienvenue-1');
@@ -41,7 +41,7 @@ test('Partie 3, règle 7 : « Passer » mène à l’accueil, et le parcours ne 
   await expect(welcome(page)).toHaveCount(0);
 });
 
-test('Partie 3, règle 7 : le geste retour passe aussi', async ({ page }) => {
+test('C23 Partie 3, règle 7 : le geste retour passe aussi', async ({ page }) => {
   await openApp(page, { now, welcome: true, storage: 'indexeddb' });
   await asks(page, 'Bienvenue');
   await page.goBack();
@@ -49,7 +49,7 @@ test('Partie 3, règle 7 : le geste retour passe aussi', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('kcal.welcome'))).toBe('vu');
 });
 
-test('Partie 3, règle 7 : un journal déjà rempli ne montre pas le parcours', async ({ page }) => {
+test('C23 Partie 3, règle 7 : un journal déjà rempli ne montre pas le parcours', async ({ page }) => {
   await openApp(page, { now, welcome: true, seed: month });
   await expect(page.getByLabel('Ajouter', { exact: true })).toBeVisible();
   await expect(welcome(page)).toHaveCount(0);
@@ -92,7 +92,7 @@ test('C10 C13 C18 huit écrans puis le plan, et « Commencer » pose la cible', 
   await expect(welcome(page)).toContainText(/1\s961/);
   await expect(welcome(page)).toContainText(/192\sg.*136\sg.*72\sg/);
   await expect(page.getByText('Tu pourras tout changer dans Cibles.')).toBeVisible();
-  await expect(page.getByText('Elles demandent une clé, à ajouter dans Réglages.')).toBeVisible();
+  await expect(page.getByText('Claude les lit, avec une clé à ajouter dans Réglages.')).toBeVisible();
   await checkScreen(page, 'bienvenue-9');
   await button(page, 'Commencer').click();
   await expect(welcome(page)).toHaveCount(0);

@@ -74,9 +74,11 @@ export function NumberInput({ id, label, value, onChange, decimals, className, .
         justFocused.current = true;
         selectAll(event.target);
       }}
-      onClick={({ currentTarget }) => {
+      onClick={({ currentTarget: input }) => {
         // Safari pose le curseur juste après le toucher qui donne le focus : on sélectionne à nouveau, derrière lui.
-        if (justFocused.current) setTimeout(() => selectAll(currentTarget));
+        // Sauf si un chiffre est déjà tapé : sélectionné, le suivant l'effacerait.
+        const untouched = input.value;
+        if (justFocused.current) setTimeout(() => input.value === untouched && selectAll(input));
         justFocused.current = false;
       }}
       onChange={(event) => {

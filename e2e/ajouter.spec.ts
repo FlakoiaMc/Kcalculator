@@ -70,7 +70,7 @@ test('J5 un double toucher sur le + n’ajoute qu’une fois', async ({ page }) 
   await expect(button(page, /^2 aliments ·/)).toBeVisible();
 });
 
-test('J6 le + est sur chaque onglet ; hors de l’accueil, il note aujourd’hui, même si l’accueil montrait hier', async ({ page }) => {
+test('J30 J6 le + est sur chaque onglet ; hors de l’accueil, il note aujourd’hui, même si l’accueil montrait hier', async ({ page }) => {
   await openApp(page, { now, seed: async () => {} });
   const tab = (name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
   await button(page, /^mercredi 23 décembre/).click();

@@ -23,7 +23,7 @@ test('C11 la journée type est celle de golden.json ; les loisirs, à part, sont
 });
 
 /** Le tableau de la partie 13 du PRD : activité, page V1, Compendium 2024. */
-const S8 = [...readFileSync(new URL('../../doc/specs/PRD.md', import.meta.url), 'utf8').matchAll(/^\|`([\w-]+)`\|([\d,]+)\|([\d,]+)\|\d{5}\|$/gm)].map(
+const S8 = [...readFileSync(new URL('../../doc/specs/PRD v1.md', import.meta.url), 'utf8').matchAll(/^\|`([\w-]+)`\|([\d,]+)\|([\d,]+)\|\d{5}\|$/gm)].map(
   ([, id, before, after]) => ({ id, before: Number(before!.replace(',', '.')), after: Number(after!.replace(',', '.')) }),
 );
 

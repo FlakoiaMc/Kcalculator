@@ -23,7 +23,7 @@ const watch = (page: Page) =>
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: number[] }).seen);
 const TARGET = { kcal: 1961, protein: 192, carbs: 136, fat: 72 };
 
-test('visuel.md « Mouvement » : l’anneau se remplit à l’ouverture, et au premier repas du jour', async ({ page }) => {
+test('J26 visuel.md « Mouvement » : l’anneau se remplit à l’ouverture, et au premier repas du jour', async ({ page }) => {
   await watch(page);
   await openApp(page, { now, seed: async (db) => void (await saveTargets(db, TARGET, '2026-12-01')) });
   await expect(button(page, /^1.961 kcal restantes$/)).toBeVisible();
@@ -39,7 +39,7 @@ test('visuel.md « Mouvement » : l’anneau se remplit à l’ouverture, et au 
   expect(all).toEqual([...all].sort((a, b) => a - b));
 });
 
-test('visuel.md « Mouvement » : rien ne bouge si le mouvement est réduit', async ({ page }) => {
+test('J26 visuel.md « Mouvement » : rien ne bouge si le mouvement est réduit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await watch(page);
   await openApp(page, { now, seed: month });

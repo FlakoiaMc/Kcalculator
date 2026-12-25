@@ -128,21 +128,6 @@ test('règle 4, C21 le budget et le report des jours passés ne bougent pas quan
   expect(await read()).toEqual(before);
 });
 
-test('C20 retirée : un jour passé dont la cible excluait le sport garde son budget (règle « un jour passé »)', async ({ page }) => {
-  await openApp(page, {
-    now,
-    seed: async (db) => {
-      await seedDays(db);
-      await db.run("UPDATE target_period SET sport_mode = 'daily'");
-      await db.run("UPDATE setup SET sport_mode = 'daily'");
-      await db.run("INSERT INTO workout (day, time, name, net_kcal) VALUES ('2026-12-22', '18:00', 'Natation', 510)");
-    },
-  });
-  await button(page, /^mardi 22/i).first().click();
-  // Avant la revue : 1 961 + 510 − 1 800 = 671 restantes.
-  await expect(button(page, /kcal restantes$/)).toHaveAccessibleName(/^671\s*kcal restantes$/);
-});
-
 test('revue : aucun mot de séance, d’eau, de série, de jalon ou de photo de progression, sur aucun écran ni menu', async ({ page }) => {
   test.setTimeout(120_000);
   await openApp(page, { now, seed: async (db) => (await month(db), await leftovers(db)) });
@@ -319,19 +304,4 @@ test('S1 un double toucher sur « Enregistrer » ou « Peser » ne note qu’une
   await button(page, 'Annuler').click();
   await button(page, 'Choisir un poids visé').click();
   await expect(pesees(page).getByRole('list', { name: 'Décembre 2026' }).getByRole('listitem')).toHaveCount(2);
-});
-
-test('C20 retirée : un setup qui excluait le sport n’en sort pas plus bas sans le dire', async ({ page }) => {
-  await openApp(page, {
-    now,
-    seed: async (db) => {
-      await month(db);
-      // Ce que l'appli d'avant écrivait : cible sans le sport, séances ajoutées au jour.
-      await db.run("UPDATE setup SET sport_mode = 'daily', kcal = 1561, carbs = 36, origin = 'estimated'");
-      await db.run("UPDATE target_period SET sport_mode = 'daily', kcal = 1561, carbs = 36");
-    },
-  });
-  await plus(page).waitFor();
-  await page.waitForTimeout(800);
-  await expect(page.getByText(/recalculer ta cible/)).toBeVisible();
 });

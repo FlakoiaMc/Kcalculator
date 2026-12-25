@@ -12,7 +12,7 @@ const cached = (page: Page) => page.evaluate(async () => void (await navigator.s
 test.use({ serviceWorkers: 'allow' });
 test.beforeEach(({ context }) => skipWelcome(context));
 
-test('partie 15 l’appli s’ouvre sous /kcalculator/, sans rien chercher ailleurs ni rien dire à la console', async ({ page }) => {
+test('partie 15 l’appli s’ouvre sous /Kcalculator/, sans rien chercher ailleurs ni rien dire à la console', async ({ page }) => {
   const hosts = new Set<string>();
   const said: string[] = [];
   page.on('request', (request) => hosts.add(new URL(request.url()).host));
@@ -135,7 +135,7 @@ test('partie 6 manifeste en français, plein écran, icônes aux tailles annonc�
     const apple = document.querySelector<HTMLLinkElement>('link[rel=apple-touch-icon]')!;
     return { manifest, icons, apple: await size(apple.href), viewport: document.querySelector<HTMLMetaElement>('meta[name=viewport]')!.content };
   });
-  expect(found.manifest).toMatchObject({ name: 'KCalculator', lang: 'fr', display: 'standalone', start_url: '/kcalculator/', scope: '/kcalculator/' });
+  expect(found.manifest).toMatchObject({ name: 'KCalculator', lang: 'fr', display: 'standalone', start_url: '/Kcalculator/', scope: '/Kcalculator/' });
   expect(found.icons).toEqual(found.manifest.icons.map((icon: { sizes: string }) => icon.sizes));
   expect(found.manifest.icons.some((icon: { purpose?: string }) => icon.purpose === 'maskable')).toBe(true);
   expect(found.apple).toBe('180x180');

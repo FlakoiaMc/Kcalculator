@@ -54,7 +54,8 @@ const scrollTo = (page: Page, name: string) => page.getByRole('heading', { name,
 
 test('S1, S2 sans pesée : les cartes et leur action, « Peser », le champ vide, puis une pesée et son « Annuler »', async ({ page }) => {
   await open(page);
-  await expect(main(page).getByText('Encore une pesée pour tracer la courbe.')).toBeVisible();
+  await expect(main(page).getByText('La courbe se trace dès deux pesées.')).toBeVisible();
+  await expect(button(page, 'Ajouter une pesée')).toBeVisible();
   await expect(main(page).getByText('Il manque : taille, poids.')).toBeVisible();
   await expect(button(page, 'Noter un repas')).toHaveCount(1);
   await checkScreen(page, 'progres-vide');
@@ -199,4 +200,44 @@ test('S1, S2 poids et IMC côte à côte ; ni série, ni jalons, ni photos de pr
   await expect(main(page).getByRole('heading', { level: 2 })).toHaveText(['Poids', 'IMC', 'Courbe de poids', 'Calories par jour']);
   await button(page, /^Taille : 180\s*cm, modifier$/).click();
   await expect(page.getByRole('textbox', { name: 'Taille' })).toHaveValue('180');
+});
+
+test('S2 sans poids visé, pas de barre ; Poids et IMC gardent la même hauteur dans les quatre cas', async ({ page }) => {
+  const half = (name: string) => page.locator('[class*=half]').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const height = (name: string) => half(name).evaluate((el) => el.getBoundingClientRect().height);
+  for (const [name, goal, size] of [['rien', false, false], ['taille', false, true], ['vise', true, false], ['tout', true, true]] as const) {
+    await page.goto('about:blank');
+    await open(page, async (db) => {
+      if (size) await body(db);
+      await weigh(db, '2026-12-01', 82);
+      await weigh(db, TODAY, 80);
+      if (goal) await setGoalWeight(db, 76);
+    });
+    await expect(half('Poids').locator('[class*=track]'), name).toHaveCount(goal ? 1 : 0);
+    expect(await height('Poids'), name).toBeCloseTo(await height('IMC'), 0);
+    await checkScreen(page, `suivi-cartes-${name}`);
+  }
+});
+
+test('D4 un poids tapé derrière « Peser », l’appli fermée, se retrouve ; fermé exprès, il ne revient pas', async ({ page }) => {
+  const progress = () => page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  const field = page.getByRole('textbox', { name: 'Poids du jour' });
+  await open(page, (db) => weigh(db, '2026-12-20', 80));
+  await button(page, 'Peser').click();
+  await field.fill('78,4');
+  await page.waitForTimeout(400);
+  await page.reload();
+  await progress();
+  await button(page, 'Peser').click();
+  await expect(field).toHaveValue('78,4');
+  await button(page, 'Fermer').click();
+  await button(page, 'Peser').click();
+  await expect(field).toHaveValue('80');
+  await field.fill('78,4');
+  await page.getByRole('navigation').getByRole('button', { name: 'Accueil' }).click();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await progress();
+  await button(page, 'Peser').click();
+  await expect(field, 'quitté pour un autre onglet').toHaveValue('80');
 });

@@ -225,8 +225,31 @@ test('I12 429, schéma à compiler : relance, même sans retry-after', async () 
 });
 
 test('I12 délai de 60 s dépassé : relancé comme une panne passagère', async () => {
-  assert.equal((await play(choose, 'silence')).error!.reason, 'busy');
+  assert.equal((await play(() => ask('text', { text: 'riz' }), 'silence')).error!.reason, 'busy');
   assert.deepEqual(times(), [0, 65, 145]);
+});
+
+test('I7 I18 rien à temps pour la relecture ou le choix : pas de relance, leur repli sert', async () => {
+  for (const [usage, limit] of [['check', 120], ['choice', 60]] as const) {
+    calls = [];
+    const { error, seconds } = await play(() => ask(usage, { text: 'riz' }), 'silence');
+    assert.deepEqual([error!.reason, calls.length, seconds], ['busy', 1, limit]);
+  }
+});
+
+test('I18 relecture en panne : une seule relance, et vite', async () => {
+  const check = () => ask('check', { text: 'riz' });
+  for (const [reply, expected] of [
+    [fail(500), [0, 5]],
+    [fail(529), [0, 5]],
+    [fail(429, 'x', { 'retry-after': '3' }), [0, 3]],
+    [fail(429, 'x', { 'retry-after': '30' }), [0]],
+  ] as const) {
+    calls = [];
+    assert.equal((await play(check, reply)).error!.reason, 'busy');
+    assert.deepEqual(times(), expected);
+  }
+  assert.ok((await play(check, fail(529), good())).value);
 });
 
 test('I12 max_tokens : une relance à 8 000, une seule', async () => {

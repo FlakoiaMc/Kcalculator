@@ -33,10 +33,13 @@ Rien, sauf un code-barres ou un nom cherché, envoyé à Open Food Facts, et une
 
 Il faut Node 22.18 ou plus récent. Pour commencer : `npm install`, puis `npx playwright install chromium webkit`.
 
+La spec : [PRD v1](doc/specs/PRD%20v1.md), qui décrit l'appli telle qu'elle est. Les règles de travail : [CLAUDE.md](CLAUDE.md). Où on en est : [PROGRESS.md](PROGRESS.md).
+
 |Commande|Effet|
 |---|---|
 |`npm run dev`|Ouvre l'appli sur le PC|
-|`npm run verif`|Types, tests, construction, essais dans le navigateur|
+|`npm run essai -- 4210 accueil`|Types, tests, construction, et les seuls essais `e2e/accueil*`|
+|`npm run verif`|Tout, sur une copie du projet : types, tests, construction, règles du PRD, essais dans le navigateur|
 |`npm run ciqual`|Refait `public/ciqual.sqlite`|
 |`npm run pack`|Refait `public/produits_fr.sqlite` ; télécharge 1,5 Go la première fois ([détails](doc/produits.md))|
 

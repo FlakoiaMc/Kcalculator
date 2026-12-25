@@ -107,3 +107,35 @@ test('S1 l’écran s’ouvre sur la dernière pesée, son jour et l’écart de
   await expect(page.getByRole('textbox', { name: 'Poids', exact: true })).toBeFocused();
   await checkScreen(page, 'pesees-ajouter');
 });
+
+test('D4 une correction interrompue se rouvre avec son poids et sa date ; quittée ou enregistrée, elle ne revient pas', async ({ page }) => {
+  await open(page, three);
+  const field = page.getByRole('textbox', { name: 'Poids', exact: true });
+  const relaunch = async () => {
+    await page.waitForTimeout(400);
+    await page.reload();
+    await page.getByRole('navigation', { includeHidden: true }).waitFor();
+    await page.waitForTimeout(500);
+  };
+  await button(page, /^Mercredi 2 décembre/).click();
+  await field.fill('81,8');
+  await button(page, /^Date, /).click();
+  await button(page, 'jeudi 3 décembre').click();
+  await relaunch();
+  await expect(field).toHaveValue('81,8');
+  await expect(button(page, /^Date, .*3 décembre$/)).toBeVisible();
+  await button(page, 'Enregistrer').click();
+  await expect(rows(page, 'Décembre 2026').last()).toHaveText(/Jeudi 3 décembre 81,8\s*kg/);
+  await relaunch();
+  await expect(screen(page), 'enregistrée').toHaveCount(0);
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Progrès' }).click();
+  await button(page, 'Choisir un poids visé').click();
+  await button(page, 'Ajouter une pesée').click();
+  await field.fill('77');
+  await button(page, 'Retour').click();
+  await button(page, 'Choisir un poids visé').click();
+  await expect(field, 'quittée').toHaveCount(0);
+  await relaunch();
+  await expect(screen(page)).toHaveCount(0);
+});

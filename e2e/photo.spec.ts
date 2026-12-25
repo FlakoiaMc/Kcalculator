@@ -8,7 +8,7 @@ const now = '2026-12-24T12:30';
 const seed = async () => {};
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const field = (page: Page) => page.getByLabel('Chercher un aliment');
-const NO_KEY = 'Ajoute ta clé pour analyser une photo ou une phrase.';
+const NO_KEY = 'Ajoute ta clé pour analyser une photo.';
 
 /** Une photo dessinée dans la page. */
 async function drawn(page: Page) {

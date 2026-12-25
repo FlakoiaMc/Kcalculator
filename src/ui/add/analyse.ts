@@ -40,7 +40,7 @@ async function request(job: () => Promise<Parameters<typeof requestAnalysis>[1] 
 /** « Détailler avec l'IA » (I4). */
 export const analyseText = (text: string) => request(async () => ({ ...moment(), name: text, text }));
 
-/** Sans Claude (A16) : chaque aliment est le premier résultat de la recherche, et l'entrée s'ouvre pour relire. Rien ne part. */
+/** Sans Claude (A16) : chaque aliment vient de la recherche si la correspondance est sûre, et l'entrée s'ouvre pour relire. Rien ne part. */
 export async function readPhrase(text: string): Promise<void> {
   if (busy) return;
   const foods = foodsNow() ?? [];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { AiAnalysis, AiLine } from '../core/ai.ts';
-import { analysisOf, cancelAnalysis, claimAnalysis, receiveAnswer, requestAnalysis, requestCorrection, startCheck } from '../db/analysis.ts';
+import { analysisOf, cancelAnalysis, claimAnalysis, leaveCheck, receiveAnswer, requestAnalysis, requestCorrection, retryAnalysis, startCheck } from '../db/analysis.ts';
 import type { Db } from '../db/db.ts';
 import { createFood } from '../db/foods.ts';
 import { entryView, removeEntry, restore, type Snapshot } from '../db/journal.ts';
@@ -233,9 +233,76 @@ test('I18 seules les lignes nouvelles ou renommées se cherchent de nouveau', as
   const [tart, rice] = [line('tarte'), line('riz blanc')];
   reply = (usage, index) => (index === 0 ? answer(rice, tart) : usage === 'choice' ? { choix: [{ ligne: 2, candidat: 2 }] } : answer(line('beurre doux'), { ...tart, ligne: 2 }));
   await workQueue(tools);
-  assert.deepEqual(usages(), ['photo', 'choice', 'check']); // la tarte ne se départage pas deux fois
-  const checked = calls[2]!.text!.match(/^2\. tarte.*aliment de la base : (.*)$/m)![1];
-  assert.deepEqual(await lines(entry), ['Beurre doux', checked]);
+  assert.deepEqual(usages(), ['photo', 'check', 'choice']); // la tarte ne se départage qu'une fois, à la fin
+  assert.match(calls[1]!.text!, /^1\. riz blanc.*aliment de la base : Riz blanc, cuit$/m);
+  const first = calls[1]!.text!.match(/^2\. tarte.*aliment de la base : (.*) \(à confirmer\)$/m)![1]!;
+  const second = calls[2]!.text!.match(/^ {2}2\. (.*)$/m)![1]!;
+  assert.doesNotMatch(calls[2]!.text!, /riz|beurre/i);
+  assert.notEqual(second, first);
+  assert.deepEqual(await lines(entry), ['Beurre doux', second]);
+});
+
+test('I13 I18 un seul choix payé, que la relecture tarde, échoue ou soit coupée dans les options', async () => {
+  const tart = answer(line('tarte'));
+  const entry = await request('', 'a.jpg');
+  reply = (usage) => (usage === 'photo' ? tart : failure('offline'));
+  for (let i = 0; i < 3; i++) await workQueue(tools);
+  assert.deepEqual(usages(), ['photo', 'check', 'check', 'check']);
+  reply = (usage) => (usage === 'choice' ? { choix: [{ ligne: 1, candidat: 2 }] } : failure('busy'));
+  await workQueue(tools);
+  assert.deepEqual(usages().slice(4), ['check', 'choice']);
+  assert.match((await lines(entry))[0]!, /^Tarte/);
+  await writeState(db, AI_USE, { check: false });
+  calls = [];
+  await request('', 'a.jpg');
+  reply = (usage) => (usage === 'choice' ? { choix: [] } : tart);
+  await workQueue(tools);
+  assert.deepEqual(usages(), ['photo', 'choice']);
+});
+
+test('I13 I18 tuée pendant le choix, après une relecture sans résultat : elle ne se repaie pas', async () => {
+  const entry = await request('', 'a.jpg');
+  const job = (await claimAnalysis(db, now))!;
+  await receiveAnswer(db, job.id, { json: answer(line('tarte')), model: 'essai' });
+  await startCheck(db, job.id, now);
+  await leaveCheck(db, job.id, null);
+  const { checking, checked } = (await analysisOf(db, entry))!;
+  assert.deepEqual([checking, checked], [true, false]);
+  reply = () => ({ choix: [{ ligne: 1, candidat: 1 }] });
+  await workQueue(tools);
+  assert.deepEqual([usages(), (await state(entry))[0], (await analysisOf(db, entry))!.checked], [['choice'], 'done', false]);
+});
+
+test('I13 supprimée pendant le choix puis rendue : le choix ne se repaie pas', async () => {
+  const entry = await request('', 'a.jpg');
+  let before: Snapshot;
+  reply = async (usage) => {
+    if (usage !== 'choice') return answer(line('tarte', { ligne: usage === 'check' ? 1 : 0 }));
+    before = await removeEntry(db, entry);
+    return { choix: [{ ligne: 1, candidat: 1 }] };
+  };
+  await workQueue(tools);
+  await restore(db, before!);
+  await workQueue(tools);
+  assert.deepEqual([usages(), (await state(entry))[0]], [['photo', 'check', 'choice'], 'done']);
+});
+
+test('I13 « Saisir à la main » pendant la relecture, puis « Reprendre » : aucune lecture ne se repaie', async () => {
+  for (const early of [true, false]) {
+    const entry = await request(`reprise ${early}`, 'a.jpg');
+    calls = [];
+    reply = async (usage) => {
+      if (usage === 'check') {
+        await cancelAnalysis(db, entry);
+        if (early) await retryAnalysis(db, entry); // avant même l'arrivée de la relecture
+      }
+      return answer(line('riz blanc', { ligne: usage === 'check' ? 1 : 0, grammes: usage === 'check' ? 180 : 100 }));
+    };
+    await workQueue(tools);
+    if (!early) await retryAnalysis(db, entry);
+    await workQueue(tools);
+    assert.deepEqual([usages(), await named(entry)], [['photo', 'check'], ['Repas', 'Riz blanc, cuit 180']]);
+  }
 });
 
 test('I18 la relecture échoue, refuse, se coupe ou ne voit rien : la première lecture sert', async () => {

@@ -133,7 +133,7 @@ test('étape 4 I17 sans clé, une phrase se lit sur l’iPhone, et une photo mè
   await start(page);
   await button(page, 'Ajouter').click();
   await button(page, 'Photo').click();
-  await expect(page.getByText('Ajoute ta clé pour analyser une photo ou une phrase.')).toBeVisible();
+  await expect(page.getByText('Ajoute ta clé pour analyser une photo.')).toBeVisible();
   await button(page, 'Ouvrir Réglages').click();
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
   await button(page, 'Accueil').click();

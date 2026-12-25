@@ -28,9 +28,11 @@ export function WeightCard({ last, share, goal, today, onWeigh }: WeightCardProp
         </p>
         <p className={cx(styles.tiny, styles.day)}>{last ? dayTitle(last.day, today) : 'Pas encore de pesée'}</p>
       </div>
-      <div className={styles.track} aria-hidden="true">
-        <div style={{ width: `${(share ?? 0) * 100}%` }} />
-      </div>
+      {share !== null && (
+        <div className={styles.track} aria-hidden="true">
+          <div style={{ width: `${share * 100}%` }} />
+        </div>
+      )}
       <button
         type="button"
         className={styles.link}

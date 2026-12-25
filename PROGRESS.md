@@ -1,7 +1,7 @@
 # Avancement
 
-**Reprendre ici** : la recette finale est en cours, sur la branche `recette-finale`. Ses défauts, triés en sept lots, et la suite : `doc/plans/recette.md`.
-`main` est le dernier état entièrement vérifié (étapes 1 à 9). Rien n'est en ligne ; la mise en ligne attend le oui de l'utilisateur.
+**Où on en est** : les dix étapes du PRD v1 sont construites et vérifiées sur PC. Il reste l'essai sur l'iPhone, avec une vraie clé Claude : la recette
+finale de la partie 17. Le dépôt est `FlakoiaMc/Kcalculator` ; ce qui manque pour ouvrir l'appli sur l'iPhone est dit sous « Mise en ligne ».
 
 Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.md`. La base d'aliments : `doc/ciqual.md`.
 
@@ -15,14 +15,51 @@ Le plan : `doc/plans/plan.md`. Les choix étape par étape : `doc/plans/etapes.m
 | 5. Setups et estimation | Finie le 24 décembre 2026 |
 | 6. Recettes, favoris, copies | Finie le 24 décembre 2026 |
 | 7. Produits hors ligne | Finie le 24 décembre 2026 |
-| 8. Poids, sport, eau, progrès | Finie le 24 décembre 2026 |
+| 8. Poids et progrès | Finie le 24 décembre 2026 |
 | 9. Au plus près de Cal AI : visuels et fonctions | Finie le 24 décembre 2026 |
-| Recette finale | En cours, arrêtée le 24 décembre 2026 au soir : défauts trouvés, corrections à faire |
+| 10. Revue de l'utilisateur | Finie le 25 décembre 2026 |
+| Recette finale | Faite sur PC, tous les défauts corrigés. À refaire par l'utilisateur sur son iPhone |
 
-**Méthode depuis l'étape 1b.** Un agent par écran, essais d'abord, sans relecture par étape. Quatre outils remplacent ce que chacun
-refaisait : `npm run essai -- <port> <motif>` (types, tests, construction, ses essais), `checkScreen` (44 px, contrastes, textes coupés,
-noms pour VoiceOver, de 390 à 320 px et de 100 à 200 % de texte), `npm run planche -- <motif>` (captures assemblées) et `npm run regles`
-(règles du PRD sans essai). La relecture d'ensemble et la recette se font une fois, à la fin.
+## Mise en ligne
+
+`publier.yml` contrôle chaque envoi sur `main` : types, tests, construction, puis deux essais de bout en bout ; la suite entière se joue avant l'envoi. Il
+publie dès que GitHub Pages est réglé sur « GitHub Actions ».
+L'adresse suit le nom du dépôt, majuscule comprise : `/Kcalculator/`. GitHub Pages demande un dépôt public, ou un abonnement GitHub Pro.
+
+## Frictions
+
+Ce qui a fait perdre du temps, et ce qu'on en a fait. La règle : `CLAUDE.md`, « Améliorer la boucle ».
+
+|Friction|Réponse|
+|---|---|
+|Chaque agent relançait tout : une heure de relecture par étape|`npm run essai`, un port chacun ; la suite entière, une seule fois|
+|La suite entière bloquait le projet dix minutes|`npm run verif` joue une copie|
+|Un essai cassait deux fois sur quinze, « la machine est lente ». C'était un vrai défaut : un chiffre tapé aussitôt après le toucher s'effaçait|`npm run verif` rejoue au calme, se souvient, et bloque à la seconde fois|
+|Deux autres essais cassaient sur une machine chargée : ils allaient plus vite que l'appli|Un essai attend ce qu'il doit voir, jamais une durée : il pousse l'horloge jusqu'à l'obtenir|
+|Captures ouvertes une par une|`checkScreen`, `npm run planche`|
+|Règles sans essai, ou essais d'une règle retirée|`npm run regles`, jouée par `verif`|
+|Clés et traces personnelles cherchées à la main avant chaque envoi|`scripts/depot.test.ts`|
+|Consignes des agents réécrites à chaque workflow, seize fois|`.claude/workflows/chantier.js` : fichiers disjoints, un port chacun, moins de dix agents|
+
+## Étape 10
+
+L'utilisateur a essayé l'appli et trié : `doc/plans/revue.md`. Ce qui ne lui sert pas est parti, avec son code ; Claude fait mieux, et se compte.
+
+- **Retirés** : séances de sport, eau, série de jours, jalons, photos de progression. Leurs tables restent dans le schéma, vides : une vieille sauvegarde s'importe.
+- **Photo** : Claude lit, l'appli rapproche de la base, Claude vérifie devant l'image, l'entrée se remplit sous le nom du plat (I18).
+- **Décrire** : au clavier ou au micro, « Améliorer avec Claude » ou non. Sans lui, l'iPhone lit la phrase (A16).
+- **Dépense** : chaque réponse de Claude comptée au tarif du jour, une barre par jour (I19).
+
+**Vérifié** : 1251 tests Node et 876 essais de navigateur ; une recette par cinq testeurs neufs, puis deux autres sur la revue ; 150 phrases neuves lues sans Claude
+par un troisième ; chaque écran regardé, plein et vide, en clair et en sombre.
+
+**Écarts et choix**
+
+1. **I18** Les consignes de la seconde lecture (`src/ai/check.ts`) n'ont jamais été essayées sur le vrai Claude : ni leur justesse, ni leur coût ne sont mesurés.
+2. **I19** Un appel coupé avant sa réponse ne rend pas de jetons : il ne se compte pas. Haiku coûte cinq fois plus au-delà de 100 000 jetons par demande, que l'appli n'atteint pas.
+3. **A16** Une phrase qui demande de comprendre (« la même chose qu'hier ») est pour Claude.
+4. **Whoop et Apple Santé** : écartés. L'API de Whoop demande un secret gardé par un serveur ; une page web ne lit pas Santé.
+5. **C20** L'appli n'a jamais été en ligne avec ce réglage : aucun jour passé n'en dépend.
 
 ## Étape 9
 
@@ -31,23 +68,21 @@ fiche App Store et des tests publiés, a donné la direction de `doc/plans/visue
 
 **Ajouté**
 
-- **Accueil** : carte de calories et son anneau, un anneau à pictogramme par macro, trois pages à balayer (macros ; fibres, sucres, sel et score ;
-  sport et eau), pastille de série, anneau autour de chaque jour, cartes de repas avec leur photo ou leurs aliments en émojis.
+- **Accueil** : carte de calories et son anneau, un anneau à pictogramme par macro, deux pages à balayer (macros ; fibres, sucres, sel et score),
+  anneau autour de chaque jour, cartes de repas avec leur photo ou leurs aliments en émojis.
 - **Repas** : grande photo en tête, jour, heure et repas en pastilles, part de chaque macro. Même langage pour recettes, portions, produits scannés.
-- **Progrès** : cartes poids et série, courbe sur 90 jours, 6 mois, 1 an ou tout, variations, barres empilées par macro face au budget, jalons, photos
-  de progression ; un écran Pesées pour ajouter à une date passée, corriger, supprimer.
-- **Ajouter** : six tuiles, « Décrire », listes Récents, Favoris, Recettes et Mes aliments sans rien taper. Scanner sur tout l'écran.
+- **Progrès** : cartes poids et IMC, courbe sur 90 jours, 6 mois, 1 an ou tout, variations, barres empilées par macro face au budget ; un écran Pesées pour ajouter à une date passée, corriger, supprimer.
+- **Ajouter** : cinq tuiles, « Décrire », listes Récents, Favoris, Recettes et Mes aliments sans rien taper. Scanner sur tout l'écran.
 - **Premier lancement** : sept questions, qui se passent à tout moment, puis les cibles calculées par l'estimation de l'étape 5.
-- **Score du jour** (0 à 100) et **24 jalons** : fonctions pures, `src/core/score.ts` et `src/core/badges.ts` ; rien n'est stocké, l'IA n'y touche pas.
+- **Score du jour** (0 à 100) : fonction pure, `src/core/score.ts` ; rien n'est stocké, l'IA n'y touche pas.
 
 **Écarts et choix**
 
 1. **Score** Fibres, sucres et sel manquent souvent dans Ciqual : une part inconnue sort du compte, le score se ramène à 100 et la carte le dit.
 2. **Repères** Fibres 30 g et sucres 100 g au plus (Anses, 2016), sel 5 g au plus (OMS) : des repères d'adulte, pas des cibles.
-3. **Photos de progression** Jamais dans l'export, ni sur le réseau. Un import garde celles de l'iPhone. Supprimer l'icône les efface ; l'écran le dit.
-4. **Variations** Sans pesée d'il y a 7, 30 ou 90 jours, « ? », plutôt qu'un écart d'une autre période.
-5. **Premier lancement** « Combien de séances » compte une heure de musculation modérée chacune ; le sport se précise dans l'estimation.
-6. **Couleurs** Le jaune et l'orange du PRD contrastent peu avec le blanc : un nombre écrit accompagne toujours l'anneau ou la barre.
+3. **Variations** Sans pesée d'il y a 7, 30 ou 90 jours, à 3, 7 ou 15 jours près, « ? », plutôt qu'un écart d'une autre période.
+4. **Premier lancement** « Combien de séances » compte une heure de musculation modérée chacune ; le sport se précise dans l'estimation.
+5. **Couleurs** Le jaune et l'orange du PRD contrastent peu avec le blanc : un nombre écrit accompagne toujours l'anneau ou la barre.
 
 **Défauts trouvés par la recette et corrigés** : un double toucher sur « Supprimer » d'une ligne effaçait le repas entier ; « Annuler » effaçait ce qui
 avait été ajouté depuis ; une analyse rendue par « Annuler » ou par un import restait figée ; une base disparue rouvrait vide sans le dire ; passer dans une
@@ -56,22 +91,17 @@ une dizaine de textes ou de cas rares. Leurs essais : `e2e/recette-*.spec.ts`.
 
 ## Étape 8
 
-Le poids, le sport, l'eau et les statistiques. Une séance s'ajoute au budget du jour, ou non, selon le setup ; ce qui reste d'hier peut se
-reporter.
+Le poids et les statistiques ; ce qui reste d'hier peut se reporter. Les séances de sport, l'eau et la série, construites ici, ont été retirées à l'étape 10.
 
-**Vérifié** : scénario, étape 9, et `modesSport` de `golden.json` (`src/db/progress.test.ts`, `src/core/budget.test.ts`) ; exemples C20, C21
+**Vérifié** : scénario, étape 9, et `modesSport` de `golden.json` (`src/db/progress.test.ts`, `src/core/budget.test.ts`) ; exemples C21
 et S3 du PRD, par l'écran seul (`e2e/etape-8.spec.ts`) ; moyennes, série et points avec des jours vides, en attente et incomplets.
 
 **Écarts et choix**
 
 1. **C21** Le report s'arrête à un jour aux calories inconnues. Éteint puis rallumé, il repart de 200 kcal.
 2. **C22** La proposition compare deux calculs du jour, avec l'ancien poids puis le nouveau : une semaine type qui change ne la déclenche pas.
-3. **C20** Si la cible a été estimée avec l'autre réglage du sport, Setups le dit et propose de refaire l'estimation. Rien ne change seul.
-4. **S3** Un jour dont une macro est inconnue est laissé de côté aussi : la moyenne baisserait à tort.
-5. **S6** Une séance aux calories tapées ne revient pas dans « Dernières activités » : le schéma ne garde pas son activité.
-6. **S7** Une séance affiche ses calories après l'écart de l'objectif, comme l'addition : 510 pour 638 nettes.
-7. **D4** Une pesée en cours de saisie ne se retrouve pas après une interruption.
-8. **S8** Les 19 MET du Compendium 2024 sont adoptés ; les dix cas de `golden.json` se rejouent avec les valeurs d'origine.
+3. **S3** Un jour dont une macro est inconnue est laissé de côté aussi : la moyenne baisserait à tort.
+4. **S8** Les 19 MET du Compendium 2024 sont adoptés ; les dix cas de `golden.json` se rejouent avec les valeurs d'origine.
 
 ## Étape 7
 

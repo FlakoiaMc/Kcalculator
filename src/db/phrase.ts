@@ -15,13 +15,19 @@ export const notePhrase = (db: Db, when: { day: string; time: string }, lines: r
     const usual = await quantitiesToAdd(tx, lines.flatMap(({ foodId }) => foodId ?? []));
     const entryId = await createEntry(tx, { ...when, needs_review: 1 });
     for (const [position, { said, foodId }] of lines.entries()) {
-      const card = foodId === null ? null : await foodById(tx, foodId);
-      const { quantity: q, origin } = amountOf(said, card?.food.basis ?? 'g', card?.units ?? [], card ? usual.get(card.food.id) : undefined);
+      const card = foodId === null || said.missing ? null : await foodById(tx, foodId);
+      const name = said.heard ?? said.name;
+      const { quantity: q, origin } = amountOf(said, {
+        basis: card?.food.basis ?? 'g',
+        units: card?.units ?? [],
+        group: card?.food.food_group ?? null,
+        ...(card && { usual: usual.get(card.food.id)! }),
+      });
       if (card) await addFood(tx, entryId, card.food.id, q, origin);
       // Sans fiche, ses valeurs restent inconnues et la ligne propose chercher, scanner, créer (I11).
       else
         await tx.run('INSERT INTO entry_line (entry_id, position, name, quantity, unit_label, unit_amount, origin) VALUES (?, ?, ?, ?, ?, ?, ?)', [
-          ...[entryId, position, said.name.slice(0, 1).toUpperCase() + said.name.slice(1)],
+          ...[entryId, position, name.slice(0, 1).toUpperCase() + name.slice(1)],
           ...[q.quantity, q.unit_label, q.unit_amount, origin],
         ]);
     }

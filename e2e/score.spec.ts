@@ -17,7 +17,7 @@ const meal = (fiber: number | null, targets = true) => async (db: Db) => {
   await addFood(db, await createEntry(db, { day: TODAY, time: '12:30' }), food, { quantity: 1000, unit_label: 'g', unit_amount: 1 });
 };
 
-test('Score : le nombre, la part la plus basse, puis les cinq parts et leurs règles', async ({ page }) => {
+test('S10 Score : le nombre, la part la plus basse, puis les cinq parts et leurs règles', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: meal(1.1) });
   await toNutrients(page);
   // 40 + 25 + 6 + 10 + 5
@@ -36,7 +36,7 @@ test('Score : le nombre, la part la plus basse, puis les cinq parts et leurs rè
   await checkScreen(page, 'score-regles');
 });
 
-test('Score : des fibres inconnues ne valent jamais zéro, la carte dit que leur part ne compte pas', async ({ page }) => {
+test('S10 Score : des fibres inconnues ne valent jamais zéro, la carte dit que leur part ne compte pas', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: meal(null) });
   await toNutrients(page);
   // 40 + 25 + 10 + 5, sur les 85 points connus
@@ -47,7 +47,7 @@ test('Score : des fibres inconnues ne valent jamais zéro, la carte dit que leur
   await expect(page.getByRole('dialog', { name: 'Score du jour' }).getByRole('listitem').nth(2)).toContainText('cette part ne compte pas');
 });
 
-test('Score : sans cible, la feuille mène à Cibles', async ({ page }) => {
+test('S10 Score : sans cible, la feuille mène à Cibles', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: meal(1, false) });
   await toNutrients(page);
   await expect(card(page)).toHaveAccessibleName('Score du jour ? / 100 Il manque tes cibles.');
@@ -56,7 +56,7 @@ test('Score : sans cible, la feuille mène à Cibles', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Cibles' })).toBeVisible();
 });
 
-test('Score : un mois plein, la carte', async ({ page }) => {
+test('S10 Score : un mois plein, la carte', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: month });
   await toNutrients(page);
   await expect(card(page)).toBeVisible();

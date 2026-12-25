@@ -20,7 +20,7 @@ export type AiReason =
 const FAILED = "L'analyse n'a pas abouti.";
 const PHRASES: Record<AiReason, string> = {
   offline: 'Pas de réseau.',
-  no_key: 'Ajoute ta clé pour analyser une photo ou une phrase.',
+  no_key: 'Ajoute ta clé Claude dans Réglages.',
   key_refused: 'Clé refusée.',
   blocked: "Cette clé n'a pas le droit d'appeler Claude.",
   no_credit: 'Crédit épuisé ou plafond atteint.',
@@ -66,6 +66,11 @@ export function modelsFrom(stored: Partial<Record<keyof AiModels, string>> | und
 const CONTRACTS = { photo: ANALYSIS, check: CHECK, text: ANALYSIS, choice: CHOICE, label: LABEL };
 /** Une photo demande de regarder et de peser : elle a droit à plus de réflexion, donc à plus de place et de temps. */
 const EFFORT = { photo: 'medium', check: 'medium', text: 'low', choice: 'low', label: 'low' } as const;
+/** Les attentes avant chaque relance, en secondes. La relecture n'en a qu'une : la première lecture, déjà là, attend derrière elle (I18). */
+const USUAL_DELAYS = [5, 20];
+const CHECK_DELAYS = [5];
+/** Ces deux appels ont un repli : rien à temps, on s'en passe (I7, I18). */
+const hasFallback = (usage: AiUsage) => usage === 'check' || usage === 'choice';
 const usesPhotoModel = (usage: AiUsage) => usage === 'photo' || usage === 'check' || usage === 'label';
 
 // ------------------------------------------------------------------ Dépense
@@ -93,6 +98,7 @@ const TIMEOUT = 60_000;
 const PHOTO_TIMEOUT = 120_000;
 /** Un serveur qui demande plus, en secondes, renvoie l'attente à l'appelant. */
 const LONGEST_WAIT = 60;
+const CHECK_LONGEST_WAIT = 10;
 
 /** `json` : undefined si la réponse n'en est pas. 'timeout' : rien à temps. */
 type Received = { status: number; headers: Headers; json: any } | 'timeout';
@@ -202,7 +208,8 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
   ];
 
   return whileOpen(signal, async (stop) => {
-    const delays = [5, 20];
+    const delays = [...(usage === 'check' ? CHECK_DELAYS : USUAL_DELAYS)];
+    const longest = usage === 'check' ? CHECK_LONGEST_WAIT : LONGEST_WAIT;
     const thinks = EFFORT[usage] !== 'low';
     const first = thinks ? 8000 : 4000;
     let max_tokens = first;
@@ -214,10 +221,10 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
         messages: [{ role: 'user', content }],
       }, stop, thinks ? PHOTO_TIMEOUT : TIMEOUT);
       if (response === 'timeout' || response.status !== 200) {
-        const { error, retry } = response === 'timeout' ? { error: new AiError('busy'), retry: true } : failure(response);
+        const { error, retry } = response === 'timeout' ? { error: new AiError('busy'), retry: !hasFallback(usage) } : failure(response);
         const usual = delays.shift();
         const pause = error.retryIn ?? usual;
-        if (!retry || usual === undefined || pause! > LONGEST_WAIT) throw error;
+        if (!retry || usual === undefined || pause! > longest) throw error;
         await wait(pause!, stop);
         continue;
       }

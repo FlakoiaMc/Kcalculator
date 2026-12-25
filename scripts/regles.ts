@@ -1,27 +1,20 @@
 /**
- * Les règles du PRD qu'aucun essai ne cite : `npm run regles` (toutes les étapes) ou `npm run regles -- 1 2`.
- * Le contenu de chaque étape vient de la partie 17 (« Contenu : J1 à J19, A1 à A13 »). Le nom d'un essai commence par sa règle.
+ * La spec et les essais disent-ils la même chose ? `npm run regles`, ou `npm run regles -- 1 2` pour ne lire que ces étapes.
+ * Échoue si une étape commencée a une règle sans essai, si un essai cite une règle que le PRD n'a pas, ou si une règle n'est dans aucune étape.
  */
 import { globSync, readFileSync } from 'node:fs';
+import { check, latest } from './spec.ts';
 
-const prd = readFileSync('doc/specs/PRD.md', 'utf8');
-const texts = new Map([...prd.matchAll(/^- \*\*([A-Z]\d+)\*\* (.*)$/gm)].map(([, rule, text]) => [rule!, text!]));
-
-/** « J1 à J19, D12 » : J1, J2… J19, D12. */
-const expand = (list: string) =>
-  [...list.matchAll(/([A-Z])(\d+)(?: à \1(\d+))?/g)].flatMap(([, letter, from, to = from]) =>
-    Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => `${letter}${Number(from) + i}`),
-  );
-const steps = [...prd.matchAll(/^### Étape (\d) [^]*?\*\*Contenu\*\* : (.*)$/gm)].map(([, step, list]) => ({ step: step!, rules: expand(list!) }));
-
-const cited = new Map<string, number>();
-for (const file of globSync(['src/**/*.test.ts', 'scripts/**/*.test.ts', 'e2e/**/*.spec.ts']))
-  for (const [, title] of readFileSync(file, 'utf8').matchAll(/\b(?:test|describe)\(\s*[`'"](.*?)[`'"],/g))
-    for (const [rule] of title!.matchAll(/\b[A-Z]\d+\b/g)) cited.set(rule, (cited.get(rule) ?? 0) + 1);
+const titles = globSync(['src/**/*.test.ts', 'scripts/**/*.test.ts', 'e2e/**/*.spec.ts']).flatMap((file) =>
+  [...readFileSync(file, 'utf8').matchAll(/\b(?:test|describe)\(\s*[`'"](.*?)[`'"],/g)].map(([, title]) => title!),
+);
+const { texts, steps, late, unknown, loose } = check(readFileSync(latest(globSync('doc/specs/PRD v*.md')), 'utf8'), titles);
 
 const asked = process.argv.slice(2);
-for (const { step, rules } of steps.filter(({ step }) => !asked.length || asked.includes(step))) {
-  const missing = rules.filter((rule) => !cited.has(rule));
+for (const { step, rules, missing } of steps.filter(({ step }) => !asked.length || asked.includes(step))) {
   console.log(`Étape ${step} : ${rules.length - missing.length} règles citées sur ${rules.length}`);
   for (const rule of missing) console.log(`  ${rule} ${texts.get(rule)?.slice(0, 130) ?? '(absente du PRD)'}`);
 }
+if (unknown.length) console.log(`Citées par un essai, absentes du PRD : ${unknown.join(', ')}`);
+if (loose.length) console.log(`Dans le PRD, mais dans aucune étape : ${loose.join(', ')}`);
+if (late.length || unknown.length || loose.length) process.exitCode = 1;

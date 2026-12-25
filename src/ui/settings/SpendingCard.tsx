@@ -93,6 +93,7 @@ function Bars({ days, today }: { days: readonly SpendingDay[]; today: string }) 
         scale={scale}
         marks={days.length === 7 ? days.map(({ day }) => capital(dayLong(day, today))[0]!) : [shortDay(days[0]!.day, today), "aujourd'hui"]}
         onPoint={(x) => pick(x === null ? null : Math.min(Math.floor(x * days.length), days.length - 1))}
+        below // au-dessus, elle couvrirait le total
         bubble={
           shown && {
             x: (picked! + 0.5) * slot,

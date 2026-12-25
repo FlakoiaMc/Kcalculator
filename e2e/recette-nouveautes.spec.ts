@@ -57,7 +57,7 @@ async function leaveBack(page: Page) {
 }
 const fresh = { now, welcome: true, storage: 'indexeddb' } as const;
 
-test('Premier lancement : passé au milieu, il ne revient pas, ni aussitôt ni le lendemain', async ({ page }) => {
+test('C23 Premier lancement : passé au milieu, il ne revient pas, ni aussitôt ni le lendemain', async ({ page }) => {
   await openApp(page, fresh);
   await toActivity(page);
   await page.waitForTimeout(400);
@@ -73,7 +73,7 @@ test('Premier lancement : passé au milieu, il ne revient pas, ni aussitôt ni l
   await expect(welcome(page)).toHaveCount(0);
 });
 
-test('Premier lancement : le geste retour au milieu revient d’une question, sans tout passer', async ({ page }) => {
+test('C23 Premier lancement : le geste retour au milieu revient d’une question, sans tout passer', async ({ page }) => {
   await openApp(page, fresh);
   await toActivity(page);
   const title = await h1(page).innerText();
@@ -84,7 +84,7 @@ test('Premier lancement : le geste retour au milieu revient d’une question, sa
   await expect(box(page, 'Taille')).toHaveValue('180');
 });
 
-test('Premier lancement : rechargé à chaque question, jusqu’au plan, puis fermé avant « Commencer »', async ({ page }) => {
+test('C23 Premier lancement : rechargé à chaque question, jusqu’au plan, puis fermé avant « Commencer »', async ({ page }) => {
   await openApp(page, fresh);
   const again = async () => {
     const title = await h1(page).innerText();
@@ -122,7 +122,7 @@ test('Premier lancement : rechargé à chaque question, jusqu’au plan, puis fe
   await expect(button(page, /^Visé : 75\skg/)).toBeVisible();
 });
 
-test('Premier lancement : refait à l’envers jusqu’au début, une réponse changée, le plan suit', async ({ page }) => {
+test('C23 Premier lancement : refait à l’envers jusqu’au début, une réponse changée, le plan suit', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await pick(page, /^Sèche −20/);
@@ -142,7 +142,7 @@ test('Premier lancement : refait à l’envers jusqu’au début, une réponse c
 });
 
 for (const [size, kg] of [['1,80', '80'], ['-180', '80'], ['abc', '80'], ['180', '0'], ['180', '29'], ['180', '301'], ['180', '8e1'], ['', ''], ['180', '']] as const)
-  test(`Premier lancement : taille « ${size} », poids « ${kg} », « Continuer » attend et l’écran dit pourquoi`, async ({ page }) => {
+  test(`C23 Premier lancement : taille « ${size} », poids « ${kg} », « Continuer » attend et l’écran dit pourquoi`, async ({ page }) => {
     await openApp(page, fresh);
     await toBody(page);
     await box(page, 'Taille').fill(size);
@@ -150,7 +150,7 @@ for (const [size, kg] of [['1,80', '80'], ['-180', '80'], ['abc', '80'], ['180',
     await expect(button(page, 'Continuer')).toBeDisabled();
   });
 
-test('Premier lancement : poids visé absurde, il ne passe pas dans le plan', async ({ page }) => {
+test('C23 Premier lancement : poids visé absurde, il ne passe pas dans le plan', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await pick(page, /^Sèche −20/);
@@ -160,7 +160,7 @@ test('Premier lancement : poids visé absurde, il ne passe pas dans le plan', as
   }
 });
 
-test('Premier lancement : réseau coupé, du premier écran aux cibles', async ({ page, context }) => {
+test('C23 Premier lancement : réseau coupé, du premier écran aux cibles', async ({ page, context }) => {
   await openApp(page, fresh);
   await expect(h1(page)).toBeVisible();
   await context.setOffline(true);
@@ -172,7 +172,7 @@ test('Premier lancement : réseau coupé, du premier écran aux cibles', async (
   await expect(button(page, /^1\s961 kcal restantes$/)).toBeVisible();
 });
 
-test('Premier lancement : un double toucher sur « Continuer » ne saute pas la question des séances', async ({ page }) => {
+test('C23 Premier lancement : un double toucher sur « Continuer » ne saute pas la question des séances', async ({ page }) => {
   await openApp(page, fresh);
   await toActivity(page);
   await pick(page, /^Plutôt assise/);
@@ -181,7 +181,7 @@ test('Premier lancement : un double toucher sur « Continuer » ne saute pas la 
   await expect(h1(page)).toHaveText(/séances de sport/);
 });
 
-test('Premier lancement : un double toucher sur « Continuer » ne saute pas le poids visé', async ({ page }) => {
+test('C23 Premier lancement : un double toucher sur « Continuer » ne saute pas le poids visé', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await pick(page, /^Sèche −20/);
@@ -190,7 +190,7 @@ test('Premier lancement : un double toucher sur « Continuer » ne saute pas le 
   await expect(box(page, 'Poids visé')).toBeVisible();
 });
 
-test('Premier lancement : un double toucher avant le plan ne l’accepte pas sans l’avoir montré', async ({ page }) => {
+test('C23 Premier lancement : un double toucher avant le plan ne l’accepte pas sans l’avoir montré', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await pick(page, /^Sèche −20/);
@@ -200,7 +200,7 @@ test('Premier lancement : un double toucher avant le plan ne l’accepte pas san
   await expect(h1(page)).toHaveText('Ton plan');
 });
 
-test('Premier lancement : « Commencer » touché deux fois ne fait qu’un setup et n’ouvre rien', async ({ page }) => {
+test('C23 Premier lancement : « Commencer » touché deux fois ne fait qu’un setup et n’ouvre rien', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await pick(page, /^Sèche −20/);
@@ -214,7 +214,7 @@ test('Premier lancement : « Commencer » touché deux fois ne fait qu’un setu
   await button(page, /^Cibles/).first().click();
 });
 
-test('Premier lancement : le plan accepté après minuit compte déjà pour le jour affiché', async ({ page }) => {
+test('C23 Premier lancement : le plan accepté après minuit compte déjà pour le jour affiché', async ({ page }) => {
   await openApp(page, { ...fresh, now: `${TODAY}T23:58` });
   await toGoal(page);
   await pick(page, /^Sèche −20/);
@@ -239,7 +239,7 @@ const DAYS: [day: string, values: Values, portions: number, score: string][] = [
   // 30 + 25 + 15 + 10, sur 90 : 88,9
   ['2026-12-18', { kcal: 1600, protein: 95, fiber: 30, sugars: 50, salt: null }, 1, '89'],
 ];
-test('Score : cinq journées refaites à la main', async ({ page }) => {
+test('S10 Score : cinq journées refaites à la main', async ({ page }) => {
   await openApp(page, {
     now,
     seed: async (db) => {
@@ -283,7 +283,7 @@ const files = (page: Page) =>
   );
 const broken = (page: Page) => page.evaluate(() => [...document.images].filter((image) => image.complete && !image.naturalWidth).length);
 
-test('Photo d’un repas : sur la carte, en tête, après rechargement, suppression, « Annuler », copie', async ({ page }) => {
+test('J27 Photo d’un repas : sur la carte, en tête, après rechargement, suppression, « Annuler », copie', async ({ page }) => {
   await openApp(page, { now, seed: month });
   await plate(page);
   await expect(main(page).locator('img')).toHaveCount(1);
@@ -314,7 +314,7 @@ test('Photo d’un repas : sur la carte, en tête, après rechargement, suppress
   await expect.poll(() => files(page)).toEqual([]);
 });
 
-test('Photo d’un repas : fichier disparu ou abîmé, la carte et l’entrée montrent les aliments, sans image cassée', async ({ page }) => {
+test('J27 Photo d’un repas : fichier disparu ou abîmé, la carte et l’entrée montrent les aliments, sans image cassée', async ({ page }) => {
   await openApp(page, { now, seed: month }); // la base cite une photo que rien ne range
   await expect(button(page, PLATE)).toBeVisible();
   await page.waitForTimeout(500);
@@ -352,7 +352,7 @@ const openWeights = async (page: Page) => {
   await tab(page, 'Progrès');
   await button(page, /^(Visé|Choisir un poids visé)/).click();
 };
-test('Pesées : double toucher sur « Supprimer », puis sur « Annuler » : une seule part, une seule revient', async ({ page }) => {
+test('S13 Pesées : double toucher sur « Supprimer », puis sur « Annuler » : une seule part, une seule revient', async ({ page }) => {
   await openApp(page, { now, seed: three3 });
   await openWeights(page);
   await expect(weights(page)).toHaveCount(3);
@@ -366,7 +366,7 @@ test('Pesées : double toucher sur « Supprimer », puis sur « Annuler » : une
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(weights(page)).toHaveCount(3);
 });
-test('Pesées : double toucher sur « Enregistrer », puis valeurs absurdes', async ({ page }) => {
+test('S13 Pesées : double toucher sur « Enregistrer », puis valeurs absurdes', async ({ page }) => {
   await openApp(page, { now, seed: three3 });
   await openWeights(page);
   await button(page, 'Ajouter une pesée').click();
@@ -380,7 +380,7 @@ test('Pesées : double toucher sur « Enregistrer », puis valeurs absurdes', as
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(weights(page)).toHaveCount(4);
 });
-test('Pesées : poids visé tapé, puis retour sans quitter le champ : il est gardé', async ({ page }) => {
+test('S13 Pesées : poids visé tapé, puis retour sans quitter le champ : il est gardé', async ({ page }) => {
   await openApp(page, { now, seed: three3 });
   await openWeights(page);
   await box(page, 'Poids visé').click();
@@ -388,7 +388,7 @@ test('Pesées : poids visé tapé, puis retour sans quitter le champ : il est ga
   await page.goBack();
   await expect(button(page, /^Visé : 75\skg/)).toBeVisible();
 });
-test('Pesées : feuille « Peser » ouverte à 23 h 59, enregistrée après minuit', async ({ page }) => {
+test('S13 Pesées : feuille « Peser » ouverte à 23 h 59, enregistrée après minuit', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T23:58`, seed: three3 });
   await tab(page, 'Progrès');
   await button(page, 'Peser').click();
@@ -418,7 +418,7 @@ test('Décrire : sans clé, touché deux fois, retour pendant la phrase, puis la
   await expect(page.getByRole('region', { name: 'Entrée' })).toHaveCount(0);
 });
 
-test('Listes : l’étoile retirée quitte Favoris ; double toucher sur + dans chaque liste n’ajoute qu’une fois', async ({ page }) => {
+test('A14 Listes : l’étoile retirée quitte Favoris ; double toucher sur + dans chaque liste n’ajoute qu’une fois', async ({ page }) => {
   await openApp(page, {
     now,
     seed: async (db) => {
@@ -441,7 +441,7 @@ test('Listes : l’étoile retirée quitte Favoris ; double toucher sur + dans c
 
 for (const how of ['Passer', 'retour', 'Commencer'] as const)
   for (const wait of [300, 1500, 5000])
-    test(`Premier lancement : quitté par « ${how} » au milieu, l’appli relancée ${wait} ms après, il ne revient pas`, async ({ page }) => {
+    test(`C23 Premier lancement : quitté par « ${how} » au milieu, l’appli relancée ${wait} ms après, il ne revient pas`, async ({ page }) => {
       await openApp(page, fresh);
       if (how === 'Commencer') {
         await toGoal(page);
@@ -471,7 +471,7 @@ const pantry = async (db: Db) => {
 };
 for (const list of ['Récents', 'Mes aliments'])
   for (const gap of [120, 250])
-    test(`Listes : ${list}, double toucher sur le + (${gap} ms) : un seul aliment, la feuille reste`, async ({ page }) => {
+    test(`A14 Listes : ${list}, double toucher sur le + (${gap} ms) : un seul aliment, la feuille reste`, async ({ page }) => {
       await openApp(page, { now, seed: pantry });
       await plus(page).click();
       await page.waitForTimeout(600);
@@ -483,7 +483,7 @@ for (const list of ['Récents', 'Mes aliments'])
       await expect(button(page, /^1 aliment ·/)).toBeVisible();
     });
 
-test('Listes : un seul aliment à soi, double toucher sur le + : la feuille reste', async ({ page }) => {
+test('A14 Listes : un seul aliment à soi, double toucher sur le + : la feuille reste', async ({ page }) => {
   const seed = async (db: Db) => void (await createFood(db, { name: 'Granola maison', basis: 'g', unit: null, kcal: 450, protein: 10, carbs: 60, fat: 18, fiber: 7, sugars: 20, salt: 0.1 }));
   await openApp(page, { now, seed });
   await plus(page).click();
@@ -498,7 +498,7 @@ test('Listes : un seul aliment à soi, double toucher sur le + : la feuille rest
   await expect(page.getByRole('dialog')).toHaveCount(1);
 });
 
-test('Premier lancement : femme de 85 kg, 165 cm, 50 ans, « Sèche agressive » : le plan se prend', async ({ page }) => {
+test('C23 Premier lancement : femme de 85 kg, 165 cm, 50 ans, « Sèche agressive » : le plan se prend', async ({ page }) => {
   await openApp(page, fresh);
   await next(page);
   await pick(page, 'Femme');
@@ -519,7 +519,7 @@ test('Premier lancement : femme de 85 kg, 165 cm, 50 ans, « Sèche agressive »
   await expect(button(page, 'Commencer')).toBeEnabled();
 });
 
-test('Premier lancement : le geste retour à l’objectif garde au moins le corps, comme « Passer »', async ({ page }) => {
+test('C23 Premier lancement : le geste retour à l’objectif garde au moins le corps, comme « Passer »', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await page.waitForTimeout(400);
@@ -547,7 +547,7 @@ test('D6 D7 Photo d’un repas : la sauvegarde reprise sur le même iPhone la ga
 });
 
 
-test('Premier lancement : le poids tapé, puis « Passer » plus loin : « Ce poids devient ta pesée du jour »', async ({ page }) => {
+test('C23 Premier lancement : le poids tapé, puis « Passer » plus loin : « Ce poids devient ta pesée du jour »', async ({ page }) => {
   await openApp(page, fresh);
   await toGoal(page);
   await button(page, 'Passer').click();
@@ -555,7 +555,7 @@ test('Premier lancement : le poids tapé, puis « Passer » plus loin : « Ce po
   await tab(page, 'Progrès');
   await expect(page.getByText(/^80\skg$/).first()).toBeVisible();
 });
-test('Premier lancement : bloqué par les protéines (homme, 160 kg, Sèche −20 %), le plan proposé se prend', async ({ page }) => {
+test('C23 Premier lancement : bloqué par les protéines (homme, 160 kg, Sèche −20 %), le plan proposé se prend', async ({ page }) => {
   test.setTimeout(60_000);
   await openApp(page, fresh);
   await toBody(page);
@@ -587,7 +587,7 @@ for (const gap of [120, 220, 300]) {
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('button', { name: "Jour, Aujourd'hui", includeHidden: true })).toHaveCount(1);
   });
-  test(`Pesées : « Date » touchée deux fois (${gap} ms) ne change pas le jour`, async ({ page }) => {
+  test(`S13 Pesées : « Date » touchée deux fois (${gap} ms) ne change pas le jour`, async ({ page }) => {
     await openApp(page, { now, seed: three3 });
     await openWeights(page);
     await button(page, 'Ajouter une pesée').click();

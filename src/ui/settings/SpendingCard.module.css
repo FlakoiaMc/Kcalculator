@@ -1,4 +1,6 @@
+/* Isolée : la bulle passe sur la carte, pas sur la barre d'onglets. */
 .card {
+  isolation: isolate;
   overflow-wrap: anywhere;
 }
 

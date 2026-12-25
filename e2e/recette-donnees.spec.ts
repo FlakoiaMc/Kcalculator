@@ -139,7 +139,7 @@ const stored = (page: Page) =>
     return asking.result as string[];
   });
 
-test('D7 D12 base disparue, sauvegarde importée : la photo d’un repas reste, celles de progression s’effacent', async ({ page }) => {
+test('D13 D7 D12 base disparue, sauvegarde importée : la photo d’un repas reste, celles de progression s’effacent', async ({ page }) => {
   await noOff(page);
   await openApp(page, { now, seed: everything });
   await plate(page); // range aussi une image de repas

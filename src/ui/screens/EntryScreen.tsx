@@ -61,7 +61,7 @@ export function EntryScreen({ entryId, lineId }: { entryId: number; lineId?: num
   const failed = analysis?.kind === 'correction' && analysis.state === 'failed';
   const review = entry.needs_review === 1;
   const news = correction?.state === 'answered' ? 'Correction prête' : failed ? 'Correction ratée' : correction && progress;
-  const correct = () => (correction || failed || needsKey()) && openSheet({ name: 'correction', entryId });
+  const correct = () => (correction || failed || needsKey('correction')) && openSheet({ name: 'correction', entryId });
 
   const changeFood = (line: LineView) => {
     setOpen(line.id); // `lineId` peut déjà être celle-ci : revenir avec la même valeur n'ouvrirait rien

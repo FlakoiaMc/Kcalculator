@@ -12,10 +12,10 @@ const dist = process.env.DIST_DIR ?? 'dist';
 const vite = `node "${join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js')}"`;
 
 /** L'appli construite. */
-const app = `http://localhost:${port}/kcalculator/`;
+const app = `http://localhost:${port}/Kcalculator/`;
 /** Les pages jamais publiées, servies par Vite en développement, sur un port loin de ceux des autres essais. */
 const devPort = port + 2000;
-const dev = `http://localhost:${devPort}/kcalculator/`;
+const dev = `http://localhost:${devPort}/Kcalculator/`;
 const bench = `${dev}e2e/banc/`;
 const gallery = `${dev}src/ui/gallery/`;
 

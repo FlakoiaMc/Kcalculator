@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 const testing = process.env.E2E_PORT;
 
 export default defineConfig({
-  base: '/kcalculator/',
+  base: '/Kcalculator/',
   plugins: [
     react(),
     VitePWA({
@@ -14,7 +14,7 @@ export default defineConfig({
       injectRegister: false, // src/main.tsx s'en charge
       includeManifestIcons: false, // déjà dans globPatterns
       manifest: {
-        id: '/kcalculator/',
+        id: '/Kcalculator/',
         name: 'KCalculator',
         short_name: 'KCalculator',
         description: 'Calories et macros du jour, sans réseau ni compte.',
@@ -43,5 +43,6 @@ export default defineConfig({
   worker: { format: 'es' },
   optimizeDeps: { entries: ['index.html', 'e2e/banc/*.html', 'src/ui/gallery/index.html'], exclude: ['@sqlite.org/sqlite-wasm'] },
   // Un fichier modifié pendant un essai ne recharge pas sa page, et les erreurs provoquées exprès ne salissent pas la sortie.
-  server: testing ? { hmr: false, watch: null, forwardConsole: false } : {},
+  // fs.strict : jouées depuis une copie du dépôt (npm run verif), les pages lisent les bibliothèques du dossier parent.
+  server: testing ? { hmr: false, watch: null, forwardConsole: false, fs: { strict: false } } : {},
 });

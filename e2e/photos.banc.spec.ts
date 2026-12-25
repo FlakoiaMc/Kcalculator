@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 const load = async (page: Page) => {
   await page.goto('./');
   await page.evaluate(async () => {
-    const at = '/kcalculator/src/ai/';
+    const at = '/Kcalculator/src/ai/';
     Object.assign(window, await import(/* @vite-ignore */ `${at}image.ts`), await import(/* @vite-ignore */ `${at}photos.ts`));
   });
 };

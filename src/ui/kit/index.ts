@@ -1,5 +1,5 @@
 /**
- * Le kit d'écran. Pour le voir : `npm run dev`, puis /kcalculator/src/ui/gallery/ (`?tab=progress` : chaque composant,
+ * Le kit d'écran. Pour le voir : `npm run dev`, puis /Kcalculator/src/ui/gallery/ (`?tab=progress` : chaque composant,
  * `?text=200` : en grand texte). Les modèles à suivre, dans src/ui/gallery/ : DemoHome (onglet), DemoAdd (feuille),
  * DemoEntry (écran poussé, champs, lignes à balayer et éditeur), DemoForms (fiche et cibles).
  *

@@ -294,6 +294,11 @@
   pointer-events: none;
 }
 
+.bubble.below {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
 .bubble > strong {
   font-size: min(1.0625rem, 24px);
 }

@@ -1,6 +1,6 @@
 # Étape 10 : la revue de l'utilisateur
 
-Le 25 décembre 2026, l'utilisateur a essayé l'appli et demandé ce qui suit, en trois messages. Ce document l'emporte sur le PRD et sur `visuel.md` jusqu'à leur mise à jour.
+Le 25 décembre 2026, l'utilisateur a essayé l'appli et demandé ce qui suit, en trois messages. **Tout est fait**, et reporté dans le PRD v1.
 
 ## Ce qu'il a dit, et ce qu'on en fait
 
@@ -38,7 +38,7 @@ servir : son schéma est une référence.
 - **I19** Chaque réponse de Claude compte ses jetons ; l'appli en garde le prix, au tarif du jour, dans `ai_call`. Réglages montre la dépense par jour sur 7, 30 ou 90 jours, le total et le nombre
   d'appels. La facture d'Anthropic fait foi. Un modèle au tarif inconnu donne « ? », jamais zéro.
 
-## Fondations déjà posées
+## Où c'est
 
 - `src/db/migrate.ts` : version 2, table `ai_call` et colonne `analysis.checked`.
 - `src/ai/client.ts` : usage `check`, effort et délai par usage, Opus 5.6 au choix, `trackSpending`.

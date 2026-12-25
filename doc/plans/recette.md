@@ -1,22 +1,13 @@
-# Recette finale (en cours)
+# Recette finale
 
-Commencée le 24 décembre 2026 sur l'appli complète, arrêtée le soir même à la demande de l'utilisateur. Trois testeurs sur cinq ont rendu leur
-rapport ; les deux autres (premier lancement et nouveautés ; données et écrans) ont laissé leurs essais rouges, relevés plus bas.
+Faite les 24 et 25 décembre 2026 sur l'appli complète, par cinq testeurs neufs. **Tous les défauts ci-dessous sont corrigés**, chacun avec son essai (`e2e/recette-*.spec.ts`).
+Ce qui touchait au sport, à l'eau, à la série, aux jalons et aux photos de progression a disparu avec eux (`revue.md`).
 
 **Verdict** : aucun chiffre refait à la main n'est faux (21 300 contrôles au hasard en plus), et par la disposition l'appli tient la comparaison avec
 Cal AI. Restent une perte de photos après un import, quelques données écrites à tort, et ce qui fait encore pauvre : le premier jour, le mouvement,
 des restes de formulaire.
 
-## Reprendre ici
-
-1. Corriger les six lots ci-dessous. Leurs fichiers ne se croisent pas : six auteurs peuvent travailler ensemble. L'essai rouge existe souvent déjà.
-2. Puis le lot 7, qui touche à tout, seul.
-3. `npm run verif` en entier, captures regardées, `PROGRESS.md`, puis fusion de la branche `recette-finale` dans `main`.
-4. Bilan à l'utilisateur, et sa réponse sur la mise en ligne : dépôt public `kcalculator`, GitHub Pages par « GitHub Actions ». Rien ne part sans son oui.
-
-Voir les essais rouges : `npm run essai -- 4300 recette-` (`recette-ecrans` se joue dans WebKit).
-
-## Déjà corrigé sur cette branche
+## Corrigé d’abord
 
 - Le + est sur chaque onglet ; hors de l'accueil, il note aujourd'hui (J6).
 - Un jalon atteint se voit sur l'accueil, ce jour-là seulement, sans rien à fermer.
@@ -24,8 +15,6 @@ Voir les essais rouges : `npm run essai -- 4300 recette-` (`recette-ecrans` se j
 - Un produit hors ligne montre la quantité et les calories que son + ajoute (A11) ; « 1 × part (15 g) » ne répète plus son poids (P4).
 - Une séance de sport interrompue se retrouve (D4). Les propositions et le message de l'IA ne citent plus de calories (règle 1).
 - Sur l'accueil, le bouton du sport et le champ de l'eau ont leur propre nom pour VoiceOver.
-
-Types, 781 tests Node et construction passent, ainsi que les essais des écrans touchés. **La suite complète n'a pas été rejouée sur cette branche.**
 
 ## Lot 1. Données, file d'analyse, photos
 

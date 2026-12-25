@@ -1,14 +1,28 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BODY_LIMITS } from '../../core/estimate.ts';
 import { roundTo } from '../../core/numbers.ts';
 import { cx } from '../kit/cx.ts';
 import { Button, DayField, IconButton, List, NumberInput, Panel } from '../kit/index.ts';
+import { clearDraft, draftOf, saveDraft } from '../drafts.ts';
 import { ignoreDoubleTap } from '../kit/press.ts';
+import { useLayer } from '../layer.ts';
 import { useNav } from '../nav.ts';
 import { saveKg } from './weight.ts';
 import styles from './Progress.module.css';
 
 const { min, max } = BODY_LIMITS.kg;
+
+/** Une pesée tapée et pas encore enregistrée (D4). `open` : le jour de celle qu'on corrige, ou 'new'. */
+interface Typed {
+  open: string;
+  day: string;
+  kg: number | null;
+}
+const WEIGHTS = 'draft.weighing';
+const PROGRESS = 'draft.weighing.today';
+
+/** Dans Pesées, le formulaire à rouvrir. */
+export const interrupted = (): string | null => (draftOf(WEIGHTS) as Typed | undefined)?.open ?? null;
 
 interface WeighFormProps {
   /** « Peser », « Ajouter une pesée », « Corriger la pesée ». */
@@ -26,8 +40,16 @@ interface WeighFormProps {
 /** Une pesée (S1) : un grand nombre au dixième, clavier ouvert, et de quoi l'ajuster d'un cran. */
 export function WeighForm({ label, day: start, kg: last, dated, correcting, onDone }: WeighFormProps) {
   const today = useNav((state) => state.today);
-  const [day, setDay] = useState(start);
-  const [kg, setKg] = useState(last);
+  const { leaving } = useLayer();
+  const draft = dated ? WEIGHTS : PROGRESS;
+  const open = correcting ? start : 'new';
+  const [typed] = useState(() => {
+    const found = draftOf(draft) as Typed | undefined;
+    // « Poids du jour » : ce qui a été tapé hier n'en est plus un.
+    return found?.open === open && (dated || found.day === start) ? found : { day: start, kg: last };
+  });
+  const [day, setDay] = useState(typed.day);
+  const [kg, setKg] = useState(typed.kg);
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLDivElement>(null);
   const inBounds = (x: number) => roundTo(x, 1) >= min && roundTo(x, 1) <= max;
@@ -38,6 +60,16 @@ export function WeighForm({ label, day: start, kg: last, dated, correcting, onDo
     form.current!.scrollIntoView(); // en haut : le clavier couvrirait « Enregistrer »
     form.current!.querySelector('input')!.focus({ preventScroll: true });
   }, []);
+
+  // Ouvert sans rien y taper, le formulaire n'est pas une saisie à retrouver.
+  const touched = day !== start || kg !== last;
+  useEffect(() => {
+    if (leaving) return;
+    if (touched) saveDraft(draft, { open, day, kg } satisfies Typed);
+    else clearDraft(draft);
+  }, [leaving, draft, open, day, kg, touched]);
+  // Enregistré, fermé ou quitté exprès, rien ne revient ; dès la fermeture, car l'écran se rouvre avant la fin de sa sortie.
+  useEffect(() => (leaving ? undefined : () => clearDraft(draft)), [leaving, draft]);
 
   const nudge = (by: number) => {
     // Le champ range d'abord ce qui est tapé : gardé ouvert, il montrerait encore l'ancien nombre.

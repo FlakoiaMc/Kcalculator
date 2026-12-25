@@ -53,6 +53,8 @@ test('I19 la dépense se voit par jour, par période, et une barre dit son jour,
   await expect(bubble).toContainText("Aujourd'hui");
   await expect(bubble).toContainText('4\u00a0appels');
   await expect(bubble).toContainText('1\u00a0étiquette');
+  const total = (await card(page).getByText('sur 30\u00a0jours, 116\u00a0appels').boundingBox())!;
+  expect((await bubble.boundingBox())!.y, 'le total reste lisible').toBeGreaterThan(total.y + total.height);
   await checkScreen(page, 'depense-pleine');
   await touch(page, 24.5 / 30);
   await expect(bubble).toContainText('Aucun appel');

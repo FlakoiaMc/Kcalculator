@@ -5,7 +5,8 @@ test-results*
 playwright-report
 .captures
 .cache
-.claude
+.claude/*
+!.claude/workflows/
 *.local
 *.log
 .DS_Store

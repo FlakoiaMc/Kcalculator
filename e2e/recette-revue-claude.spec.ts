@@ -171,7 +171,7 @@ test('sans clé : la photo le dit, mène à Réglages, et rien n’attend ni ne 
   for (const tile of ['Photo', 'Photothèque']) {
     await button(page, 'Ajouter').click();
     await button(page, tile).click();
-    await expect(page.getByRole('heading', { name: 'Ajoute ta clé pour analyser une photo ou une phrase.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ajoute ta clé pour analyser une photo.' })).toBeVisible();
     await button(page, 'Ouvrir Réglages').click();
     await expect(page.getByLabel('Clé Claude')).toBeVisible();
     await button(page, 'Accueil').click();
@@ -209,16 +209,18 @@ test('I12 I18 photo sans réseau : elle attend, puis les deux lectures partent u
 test('I18 réseau sans débit à la relecture : le choix dans la base ne se repaie pas à chaque essai', async ({ page }) => {
   const odd = { ...FIRST, lignes: meal({ nom: 'poulet fermier label', etat: 'cuit', grammes: 100 }).lignes };
   const calls = await fakeClaude(page, ({ usage }) => (usage === 'choix' ? { choix: [{ ligne: 1, candidat: 1 }] } : odd), { check: true });
-  let cuts = 0;
-  await page.route('https://api.anthropic.com/v1/messages', (route) => (/vérifies l'analyse/.test(route.request().postData() ?? '') ? (cuts++, route.abort('internetdisconnected')) : route.fallback()));
+  let [cuts, lost] = [0, true];
+  await page.route('https://api.anthropic.com/v1/messages', (route) => (lost && /vérifies l'analyse/.test(route.request().postData() ?? '') ? (cuts++, route.abort('internetdisconnected')) : route.fallback()));
   await openApp(page, { now, seed });
   await shoot(page);
-  await expect.poll(() => cuts).toBe(1);
-  await page.clock.runFor(31_000);
-  await expect.poll(() => cuts).toBe(2);
-  await page.clock.runFor(31_000);
-  await expect.poll(() => cuts).toBe(3);
-  expect(count(calls, 'analyse')).toBe(1);
+  // La reprise se programme après la coupure, une fois la base écrite : un seul saut d'horloge passerait parfois avant elle.
+  await expect.poll(async () => (await page.clock.runFor(31_000), cuts)).toBeGreaterThanOrEqual(3);
+  expect(count(calls, 'choix'), 'le choix attend la fin').toBe(0);
+  lost = false;
+  await expect.poll(async () => (await page.clock.runFor(31_000), button(page, /^Riz tomate/).isVisible())).toBe(true);
+  await button(page, /^Riz tomate/).click();
+  await expect(lines(page)).toHaveCount(1);
+  expect([count(calls, 'analyse'), count(calls, 'relecture')]).toEqual([1, 1]);
   expect(count(calls, 'choix'), 'choix payés').toBe(1);
 });
 
@@ -267,7 +269,8 @@ test('I1 I19 la clé n’est ni dans la base, ni dans ai_call, ni dans l’expor
 });
 
 test('I18 relecture muette : la première lecture, déjà payée, sert en moins de trois minutes', async ({ page }) => {
-  const calls = await fakeClaude(page, ({ usage }) => (usage === 'relecture' ? new Promise(() => {}) : usage === 'analyse' ? FIRST : { choix: [] }), { check: true });
+  const odd = { ...FIRST, lignes: [...FIRST.lignes, ...meal({ nom: 'poulet fermier label', etat: 'cuit', grammes: 100 }).lignes] };
+  const calls = await fakeClaude(page, ({ usage }) => (usage === 'relecture' ? new Promise(() => {}) : usage === 'analyse' ? odd : { choix: [{ ligne: 4, candidat: 1 }] }), { check: true });
   await openApp(page, { now, seed });
   await shoot(page);
   await expect.poll(() => count(calls, 'relecture')).toBe(1);
@@ -277,6 +280,7 @@ test('I18 relecture muette : la première lecture, déjà payée, sert en moins 
     await page.waitForTimeout(60);
   }
   expect(waited, `secondes d'attente, ${count(calls, 'relecture')} relectures envoyées`).toBeLessThan(180);
+  expect([count(calls, 'analyse'), count(calls, 'relecture'), count(calls, 'choix')]).toEqual([1, 1, 1]);
 });
 
 test('I17 réseau sans débit, phrase chez Claude : elle attend et se remplit une fois', async ({ page }) => {

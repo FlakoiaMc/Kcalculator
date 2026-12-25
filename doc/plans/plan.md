@@ -1,9 +1,10 @@
 # KCalculator, plan de construction
 
-> Pour les agents : le PRD (`doc/specs/PRD.md`) dit quoi faire, ce plan dit ce qui a été décidé pour y arriver.
+> Pour les agents : le PRD (`doc/specs/PRD v1.md`) dit quoi faire, ce plan dit ce qui a été décidé pour y arriver.
 > Lis les deux avant de coder. En cas de désaccord, le PRD gagne : signale-le dans ton compte rendu.
 
-**But** : construire les huit étapes du PRD, dans l'ordre, tests d'abord, chacune laissant une appli qui marche.
+**But** : construire les étapes du PRD, dans l'ordre, tests d'abord, chacune laissant une appli qui marche.
+La façon de travailler à plusieurs agents a mûri en route : elle est dans `CLAUDE.md`, qui l'emporte sur la partie 1.
 
 **Architecture** : calculs purs dans `src/core/`, requêtes SQL dans `src/db/` derrière l'interface `Db`, écrans React dans
 `src/ui/`. Un écran écrit dans SQLite puis relit (D2) ; `zustand` ne garde que l'état d'écran.
@@ -24,7 +25,7 @@
    d'essai pendant que tu travailles. `node --test chemin/du/test.ts` suffit pour un module.
 6. **Documentation à jour** : avant d'écrire contre une bibliothèque, lis sa doc (Context7, ou ses types dans `node_modules`).
    Ces versions sont plus récentes que ta mémoire.
-7. `doc/specs/` est en lecture seule. Là où le PRD écrit `reference/`, lis `doc/specs/reference/`.
+7. `doc/specs/reference/` est en lecture seule ; le PRD, lui, change avec l'appli. Là où le PRD écrit `reference/`, lis `doc/specs/reference/`.
 8. Un hook de sécurité arrête une première écriture par fichier quand un motif lui rappelle un risque (appel de commande,
    HTML injecté, `format` suivi d'une parenthèse…). C'est un rappel : vérifie que ton code n'est pas concerné, corrige s'il
    l'est, puis renvoie. Préfère `match()` et `matchAll()` pour les expressions régulières.
@@ -295,7 +296,8 @@ passe de recette, à la fin.
 - [x] **5** Setups, estimation
 - [x] **6** Recettes, favoris, copier vers
 - [x] **7** Pack de 50 000 produits, recherche dans le pack
-- [ ] **Recette finale** En cours, voir `recette.md`
+- [x] **8** Poids, progrès, report
 - [x] **9** Au plus près de Cal AI : visuels et fonctions (`visuel.md`)
-- [x] **8** Poids, sport, eau, progrès, report
-- [ ] **Recette finale** de la partie 17, rejouée de bout en bout
+- [x] **10** Revue de l'utilisateur (`revue.md`)
+- [x] **Recette finale** sur PC, par des testeurs neufs (`recette.md`)
+- [ ] **Recette finale** de la partie 17, par l'utilisateur, sur son iPhone

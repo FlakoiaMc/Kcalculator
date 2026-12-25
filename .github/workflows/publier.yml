@@ -16,10 +16,7 @@ concurrency:
 jobs:
   construire:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      pages: read
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,17 +25,22 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - uses: actions/configure-pages@v6
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      # Construit dans dist, puis l'éprouve : c'est ce dossier-là qui part.
-      - run: npm run verif
-      - uses: actions/upload-pages-artifact@v5
+      - run: npm run types
+      - run: npm test
+      - run: npm run build
+      # La suite entière se joue avant l'envoi (npm run verif). Ici, de quoi refuser une appli qui ne s'ouvre pas ou ne note pas.
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test socle etape-1 --project=chromium
+      - if: github.event.repository.has_pages
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
+  # Tant que GitHub Pages n'est pas activé dans les réglages du dépôt, un envoi se vérifie sans se publier.
   publier:
     needs: construire
+    if: github.event.repository.has_pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

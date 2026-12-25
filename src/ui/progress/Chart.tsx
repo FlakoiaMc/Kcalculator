@@ -12,6 +12,8 @@ interface ChartProps {
   onPoint: (x: number | null) => void;
   /** Au-dessus du point touché, `x` en %. */
   bubble?: { x: number; content: ReactNode } | false | undefined;
+  /** Sous le dessin plutôt qu'au-dessus, quand ce qui le précède doit rester lisible. */
+  below?: boolean;
   /** Le dessin, en pourcentages : il suit la largeur sans déformer ni traits ni points. */
   children: ReactNode;
   /** Le même contenu en mots, pour VoiceOver. */
@@ -22,7 +24,7 @@ interface ChartProps {
 export const yOf = (value: number, { min, max }: Scale): number => (100 * (max - value)) / (max - min);
 
 /** Le cadre des deux dessins : filets, échelle, dates. Muet pour VoiceOver, qui lit le tableau. */
-export function Chart({ scale, marks, onPoint, bubble, children, table }: ChartProps) {
+export function Chart({ scale, marks, onPoint, bubble, below, children, table }: ChartProps) {
   const plot = useRef<HTMLDivElement>(null);
   const [leave] = useState(() => ({ run: onPoint }));
   leave.run = onPoint;
@@ -58,7 +60,7 @@ export function Chart({ scale, marks, onPoint, bubble, children, table }: ChartP
           {children}
           {bubble && (
             // Décalée d'autant qu'elle est à droite : elle ne sort jamais du dessin.
-            <div className={styles.bubble} style={{ left: `${bubble.x}%`, translate: `-${bubble.x}% 0` }}>
+            <div className={cx(styles.bubble, below && styles.below)} style={{ left: `${bubble.x}%`, translate: `-${bubble.x}% 0` }}>
               {bubble.content}
             </div>
           )}

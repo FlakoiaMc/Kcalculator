@@ -37,8 +37,8 @@ export function WeightSection({ list, share, goal, today }: WeightSectionProps) 
       </div>
       {list.length < 2 ? (
         <>
-          <p className={styles.quiet}>Encore une pesée pour tracer la courbe.</p>
-          <Button onPress={openWeights}>Ajouter une pesée passée</Button>
+          <p className={styles.quiet}>{list.length ? 'Encore une pesée pour tracer la courbe.' : 'La courbe se trace dès deux pesées.'}</p>
+          <Button onPress={openWeights}>{list.length ? 'Ajouter une pesée passée' : 'Ajouter une pesée'}</Button>
         </>
       ) : (
         <>

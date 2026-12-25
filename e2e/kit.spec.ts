@@ -299,7 +299,7 @@ test.describe('saisie interrompue', () => {
   });
 
   test.describe('dans la vraie appli', () => {
-    test.use({ baseURL: ({ baseURL }, use) => use(new URL('/kcalculator/', baseURL).href) });
+    test.use({ baseURL: ({ baseURL }, use) => use(new URL('/Kcalculator/', baseURL).href) });
 
     test('D4 la recherche revient à chaque relance ; terminée, elle ne revient plus', async ({ page }) => {
       const field = page.getByLabel('Chercher un aliment');
@@ -468,6 +468,18 @@ test.describe('champs', () => {
     await page.keyboard.type('2100');
     await kcal.blur();
     await expect(kcal).toHaveValue(/^2\s100$/);
+  });
+
+  test('J14 nombre : un chiffre tapé aussitôt après le toucher n’est pas repris par la sélection', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-24T12:40') });
+    await page.goto('./?tab=progress');
+    await page.clock.pauseAt(new Date('2026-12-24T12:41'));
+    const weight = field(page, 'Poids');
+    await weight.tap();
+    await page.keyboard.type('7'); // sur un téléphone lent, avant que la sélection d'après le toucher ait eu son tour
+    await page.clock.runFor(50);
+    await page.keyboard.type('5');
+    await expect(weight).toHaveValue('75');
   });
 
   test('nombre : vidé, il rend la dernière valeur valable ; hors bornes, la plus proche', async ({ page }) => {
@@ -734,7 +746,11 @@ test.describe('affichage', () => {
       for (const [width, text] of [[390, 100], [320, 100], [390, 200], [320, 200]] as const) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(`./?${query}&text=${text}`);
-        for (const tap of taps) await page.getByRole('button', { name: tap }).click();
+        for (const tap of taps) {
+          const button = page.getByRole('button', { name: tap });
+          await button.evaluate((element) => element.scrollIntoView({ block: 'center' })); // sinon la barre d'onglets le couvre
+          await button.click();
+        }
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme });
           const problems = (await page.evaluate(audit)).filter((problem) => browserName !== 'webkit' || !INK.test(problem));

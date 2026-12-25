@@ -16,7 +16,7 @@ const TYPES: Record<string, string> = {
 export async function publish() {
   const changed = new Map<string, string>();
   const server = createServer(async (request, response) => {
-    const path = new URL(request.url!, 'http://localhost').pathname.replace('/kcalculator/', '') || 'index.html';
+    const path = new URL(request.url!, 'http://localhost').pathname.replace('/Kcalculator/', '') || 'index.html';
     try {
       const body = changed.get(path) ?? (await readFile(join(DIST, path)));
       response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body);
@@ -26,7 +26,7 @@ export async function publish() {
   });
   await new Promise<void>((ready) => server.listen(0, 'localhost', ready));
   return {
-    url: `http://localhost:${(server.address() as AddressInfo).port}/kcalculator/`,
+    url: `http://localhost:${(server.address() as AddressInfo).port}/Kcalculator/`,
     /** Même appli, titre différent : une version de plus en ligne. */
     async update() {
       changed.set('index.html', (await readFile(join(DIST, 'index.html'), 'utf8')).replace(/<title>.*?</, '<title>Version 2<'));

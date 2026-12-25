@@ -26,7 +26,7 @@ const quiet = async () => {
   return { ...week, hours: { ...week.hours, sleep: 11 } };
 };
 
-test('Partie 3, règle 7 : le parcours vient sans repas ni cible, et ne revient plus une fois passé', async () => {
+test('C23 Partie 3, règle 7 : le parcours vient sans repas ni cible, et ne revient plus une fois passé', async () => {
   const kept = new Map<string, string>();
   const fake = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
   Object.defineProperty(globalThis, 'localStorage', { value: fake, configurable: true, writable: true });
@@ -44,7 +44,7 @@ test('Partie 3, règle 7 : le parcours vient sans repas ni cible, et ne revient 
   assert.equal(await isFirstLaunch(aimed), false);
 });
 
-test('C11 chaque journée remplit les mêmes 24 h : les loisirs restent de 3 h', async () => {
+test('C24 C11 chaque journée remplit les mêmes 24 h : les loisirs restent de 3 h', async () => {
   const week = await usual();
   for (const { id } of DAYS) assert.equal(planOf({ ...MAN, day: id }, EMPTY, week, TODAY)!.result.leisure, 3, id);
   assert.deepEqual(weekOf(MAN, week), week, 'assise : la semaine type de départ');
@@ -52,7 +52,7 @@ test('C11 chaque journée remplit les mêmes 24 h : les loisirs restent de 3 h',
   assert.ok(seated! < standing! && standing! < active!);
 });
 
-test('C12 une séance devient une heure de musculation modérée ; aucune, aucun sport', async () => {
+test('C24 C12 une séance devient une heure de musculation modérée ; aucune, aucun sport', async () => {
   const week = await usual();
   assert.deepEqual(weekOf({ ...MAN, sessions: 3 }, week).sports, [{ id: 'weights-moderate', hours: 3 }]);
   assert.deepEqual(weekOf({ ...MAN, sessions: 0 }, week).sports, []);

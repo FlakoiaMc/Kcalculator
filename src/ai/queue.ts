@@ -22,7 +22,7 @@ import { readState } from '../db/state.ts';
 import { showError } from '../ui/errors.ts';
 import { foodsNote, foodsNow } from '../ui/foods.ts';
 import { currentDb, refresh, write } from '../ui/live.ts';
-import { correctionText, findFoods } from './analyse.ts';
+import { chooseFoods, correctionText, matchFoods, type Match } from './analyse.ts';
 import { AnswerError, readAnalysis } from './answers.ts';
 import { checkText } from './check.ts';
 import { AiError, aiMessage, ask, type AiAnswer, type AiUsage } from './client.ts';
@@ -43,7 +43,7 @@ const TOOLS: Tools = { ask, loadPhoto, foods: foodsReady, now: () => new Date().
 const OFFLINE_RETRY = 30_000;
 const [BUSY_RETRY, LONGEST_RETRY] = [60, 900]; // secondes
 
-/** Réponses arrivées pour une entrée supprimée entre-temps : « Annuler » la rend, et la même demande n'est pas repayée. */
+/** Réponses payées que la base n'a pas : entrée supprimée entre-temps, qu'« Annuler » peut rendre, ou choix pas encore écrit. */
 const paid = new Map<string, AiAnswer>();
 interface Paid {
   demand: string;
@@ -140,10 +140,10 @@ async function send(job: Job, tools: Tools): Promise<boolean> {
   }
 }
 
-/** Une réponse contrôlée, et l'aliment de chacune de ses lignes. */
+/** Une réponse contrôlée, et l'aliment de chacune de ses lignes, sûr ou non. */
 interface Reading {
   answer: AiAnalysis;
-  foodIds: (number | null)[];
+  matches: Match[];
 }
 type Foods = readonly Prepared<FoodItem>[];
 
@@ -165,47 +165,60 @@ async function finish(job: Job, foods: Foods, tools: Tools): Promise<boolean> {
     return true;
   }
   if (job.kind === 'correction') return true;
-  let reading: Reading = { answer, foodIds: await findFoods(currentDb(), answer, foods, tools.ask) };
+  let reading: Reading = { answer, matches: await matchFoods(currentDb(), answer.lignes, foods) };
   if (job.kind === 'photo' && !job.checked && aiUseFrom(await readState(currentDb(), AI_USE)).check) {
     const second = await check(job, reading, foods, tools);
     if (second === 'offline') return false;
+    if (second === 'gone') return true;
     reading = second ?? reading;
   }
-  const { answer: last, foodIds } = reading;
-  await write((tx) => fillEntry(tx, job.id, last, foodIds));
+  const { answer: last, matches } = reading;
+  // En dernier, une fois les lignes fixées : le choix dans la base ne se paie qu'une fois par photo (I13).
+  let choice: string | undefined;
+  const foodIds = await chooseFoods(last.lignes, matches, async (text) => {
+    const { demand, answer } = await askOnce(job, 'choice', text, undefined, tools);
+    paid.set((choice = demand), answer);
+    return answer;
+  });
+  const filled = await write((tx) => fillEntry(tx, job.id, last, foodIds));
+  if (filled && choice) paid.delete(choice);
   return true;
 }
 
-/** La seconde lecture d'une photo (I18). undefined : elle n'a rien donné, la première sert. 'offline' : elle attendra. */
-async function check(job: Job, first: Reading, foods: Foods, tools: Tools): Promise<Reading | 'offline' | undefined> {
+/** La seconde lecture d'une photo (I18). undefined : elle n'a rien donné, la première sert. 'offline' : elle attendra. 'gone' : plus personne ne l'attend. */
+async function check(job: Job, first: Reading, foods: Foods, tools: Tools): Promise<Reading | 'offline' | 'gone' | undefined> {
   const db = currentDb();
   const photo = await tools.loadPhoto(job.photo_file ?? '');
-  if (!photo || !(await write((tx) => startCheck(tx, job.id, tools.now())))) return undefined;
+  if (!photo) return undefined;
+  if (!(await write((tx) => startCheck(tx, job.id, tools.now())))) return 'gone';
   let answer: AiAnalysis;
   try {
-    const names = await Promise.all(first.foodIds.map(async (id) => (id === null ? null : ((await foodById(db, id))?.food.name ?? null))));
+    const names = await Promise.all(first.matches.map(async ({ foodId, hits }) => {
+      const name = foodId === null ? undefined : (await foodById(db, foodId))?.food.name;
+      return name === undefined ? null : hits ? `${name} (à confirmer)` : name;
+    }));
     const second = await askOnce(job, 'check', checkText(first.answer, names, job.input_text), photo, tools);
     answer = readAnalysis(second.answer.json);
     if (!fills(job, answer)) {
       await write((tx) => leaveCheck(tx, job.id, null));
       return undefined;
     }
-    if (!(await receive(job, second, true))) return undefined; // plus personne ne l'attend : rien ne se remplira
+    if (!(await receive(job, second, true))) return 'gone';
   } catch (error) {
     const offline = error instanceof AiError && error.reason === 'offline';
     await write((tx) => leaveCheck(tx, job.id, offline ? aiMessage(error) : null));
     if (!(error instanceof AiError) && !(error instanceof AnswerError)) showError(error); // l'imprévu
     return offline ? 'offline' : undefined;
   }
-  return { answer: { ...answer, nom_entree: answer.nom_entree || first.answer.nom_entree }, foodIds: await foodsAgain(first, answer, foods, tools) };
+  return { answer: { ...answer, nom_entree: answer.nom_entree || first.answer.nom_entree }, matches: await matchAgain(first, answer, foods) };
 }
 
 /** Une ligne gardée garde son aliment ; les nouvelles et les renommées se cherchent dans la base. */
-async function foodsAgain(first: Reading, answer: AiAnalysis, foods: Foods, tools: Tools): Promise<(number | null)[]> {
+async function matchAgain(first: Reading, answer: AiAnalysis, foods: Foods): Promise<Match[]> {
   const kept = keptFrom(first.answer.lignes, answer.lignes);
   const fresh = answer.lignes.filter((_, i) => kept[i] === null);
-  const found = fresh.length ? await findFoods(currentDb(), { ...answer, lignes: fresh }, foods, tools.ask) : [];
-  return kept.map((rank) => (rank === null ? found.shift() : first.foodIds[rank]) ?? null);
+  const found = fresh.length ? await matchFoods(currentDb(), fresh, foods) : [];
+  return kept.map((rank) => (rank === null ? found.shift()! : first.matches[rank]!));
 }
 
 /** L'index de recherche, table Ciqual comprise : sans elle, une ligne perdrait son aliment pour toujours. */
