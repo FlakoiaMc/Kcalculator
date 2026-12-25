@@ -196,7 +196,8 @@ test('D8 Sources cite les repères et ouvre les licences des bibliothèques, san
   await button(page, /^Sources/).click();
   await expect(page.getByText(/Anses, 2016/)).toBeVisible();
   await expect(page.getByText(/\(OMS\)/)).toBeVisible();
+  await expect(page.getByText(/Apache 2\.0/)).toBeVisible();
   await checkScreen(page, 'sources');
   await page.getByRole('link', { name: 'Licences des bibliothèques' }).click();
-  for (const name of ['react', 'react-dom', 'zod', 'zustand', 'zxing-wasm', 'workbox-window']) await expect(page.getByText(`== ${name} `)).toBeVisible();
+  for (const name of ['react', 'react-dom', 'zod', 'zustand', 'zxing-wasm', 'workbox-window', '@sqlite.org/sqlite-wasm']) await expect(page.getByText(`== ${name} `)).toBeVisible();
 });

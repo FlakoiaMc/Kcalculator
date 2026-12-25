@@ -95,18 +95,25 @@ export function SourcesScreen() {
               pour un adulte.
             </p>
             <p>Sel, moins de {GUIDES.salt.grams}&nbsp;g : Organisation mondiale de la santé (OMS).</p>
+            <p>Sports : Compendium of Physical Activities, 2024.</p>
           </>
         }
         links={
           <>
             <Link to="https://www.anses.fr">Site de l'Anses</Link>
             <Link to="https://www.who.int/fr">Site de l'OMS</Link>
+            <Link to="https://pacompendium.com">Site du Compendium</Link>
           </>
         }
       />
       <Source
         title="Code"
-        text={<p>React, Zod, Zustand, zxing-wasm et Workbox, sous licence MIT.</p>}
+        text={
+          <>
+            <p>React, Zod, Zustand, zxing-wasm et Workbox, sous licence MIT.</p>
+            <p>zxing-cpp et SQLite Wasm, sous licence Apache 2.0. SQLite, dans le domaine public.</p>
+          </>
+        }
         links={<Licences />}
       />
     </Screen>

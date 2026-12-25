@@ -64,8 +64,8 @@ par un troisième ; chaque écran regardé, plein et vide, en clair et en sombre
 
 ## Étape 9
 
-Demandée en cours de route : l'appli paraissait « très très loin de Cal AI », par ses visuels et par ses fonctions. La comparaison, faite sur la
-fiche App Store et des tests publiés, a donné la direction de `doc/plans/visuel.md`, qui dit aussi ce qui change dans le PRD.
+Demandée en cours de route : des écrans plus visuels et les fonctions qui manquaient. La comparaison avec Cal AI, faite sur sa fiche App Store et des
+tests publiés, a donné la direction de `doc/plans/visuel.md`.
 
 **Ajouté**
 

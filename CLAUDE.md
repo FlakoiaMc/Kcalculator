@@ -13,7 +13,7 @@ PWA de suivi calorique en français, pour un seul utilisateur, sur iPhone.
 
 ## Avec l'utilisateur
 
-- En français, en le tutoyant, phrases courtes. Il dicte souvent : redis en quelques lignes ce que tu as compris, puis avance sans attendre.
+- En français, en le tutoyant, phrases courtes. Un message dicté se comprend parfois mal : redis en quelques lignes ce que tu as compris, puis avance sans attendre.
 - Enchaîne jusqu'au bout. Décide les détails et dis-les. Une question seulement quand la réponse lui appartient : mise en ligne, compte, clé, paiement, effacement de ses données.
 - Montre le plan avec l'état de chaque étape. Envoie les captures des écrans qui changent.
 - Ce qui demande un compte, un mot de passe, une clé ou un paiement : l'utilisateur le fait. Ne lui demande jamais ses identifiants.

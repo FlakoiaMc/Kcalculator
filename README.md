@@ -10,6 +10,8 @@ Suivi des calories et des macros, en français, pour iPhone. L'appli s'installe 
 
 Une valeur inconnue s'affiche « ? », jamais zéro.
 
+C'est une appli personnelle, faite pour un adulte en bonne santé. Ses calculs sont des estimations : ils ne remplacent pas un avis médical.
+
 ## Ce qui sort de l'iPhone
 
 Rien, sauf un code-barres ou un nom cherché, envoyé à Open Food Facts, et une photo ou une phrase à analyser, envoyée à Claude avec ta clé. La clé reste sur l'iPhone, hors des sauvegardes.
@@ -47,3 +49,7 @@ La spec : [PRD v1](doc/specs/PRD%20v1.md), qui décrit l'appli telle qu'elle est
 
 - **Aliments** : Anses. 2025. Ciqual French food composition table 2025. doi:10.5281/zenodo.17550133, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). KCalculator en garde sept valeurs pour 100 g et y ajoute des mesures de ménage.
 - **Produits** : [Open Food Facts](https://fr.openfoodfacts.org), licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Sports** : [Compendium of Physical Activities](https://pacompendium.com), 2024.
+- **Bibliothèques** : [licences.txt](public/licences.txt).
+
+Le code n'a pas de licence : il se lit, il ne se réutilise pas sans accord. Les deux bases gardent la leur.

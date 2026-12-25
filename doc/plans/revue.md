@@ -1,24 +1,24 @@
 # Étape 10 : la revue de l'utilisateur
 
-Le 25 décembre 2026, l'utilisateur a essayé l'appli et demandé ce qui suit, en trois messages. **Tout est fait**, et reporté dans le PRD v1.
+Le 25 décembre 2026, l'utilisateur a essayé l'appli et demandé ce qui suit. **Tout est fait**, et reporté dans le PRD v1.
 
-## Ce qu'il a dit, et ce qu'on en fait
+## Ce qui change
 
 | Demande | Décision |
 |---|---|
-| « Je ne vais pas ajouter le truc sport, ni ajouter d'activité » | On ne note plus de séance. Le sport reste dans l'estimation (semaine type), qui règle la cible |
-| « La série, ça m'intéresse pas » | Plus de pastille, plus de carte, plus de compte des jours d'affilée |
-| « Les jalons, ça m'intéresse pas non plus » | Plus de jalon nulle part |
-| « Synchroniser le poids avec ma Whoop ou ma santé Apple », puis « j'ajouterai le poids à la main » | À la main (S1). Une appli web ne lit pas Apple Santé, et l'API de Whoop exige un serveur |
-| « Étiquette, lue par Claude » | C'est le cas (I15). Sans clé ou sans réseau, on la remplit à la main |
-| « Le code-barres, lu par une API normale » | C'est le cas : Open Food Facts, sans Claude (P1 à P3) |
-| « Décrire : je l'écris à la main ou j'utilise Siri, et on peut améliorer la dictée avec Claude ou non » | Une option (I17). Sans Claude, l'appli lit la phrase elle-même (A16) |
-| « La photo, ça passe forcément par Claude » | Appareil photo et photothèque : toujours Claude. Sans clé, l'appli le dit et mène à Réglages |
-| « Un contenu structuré d'aliments et de quantités, vérifié, sous le nom du plat ; les calories, c'est l'appli » | Une seconde lecture vérifie chaque photo (I18). L'appli seule calcule |
-| « Tu peux enlever aussi les photos de progression » | Plus de carte, plus d'écran, plus d'images |
-| « Retire la partie eau aussi » | Plus de verre d'eau dans l'ajout, plus de page « Sport et eau » |
-| « Voir combien on a payé sur les derniers jours, avec un graphe » | Dépense par jour, comptée à chaque réponse (I19) |
-| « Le reste, c'est pas trop mal » | L'habillage ne change pas |
+| Ne plus noter de séance de sport | On ne note plus de séance. Le sport reste dans l'estimation (semaine type), qui règle la cible |
+| Retirer la série de jours | Plus de pastille, plus de carte, plus de compte des jours d'affilée |
+| Retirer les jalons | Plus de jalon nulle part |
+| Un poids synchronisé, sinon noté à la main | À la main (S1). Une appli web ne lit pas Apple Santé, et l'API de Whoop exige un serveur |
+| Une étiquette lue par Claude | C'est le cas (I15). Sans clé ou sans réseau, on la remplit à la main |
+| Un code-barres lu par une API ordinaire | C'est le cas : Open Food Facts, sans Claude (P1 à P3) |
+| Décrire au clavier ou au micro, avec ou sans Claude | Une option (I17). Sans Claude, l'appli lit la phrase elle-même (A16) |
+| Une photo passe toujours par Claude | Appareil photo et photothèque : toujours Claude. Sans clé, l'appli le dit et mène à Réglages |
+| Des aliments et des quantités vérifiés, sous le nom du plat ; l'appli seule compte | Une seconde lecture vérifie chaque photo (I18). L'appli seule calcule |
+| Retirer les photos de progression | Plus de carte, plus d'écran, plus d'images |
+| Retirer l'eau | Plus de verre d'eau dans l'ajout, plus de page « Sport et eau » |
+| Voir la dépense des derniers jours, avec un graphe | Dépense par jour, comptée à chaque réponse (I19) |
+| Garder l'habillage | L'habillage ne change pas |
 
 ## Règles retirées
 

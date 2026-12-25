@@ -707,7 +707,7 @@ Entre les deux, en ligne droite ; chaque part s'arrondit à l'entier. Fibres, su
 
 - **D6** « Exporter » écrit la base dans `kcalculator-AAAA-MM-JJ.db`, sans clé ni photos, et ouvre la feuille de partage (`navigator.share`), sinon télécharge. Réglages montre la date du dernier export et en propose un autre passé 30 jours.
 - **D7** « Importer » contrôle le fichier dans une base provisoire (intégrité, tables, `user_version`), annonce ses entrées et ses dates, demande confirmation, puis remplace tout. Au moindre échec, la base en place reste. Un fichier plus ancien passe par les migrations.
-- **D8** « Sources » cite « Anses. 2025. Ciqual French food composition table 2025. doi:10.5281/zenodo.17550133 », licence CC BY 4.0, et Open Food Facts, licence ODbL. Mets les mêmes mentions dans `README.md`.
+- **D8** « Sources » cite « Anses. 2025. Ciqual French food composition table 2025. doi:10.5281/zenodo.17550133 », licence CC BY 4.0, Open Food Facts, licence ODbL, et le Compendium 2024 pour les sports. Mets les mêmes mentions dans `README.md`. L'écran ouvre `public/licences.txt` : chaque bibliothèque embarquée, sa version et sa licence, avec le texte d'Apache 2.0 pour zxing-cpp et SQLite Wasm.
 - **D9** Au premier lancement, demande le stockage durable (`navigator.storage.persist()`). Réglages dit s'il est accordé et prévient que supprimer l'icône efface les repas, et que la sauvegarde ne contient pas les photos de repas.
 - **D10** Ouverte dans Safari sur iPhone, l'appli n'affiche que l'écran Installer : Safari et l'appli installée ne partagent pas leurs données.
 - **D11** Une nouvelle version se charge en arrière-plan, puis un bandeau propose « Recharger ». Jamais de rechargement pendant une saisie.

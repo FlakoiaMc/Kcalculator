@@ -1,7 +1,7 @@
 # Direction visuelle
 
-Demande de l'utilisateur, le 24 décembre 2026 : l'appli lui paraît « très très loin de Cal AI », par ses visuels et par ses fonctions. Elle s'en
-rapproche donc par la disposition et par le contenu. Ni logo, ni texte, ni dessin de Cal AI n'est repris.
+Demande de l'utilisateur, le 24 décembre 2026 : des écrans plus visuels, à la manière des meilleures applis du genre, Cal AI en tête. L'appli s'en
+inspire pour la disposition et pour les fonctions. Ni logo, ni texte, ni dessin de Cal AI n'est repris.
 
 **Le modèle, c'est l'accueil** : `src/ui/screens/Home.tsx`, `src/ui/home/`, captures `.captures/planche-visuel-1.png` (`npm run planche -- visuel`).
 Tout écran doit sembler venir de la même appli.
