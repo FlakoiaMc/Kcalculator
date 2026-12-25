@@ -46,6 +46,7 @@ const auteur = ({ nom, fichiers, mission }, rang) => `${commun(nom, rang)}
 
 # Ton lot : ${nom}
 Toi seul écris ces fichiers et leurs essais : ${fichiers.join(', ')}. Un besoin ailleurs va dans « demandes », avec le texte exact du changement.
+De la spec, lis les règles citées dans ta mission et la partie où elles sont, pas le document entier.
 Essai d'abord : une règle, un essai vu rouge, le code le plus simple, l'essai vert. Le nom de l'essai commence par sa règle.
 ${mission}`
 

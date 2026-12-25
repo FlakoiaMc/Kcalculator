@@ -2,7 +2,7 @@
 
 PWA de suivi calorique en français, pour un seul utilisateur, sur iPhone.
 
-**La spec est le PRD de plus haut numéro dans `doc/specs/`**, aujourd'hui `PRD v1.md` : elle décrit l'appli telle qu'elle est. Lis-la en entier avant de coder. `PROGRESS.md` dit où on en est : lis-le au début d'une session et reprends là.
+**La spec est le PRD de plus haut numéro dans `doc/specs/`**, aujourd'hui `PRD v1.md` : elle décrit l'appli telle qu'elle est. Lis-la en entier avant de coder ; un agent de chantier n'en lit que les parties de sa mission. `PROGRESS.md` dit où on en est : lis-le au début d'une session et reprends là.
 
 ## La spec reste à jour
 
