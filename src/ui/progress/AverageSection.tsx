@@ -4,7 +4,7 @@ import type { Averages } from '../../core/progress.ts';
 import { MACROS, StatCard, StatRow } from '../kit/index.ts';
 import { meanOf } from '../../core/trends.ts';
 
-/** Les moyennes de macros des jours finis (S3), face à la cible moyenne de la même période. */
+/** Les moyennes de macros des jours finis (S3), face à la cible moyenne des mêmes jours. */
 export function AverageSection({ average, budgets }: { average: Averages | null; budgets: readonly (Budget | null | undefined)[] }) {
   return (
     <section aria-label="Macros par jour, en moyenne">

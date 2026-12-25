@@ -186,7 +186,7 @@ test('D7 un fichier trop récent est refusé, un plus ancien passe par les migra
     { to: 2, sql: "ALTER TABLE water ADD COLUMN note TEXT NOT NULL DEFAULT 'vide'" },
     { to: 3, sql: 'CREATE TABLE mood (day TEXT PRIMARY KEY, word TEXT NOT NULL) STRICT' },
   ];
-  const old = await filled(['2026-03-03']);
+  const old = await filled(['2026-03-03'], { migrations: [] });
   await old.run("INSERT INTO water (day, ml) VALUES ('2026-03-03', 500)");
   const recent = await filled(['2026-12-24'], { migrations });
   await recent.run("INSERT INTO mood VALUES ('2026-12-24', 'bien')");
@@ -224,4 +224,12 @@ test('D7 l’import garde les photos de progression de cet iPhone : elles ne son
   const bare = await live();
   await replaceAll(bare, file);
   assert.deepEqual(await readBodyPhotos(bare), [], 'une image d’un autre iPhone ne s’affiche pas');
+});
+
+test('D7 D12 base disparue : la liste du fichier garde les photos de progression encore sur l’iPhone', async () => {
+  const list = [{ day: '2026-10-01', file: 'encore-la.jpg' }];
+  const [empty, file] = [openNode(), await filled(['2026-11-02'])];
+  await writeState(file, BODY_PHOTOS, list);
+  await openSchema(empty, { fill: (tx) => replaceAll(tx, file, { lost: true }) });
+  assert.deepEqual(await readBodyPhotos(empty), list);
 });

@@ -2,7 +2,7 @@ import { foodProblem, PER } from '../../core/foodForm.ts';
 import { fmt } from '../../core/format.ts';
 import type { Basis, Nutrient } from '../../core/types.ts';
 import { Doubt } from '../entry/Doubt.tsx';
-import { Badge, Card, Choice, Icon, List, MACROS, NumberField, Panel, Section, TextField } from '../kit/index.ts';
+import { Badge, Card, Icon, List, MACROS, NumberField, Panel, Section, Segments, TextField } from '../kit/index.ts';
 import { inputOfForm } from './add.ts';
 import { labelDoubt, type LabelForm } from './form.ts';
 import styles from './Label.module.css';
@@ -65,7 +65,7 @@ export function Form({ form, note, onChange }: { form: LabelForm; note: string; 
             <TextField label="Nom" value={name} onChange={(name) => change({ name })} />
           </List>
           <Section title="Valeurs pour">
-            <Choice<Basis> label="Valeurs pour" value={basis} onChange={(basis) => change({ basis })} options={bases} />
+            <Segments<Basis> label="Valeurs pour" value={basis} onChange={(basis) => change({ basis })} options={bases} />
           </Section>
         </>
       )}

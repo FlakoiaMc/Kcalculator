@@ -115,8 +115,11 @@
 }
 
 .link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   min-height: 44px;
-  margin-block: -8px;
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -215,11 +218,41 @@
   gap: 12px;
 }
 
-/* Sous une rangée, les champs se fondent dans sa carte. */
-li .form {
+/* La date se fond dans la carte de la pesée. */
+.weighing {
   --list-shadow: none;
   --list-radius: 0;
   --list-bleed: -16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 18px;
+}
+
+.weighing.under {
+  padding: 0;
+}
+
+.weigh {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+}
+
+.giant {
+  width: 100%;
+  font-size: min(3.5rem, 19vw);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.unit {
+  grid-column: 2;
+  font-size: 0.875rem;
+  color: var(--text-2);
 }
 
 .note {
@@ -228,10 +261,10 @@ li .form {
   color: var(--text-2);
 }
 
+/* À parts égales ; l'un sous l'autre en grand texte. */
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
   gap: 8px;
 }
 
@@ -333,7 +366,7 @@ li .form {
   text-transform: uppercase;
 }
 
-.ends {
+.marks {
   grid-column: 2;
   display: flex;
   flex-wrap: wrap;
@@ -341,8 +374,18 @@ li .form {
   gap: 4px 12px;
 }
 
+/* Un repère par barre, centré dessous. */
+.marks.each {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  text-align: center;
+}
+
 .grid {
   stroke: var(--line);
+  stroke-dasharray: 2 4;
 }
 
 /* Une barre et ses parts, séparées par la carte : seul le haut est arrondi. */
@@ -398,9 +441,8 @@ li .form {
   stroke-dasharray: 5 3;
 }
 
-.area {
-  fill: var(--text);
-  fill-opacity: 0.09;
+.fade {
+  stop-color: var(--text);
 }
 
 .curve {

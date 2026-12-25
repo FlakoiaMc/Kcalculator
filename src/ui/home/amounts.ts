@@ -1,5 +1,5 @@
 import type { Budget } from '../../core/budget.ts';
-import { fmt, fmtGrams, fmtKcal } from '../../core/format.ts';
+import { fmt, fmtGrams } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
 import { GUIDES } from '../../core/guides.ts';
 import type { TargetPeriod } from '../../db/targets.ts';
@@ -73,8 +73,9 @@ export function additionText({ base, sport, report }: Pick<Budget, 'base' | 'spo
   ].filter(Boolean).join(' ');
 }
 
-/** Ce qu'une séance ajoute au budget de son jour (C20). `target` : la cible de ce jour-là. */
-export function workoutText(netKcal: number, target: Pick<TargetPeriod, 'sport_mode' | 'delta'> | null): string {
-  if (target?.sport_mode === 'included') return 'déjà comptée';
-  return fmtKcal((1 + (target?.delta ?? 0)) * netKcal);
+/** Ce qu'une séance fait au budget de son jour (C20), à côté de ses calories brûlées. null : sans cible, pas de budget. */
+export function workoutEffect(netKcal: number, target: Pick<TargetPeriod, 'sport_mode' | 'delta'> | null): string | null {
+  if (!target) return null;
+  if (target.sport_mode === 'included') return 'déjà comptée';
+  return `+${fmt((1 + target.delta) * netKcal)}\u00a0au budget`;
 }

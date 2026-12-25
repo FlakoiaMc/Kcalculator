@@ -30,6 +30,8 @@ export async function weigh(db: Db, day: string, kg: number): Promise<void> {
     day,
     roundTo(kg, 1),
   ]);
+  // Un poids essayé dans l'estimation, puis laissé, ne passe pas devant une vraie pesée (C10, C22).
+  await db.run("UPDATE app_state SET value = json_remove(value, '$.kg') WHERE key = 'estimator'");
 }
 
 /** La dernière pesée jusqu'à ce jour, compris. */
@@ -39,6 +41,12 @@ export async function lastWeighing(db: Db, day: string): Promise<{ day: string; 
     [day],
   );
   return row ?? null;
+}
+
+/** Celle qui vaut pour ce jour ; avant la toute première, c'est elle : la séance d'hier se calcule quand même (S6). */
+export async function weighingFor(db: Db, day: string): Promise<{ day: string; kg: number } | null> {
+  const last = await lastWeighing(db, day);
+  return last ?? (await db.get<{ day: string; kg: number }>('SELECT day, kg FROM weighing ORDER BY day LIMIT 1')) ?? null;
 }
 
 /** Le poids visé, trait de la courbe (S2). null : aucun. */

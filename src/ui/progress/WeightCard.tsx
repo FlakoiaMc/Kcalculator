@@ -1,7 +1,7 @@
 import { dayTitle } from '../../core/day.ts';
 import { fmt } from '../../core/format.ts';
 import { cx } from '../kit/cx.ts';
-import { Button, Panel } from '../kit/index.ts';
+import { Button, Icon, Panel } from '../kit/index.ts';
 import { push } from '../nav.ts';
 import { goalShare, type Weighing } from '../../core/trends.ts';
 import { fmtKg } from './words.ts';
@@ -29,13 +29,17 @@ export function WeightCard({ list, goal, today, onWeigh }: WeightCardProps) {
         </p>
         <p className={cx(styles.tiny, styles.day)}>{last ? dayTitle(last.day, today) : 'Pas encore de pesée'}</p>
       </div>
-      {share !== null && (
-        <div className={styles.track} aria-hidden="true">
-          <div style={{ width: `${share * 100}%` }} />
-        </div>
-      )}
-      <button type="button" className={styles.link} onClick={() => push({ name: 'weights' })}>
-        {goal === null ? 'Choisir un poids visé' : `Visé : ${fmtKg(goal)}`}
+      <div className={styles.track} aria-hidden="true">
+        <div style={{ width: `${(share ?? 0) * 100}%` }} />
+      </div>
+      <button
+        type="button"
+        className={styles.link}
+        aria-label={goal === null ? 'Choisir un poids visé' : undefined}
+        onClick={() => push({ name: 'weights' })}
+      >
+        {goal === null ? 'Poids visé' : `Visé : ${fmtKg(goal)}`}
+        <Icon name="next" size="1rem" />
       </button>
       <div className={styles.ink}>
         <Button onPress={onWeigh}>Peser</Button>

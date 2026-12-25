@@ -30,7 +30,7 @@ async function browserStorage(page: Page, answer: boolean | 'silent' | 'absent')
   return () => asked;
 }
 
-test('Réglages avec cibles : les quatre nombres du jour, qui ouvrent Cibles, et les deux versions', async ({ page }) => {
+test('Réglages avec cibles : les quatre nombres du jour, qui ouvrent Cibles, et la version', async ({ page }) => {
   await browserStorage(page, true);
   await openApp(page, { now, seed: (db) => saveTargets(db, { kcal: 1961, protein: 140, carbs: 213, fat: 61 }, '2026-12-23') });
   await openSettings(page);
@@ -38,7 +38,6 @@ test('Réglages avec cibles : les quatre nombres du jour, qui ouvrent Cibles, et
   await expect(targets).toHaveText(/1\s961.*Protéines 140\sg.*Glucides 213\sg.*Lipides 61\sg/);
   const { version } = JSON.parse(await readFile('package.json', 'utf8')) as { version: string };
   await expect(page.getByRole('listitem').filter({ hasText: 'KCalculator' }).filter({ hasText: version })).toBeVisible();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Ciqual 2025' })).toContainText(CIQUAL_VERSION);
   await expect(page.getByText('Stockage durable accordé'), 'rien à faire : replié').toHaveCount(0);
   await row(page, /^Stockage, durable/).click();
   await expect(page.getByText('Stockage durable accordé')).toBeVisible();
@@ -58,14 +57,14 @@ test('Réglages sans cible : « À choisir » ouvre Cibles', async ({ page }) =>
   await expect(page.getByRole('textbox', { name: 'Calories' })).toBeVisible();
 });
 
-test('C9 C10 Réglages : l’objectif mène à Setups, le corps et le recalcul à l’estimation', async ({ page }) => {
+test('C9 C10 Réglages : l’objectif mène à Setups, le corps à l’estimation, par une seule rangée', async ({ page }) => {
   await openApp(page, { now, seed: month });
   await openSettings(page);
   await checkScreen(page, 'reglages-plein');
   await expect(row(page, /^Cibles/), 'la cible, sans le sport du jour').toHaveText(/1\s961/);
   await expect(row(page, /^Mon objectif/)).toHaveText(/Sèche.*20\s% sous ta dépense/);
   await expect(row(page, /^Mon corps/)).toHaveText(/180\scm · 80,3\skg/);
-  for (const [name, title] of [[/^Mon objectif/, 'Setups'], [/^Mon corps/, 'Estimation'], [/^Recalculer mes calories/, 'Estimation']] as const) {
+  for (const [name, title] of [[/^Mon objectif/, 'Setups'], [/^Mon corps/, 'Estimation']] as const) {
     await row(page, name).click();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Retour' }).click();
@@ -100,6 +99,7 @@ test("D8 Sources porte les deux mentions ; ses liens s'ouvrent hors de l'appli",
   await openSettings(page);
   await row(page, /^Sources/).click();
   await expect(page.getByText(ANSES)).toBeVisible();
+  await expect(page.getByText(`Empreinte de la table : ${CIQUAL_VERSION}`), 'A7').toBeVisible();
   await expect(page.getByRole('link', { name: 'Licence CC BY 4.0' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Licence ODbL' })).toBeVisible();
   await checkScreen(page, 'sources');

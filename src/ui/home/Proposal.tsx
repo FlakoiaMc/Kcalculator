@@ -11,7 +11,7 @@ export function Proposal({ weighing }: { weighing: Weighing }) {
     <Card>
       <div className={styles.proposal}>
         <p>Ton poids a changé : recalculer ta cible ?</p>
-        <Button onPress={() => push({ name: 'estimate' })}>Voir</Button>
+        <Button onPress={() => push({ name: 'estimate', fresh: true })}>Voir</Button>
         <Button tone="quiet" onPress={() => void write((db) => writeState(db, LATER, weighing)).catch(() => {})}>
           Plus tard
         </Button>

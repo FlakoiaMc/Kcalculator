@@ -6,10 +6,11 @@ import { portionsFor } from '../../core/recipe.ts';
 import { recipeView, type RecipeView } from '../../db/recipes.ts';
 import { addPortions } from '../add/add.ts';
 import styles from '../add/Add.module.css';
+import { useDraft } from '../drafts.ts';
 import { BigKcal, KcalCard, MacroCards } from '../entry/Amounts.tsx';
 import entry from '../entry/Entry.module.css';
 import { sumText } from '../home/amounts.ts';
-import { Button, Choice, EmptyState, Sheet, Stepper } from '../kit/index.ts';
+import { Button, EmptyState, Segments, Sheet, Stepper } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 
 type Way = 'portions' | 'grams';
@@ -31,8 +32,8 @@ export function PortionSheet({ recipeId, entryId }: { recipeId: number; entryId?
 
 function Portion({ view: { recipe, lines }, entryId }: { view: RecipeView; entryId?: number }) {
   // Le poids se déduit des portions : passer de l'un à l'autre garde la même part.
-  const [portions, setPortions] = useState(1);
-  const [way, setWay] = useState<Way>('portions');
+  const [{ portions, way }, setDraft] = useDraft<{ portions: number; way: Way }>('draft.portion', { portions: 1, way: 'portions' });
+  const setPortions = (portions: number) => setDraft({ portions, way });
   const { cooked_weight, yield_portions } = recipe;
   const weighed = cooked_weight === null ? undefined : { cooked_weight, yield_portions };
   const [busy, setBusy] = useState(false);
@@ -48,7 +49,7 @@ function Portion({ view: { recipe, lines }, entryId }: { view: RecipeView; entry
   const served = totals(lines, portions / yield_portions);
   return (
     <div className={styles.portion}>
-      {weighed && <Choice label="Compter en" options={WAYS} value={way} onChange={setWay} />}
+      {weighed && <Segments label="Compter en" options={WAYS} value={way} onChange={(way) => setDraft({ portions, way })} />}
       {weighed && way === 'grams' ? (
         <Stepper
           key="grams"

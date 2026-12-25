@@ -55,7 +55,17 @@
 
 /* ---------------------------------------------------------- Nutriments */
 
+/* De front, les anneaux partent l'un après l'autre. */
+.row > :nth-child(2) {
+  --gauge-delay: 0.2s;
+}
+
+.row > :nth-child(3) {
+  --gauge-delay: 0.3s;
+}
+
 .row {
+  --gauge-delay: 0.1s;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.2rem), 1fr));
   gap: 10px;
@@ -66,6 +76,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* Une ligne de plus dans une carte ne descend pas son anneau : ils se posent tous en bas. */
+  align-content: space-between;
   justify-content: center;
   gap: 10px;
   padding: 14px 12px;

@@ -1,3 +1,4 @@
+import { dayOf } from '../../core/day.ts';
 import { ROLLOVER_LIMITS, setRollover, targetOn } from '../../db/targets.ts';
 import { stepBy } from '../estimate/choice.ts';
 import { List, Medallion, StepperField } from '../kit/index.ts';
@@ -11,9 +12,10 @@ const { usual, ...CAP } = ROLLOVER_LIMITS;
 /** Le report du reste d'hier (C21) : éteint par défaut. */
 export function RolloverSection() {
   const today = useNav((state) => state.today);
-  const target = useLive((db) => targetOn(db, today), [today]);
+  // Lu et écrit au jour de l'horloge : minuit a pu passer écran ouvert, et hier ne change pas.
+  const target = useLive((db) => targetOn(db, dayOf(new Date())), [today]);
   const cap = target?.rollover_cap ?? 0;
-  const save = (next: number) => write((tx) => setRollover(tx, next, today));
+  const save = (next: number) => write((tx) => setRollover(tx, next, dayOf(new Date())));
   return (
     <List>
       <li>

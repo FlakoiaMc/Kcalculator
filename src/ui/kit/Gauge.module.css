@@ -39,12 +39,33 @@
 
 .gauge > svg > .arc {
   stroke: var(--tone);
+  animation: fill 1s cubic-bezier(0.22, 1, 0.36, 1) var(--gauge-delay, 0s) backwards;
+}
+
+/* L'arc naît vide et se remplit ; ensuite, la transition suit chaque changement. */
+@keyframes fill {
+  from {
+    stroke-dasharray: 0 100;
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 1;
+  }
 }
 
 .gauge > svg > .limit {
   stroke: var(--card);
   stroke-width: 11;
   stroke-linecap: butt;
+  /* La coupure se montre une fois l'anneau plein. */
+  animation: appear 0.3s calc(0.6s + var(--gauge-delay, 0s)) backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .text {

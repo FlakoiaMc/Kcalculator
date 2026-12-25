@@ -49,7 +49,7 @@
 .bar {
   height: 6px;
   border-radius: 3px;
-  background: var(--fill);
+  background: var(--soft, var(--fill));
   overflow: hidden;
 }
 
@@ -57,7 +57,37 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--text);
+  background: var(--tone, var(--text));
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--soft, var(--fill));
+  color: var(--tone, var(--text));
+}
+
+.protein {
+  --tone: var(--protein);
+  --soft: var(--protein-soft);
+}
+
+.fiber {
+  --tone: var(--fiber);
+  --soft: var(--fiber-soft);
+}
+
+.sugars {
+  --tone: var(--sugars);
+  --soft: var(--sugars-soft);
+}
+
+.salt {
+  --tone: var(--salt);
+  --soft: var(--salt-soft);
 }
 
 .total {
@@ -65,7 +95,47 @@
   gap: 10px;
 }
 
-.part {
+/* Le barème, replié : on vient voir ses points, pas un règlement. */
+.rules {
+  padding: 0;
+}
+
+.rules summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.rules summary::-webkit-details-marker {
+  display: none;
+}
+
+.rules summary > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.rules details[open] summary > svg {
+  transform: rotate(180deg);
+}
+
+.rules dl {
   display: grid;
-  gap: 8px;
+  gap: 12px;
+  padding: 4px 16px 16px;
+}
+
+.rules dt {
+  font-weight: 600;
+}
+
+.rules dd {
+  font-size: 0.875rem;
+  color: var(--text-2);
 }

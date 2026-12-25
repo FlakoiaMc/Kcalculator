@@ -116,6 +116,26 @@ test('D4 interrompu, il reprend à la même question ; « Retour » garde les r�
   await expect(page.getByRole('radio', { name: 'Femme' })).toBeChecked();
 });
 
+test('D4 J15 le geste retour remonte une question à la fois, et le « Continuer » suivant garde ce qui suit', async ({ page }) => {
+  await openApp(page, { now, welcome: true, storage: 'indexeddb' });
+  await answerAll(page, /^Sèche −20/, '3');
+  await asks(page, 'Quel poids vises-tu ?');
+  for (const title of ['Quel est ton objectif ?', 'Combien de séances de sport par semaine ?', 'À quoi ressemble ta journée ?']) {
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await asks(page, title);
+  }
+  await pick(page, /^Très active/);
+  await page.waitForTimeout(500);
+  await page.reload();
+  await asks(page, 'À quoi ressemble ta journée ?');
+  await expect(page.getByRole('radio', { name: /^Très active/ })).toBeChecked();
+  await next(page);
+  await expect(page.getByRole('radio', { name: '3', exact: true })).toBeChecked();
+  await next(page);
+  await expect(page.getByRole('radio', { name: /^Sèche −20/ })).toBeChecked();
+});
+
 test('C17 sous la dépense au repos, le plan la propose, l’explique et laisse garder l’autre', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kcal.key', 'sk-ant-essai'));
   const seed = async (db: Db) => {

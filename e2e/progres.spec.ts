@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addDays } from '../src/core/day.ts';
 import { setGoalWeight, weigh, writeBody } from '../src/db/body.ts';
 import type { Db } from '../src/db/db.ts';
@@ -91,18 +91,40 @@ test('S1 préremplie par la dernière ; la seconde du jour la remplace, « Annul
   await expect(main(page).getByText('Encore une pesée pour tracer la courbe.')).toBeVisible();
 });
 
+test('S1 − et + ajustent la pesée de 0,1 kg, aussi après une frappe, et s’arrêtent aux bornes', async ({ page }) => {
+  await open(page, (db) => weigh(db, TODAY, 80.4));
+  await button(page, 'Peser').click();
+  const form = page.getByRole('dialog', { name: 'Peser' });
+  const field = form.getByRole('textbox', { name: 'Poids du jour' });
+  const [less, more] = ['Moins', 'Plus'].map((name) => form.getByRole('button', { name, exact: true })) as [Locator, Locator];
+  await more.click();
+  await more.click();
+  await expect(field).toHaveValue('80,6');
+  await field.fill('79');
+  await less.click();
+  await expect(field).toHaveValue('78,9');
+  await field.fill('300');
+  await expect(more).toBeDisabled();
+  await field.fill('');
+  await expect(less, 'rien à ajuster').toBeDisabled();
+  await field.fill('79');
+  await more.click();
+  await button(page, 'Enregistrer').click();
+  await expect(main(page).getByText(/^79,1\s*kg$/)).toBeVisible();
+});
+
 test('S2 la courbe, son tableau, sa bulle, le chemin vers le poids visé, les variations, l’IMC seul', async ({ page }) => {
   await open(page, async (db) => {
     await body(db);
     await weigh(db, '2026-01-10', 84);
     await weigh(db, '2026-12-01', 82);
-    await weigh(db, '2026-12-11', 81);
+    await weigh(db, '2026-12-15', 81);
     await weigh(db, TODAY, 80);
     await setGoalWeight(db, 76);
   });
   const table = page.getByRole('table', { name: 'Poids' });
   await expect(table.getByRole('row'), '90 jours').toHaveCount(4);
-  await expect(table.getByRole('row', { name: /^vendredi 11 décembre 81\s*kg$/ })).toBeAttached();
+  await expect(table.getByRole('row', { name: /^mardi 15 décembre 81\s*kg$/ })).toBeAttached();
   await expect(main(page).getByText(/^50\s*% du chemin$/)).toBeVisible();
   await expect(button(page, /^Visé : 76\s*kg$/)).toBeVisible();
   await expect(main(page).getByText(/^Poids visé : 76\s*kg$/)).toBeVisible();
@@ -142,6 +164,7 @@ test('S3, S4, S5 trois jours : moyenne, écart, jours de côté, diagramme et s�
   await expect(week.getByText('jeudi 24 décembre, rien noté')).toBeAttached();
   await expect(week.getByText(/, à venir$/)).toHaveCount(3);
 
+  await expect(page.locator('[class*=marks]').last(), 'S4 la lettre de chaque jour').toHaveText('JVSDLMM');
   await calories(page).getByRole('radio', { name: /^30/ }).check({ force: true });
   await expect(main(page).getByText(/^2.000\s*kcal sur 3\s*jours\s; 27\s*jours laissés de côté$/)).toBeVisible();
   await expect(eaten(page).getByRole('row')).toHaveCount(31);

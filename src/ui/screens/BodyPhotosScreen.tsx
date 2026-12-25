@@ -5,6 +5,7 @@ import { pairOf, type Picked, type Side } from '../body/list.ts';
 import { addBodyPhoto, datePhoto, deletePhoto, hideKg, readShown, type ShownPhoto } from '../body/photos.ts';
 import { ActionRow, cx, DayField, EmptyState, List, Panel, Screen, Section } from '../kit/index.ts';
 import { useLive } from '../live.ts';
+import { ignoreDoubleTap } from '../kit/press.ts';
 import { useNav } from '../nav.ts';
 import { shortDay } from '../progress/words.ts';
 import { Switch } from '../sport/Switch.tsx';
@@ -102,10 +103,13 @@ export function BodyPhotosScreen() {
       </div>
       {chosen && (
         <Section title={pair.left ? NAMES[active] : 'Cette photo'}>
-          <List>
-            <DayField key={chosen.file} label="Date" value={chosen.day} onChange={(day) => datePhoto(chosen.file, day)} />
-            <ActionRow label="Supprimer cette photo" icon="trash" onPress={() => void deletePhoto(chosen)} />
-          </List>
+          {/* Le calendrier arrive sous le doigt : un second toucher y choisirait un jour. */}
+          <div onClick={ignoreDoubleTap}>
+            <List>
+              <DayField key={chosen.file} label="Date" value={chosen.day} onChange={(day) => datePhoto(chosen.file, day)} />
+              <ActionRow label="Supprimer cette photo" icon="trash" onPress={() => void deletePhoto(chosen)} />
+            </List>
+          </div>
         </Section>
       )}
       <div className={styles.end}>

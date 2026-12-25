@@ -23,7 +23,7 @@ import { Sport } from '../home/Sport.tsx';
 import { StreakPill } from '../home/StreakPill.tsx';
 import { Summary } from '../home/Summary.tsx';
 import { copyYesterday } from '../journal.ts';
-import { Button, IconButton, Page, Pages, WeekStrip, type DayRing } from '../kit/index.ts';
+import { Button, cx, IconButton, Page, Pages, Panel, WeekStrip, type DayRing } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { openSheet, setDay, useNav } from '../nav.ts';
 import { ScoreCard } from '../score/ScoreCard.tsx';
@@ -97,15 +97,25 @@ export function Home() {
       {home.entries.length ? (
         <Journal entries={home.entries} waiting={home.waiting} />
       ) : (
-        <div className={styles.empty}>
-          <span aria-hidden="true">🍽️</span>
-          <p>Rien noté.</p>
-          {home.toCopy > 0 && (
-            <Button icon="copy" onPress={() => void copyYesterday(home.day)}>
-              Copier d'hier
-            </Button>
-          )}
-        </div>
+        <Panel className={styles.empty}>
+          <span className={styles.plates} aria-hidden="true" data-decor>
+            <span>🥗</span>
+            <span>🥐</span>
+            <span>🍎</span>
+          </span>
+          <div className={styles.invite}>
+            <p>Rien noté.</p>
+            <p className={styles.caption}>Une photo, un code-barres ou un mot suffit.</p>
+          </div>
+          <div className={cx(styles.choices, styles.start)}>
+            <Button onPress={() => openSheet({ name: 'add' })}>Noter un repas</Button>
+            {home.toCopy > 0 && (
+              <Button icon="copy" onPress={() => void copyYesterday(home.day)}>
+                Copier d'hier
+              </Button>
+            )}
+          </div>
+        </Panel>
       )}
       <Sport workouts={home.workouts} target={home.target} />
     </Page>

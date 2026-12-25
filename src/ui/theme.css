@@ -3,6 +3,8 @@
   color-scheme: light dark;
   --bg: #f4f4f5;
   --card: #ffffff;
+  /* Posé sur --fill : le choix actif. En sombre, plus clair que sa piste, sinon il paraît enfoncé. */
+  --raised: #ffffff;
   --fill: #e9e9ec;
   --line: #e4e4e7;
   --text: #09090b;
@@ -42,6 +44,7 @@
   :root {
     --bg: #09090b;
     --card: #18181b;
+    --raised: #48484f;
     --fill: #27272a;
     --line: #2e2e33;
     --text: #fafafa;
@@ -164,5 +167,6 @@ h2 {
   ::after {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

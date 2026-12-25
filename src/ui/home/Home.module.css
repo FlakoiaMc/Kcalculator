@@ -109,16 +109,30 @@ button.number {
   color: var(--text-2);
 }
 
-.glasses {
+.choices {
   flex: 1 1 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.glasses > button {
+.choices > button {
   flex: 1 1 5rem;
   padding-inline: 8px;
+}
+
+.session {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Dans un bouton, le dessin seul, sans son rond. */
+.session > [data-emoji] {
+  width: auto;
+  height: auto;
+  background: none;
+  font-size: 1.25rem;
 }
 
 /* -------------------------------------------------------- Cartes de repas */
@@ -262,21 +276,64 @@ button.number {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  min-height: 108px;
-  padding: 16px 18px;
-  border: 2px dashed var(--line);
-  border-radius: var(--radius);
-  color: var(--text-2);
+  gap: 14px;
 }
 
-.empty > span {
-  font-size: 2.25rem;
-  line-height: 1.2;
+/* Trois assiettes qui se chevauchent, sur la teinte des repas sans photo. */
+.plates {
+  /* Celle du dessus ne passe pas devant une feuille ouverte. */
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 84px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--protein-soft), var(--fat-soft));
 }
 
-.empty > p {
-  flex: 1 1 5rem;
+.plates > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-inline: -6px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 2px 8px rgb(9 9 11 / 0.14);
+  font-size: 23px;
+  line-height: 1;
+}
+
+.plates > :first-child {
+  transform: translateY(8px) rotate(-10deg);
+}
+
+.plates > :nth-child(2) {
+  z-index: 1;
+  transform: translateY(-8px);
+}
+
+.plates > :last-child {
+  transform: translateY(8px) rotate(10deg);
+}
+
+.invite {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.invite > :first-child {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* L'action de la carte. L'orange reste au +, qui fait la même chose. */
+.start > :first-child {
+  background: var(--text);
+  color: var(--bg);
 }
 
 /* En grand texte, l'image passe au-dessus : à gauche, elle écraserait le nom. */

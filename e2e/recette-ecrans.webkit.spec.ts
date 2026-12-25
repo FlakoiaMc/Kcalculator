@@ -119,7 +119,7 @@ test('partie 16 VoiceOver : sur l’accueil, deux boutons différents n’ont pa
 });
 
 test('partie 16 au clavier : le focus entre dans chaque feuille et revient au bouton qui l’a ouverte', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000); // vingt-trois écrans, chacun après un rechargement
   await openApp(page, { now, seed: full });
   const lost: string[] = [];
   for (const [name, open] of FULL.slice(2)) {

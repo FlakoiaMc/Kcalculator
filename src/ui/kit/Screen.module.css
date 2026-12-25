@@ -82,7 +82,8 @@
   gap: 20px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: 0 var(--page) calc(24px + var(--safe-bottom));
+  /* 2 px en haut : en sombre, le filet de la première carte y tient. */
+  padding: 2px var(--page) calc(24px + var(--safe-bottom));
 }
 
 .mark {

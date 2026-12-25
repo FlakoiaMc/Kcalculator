@@ -82,6 +82,7 @@
 }
 
 .medallion {
+  flex: none;
   display: grid;
   place-items: center;
   width: 40px;

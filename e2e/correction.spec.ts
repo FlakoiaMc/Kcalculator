@@ -103,6 +103,23 @@ test('I14 « Ne rien changer » clôt la correction et laisse l’entrée telle 
   await expect(page.getByRole('button', { name: /^Riz.*150 grammes/ })).toBeVisible();
 });
 
+test('D4 I14 une phrase refusée, en cours de réécriture, se retrouve ; quittée exprès, elle ne rouvre rien', async ({ page }) => {
+  await openApp(page, { now, seed: async (db) => void (await correction(db, await lunch(db), 'failed', { error: 'Pas compris.' })) });
+  await open(page);
+  await button(page, 'Changer la phrase').click();
+  await sheet(page).getByRole('textbox').fill('Le riz faisait 180 g');
+  await page.waitForTimeout(400); // la frappe s'écrit
+  await page.reload();
+  await expect(sheet(page).getByRole('textbox')).toHaveValue('Le riz faisait 180 g');
+  await button(page, 'Fermer').click();
+  await expect(sheet(page)).toBeHidden();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.getByRole('navigation')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(button(page, 'Retour')).toHaveCount(0);
+});
+
 test('I14 une correction ratée dit pourquoi et se reprend', async ({ page }) => {
   const calls = await fakeClaude(page, ({ usage }) => (usage === 'analyse' ? ANSWER : { choix: [] }));
   const error = "Je n'ai pas compris ce qui change.";

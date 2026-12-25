@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { OffError, searchOnline, type OnlineHit } from '../../off/client.ts';
 import { showError } from '../errors.ts';
-import { Button, Card, List, Section } from '../kit/index.ts';
+import { Button, Card, Section } from '../kit/index.ts';
 import { addOnline, offText } from './add.ts';
 import styles from './Add.module.css';
-import { ActionList, FoodRow } from './FoodRow.tsx';
+import { ActionList, FoodList, FoodRow } from './FoodRow.tsx';
 
 type Search = 'idle' | 'busy' | { hits: OnlineHit[] } | { failure: string };
 type Reading = { code: string; open: boolean; failure?: string };
@@ -60,7 +60,7 @@ export function Online({ query, replacing }: { query: string; replacing: boolean
   if (typeof search === 'object' && 'hits' in search && search.hits.length)
     return (
       <Section title="Produits en ligne">
-        <List>{search.hits.map(row)}</List>
+        <FoodList>{search.hits.map(row)}</FoodList>
       </Section>
     );
   return (

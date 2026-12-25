@@ -59,8 +59,16 @@ export function listOf(tab: Exclude<Tab, 'recent'>, index: readonly Prepared<Ite
     .sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name, 'fr'));
 }
 
-/** « Riz blanc », puis « cuit, sans sel ajouté ». La virgule d'un nombre, sans espace, ne coupe pas. */
-export function shortName(name: string): [name: string, rest: string] {
-  const at = name.indexOf(', ');
-  return at < 0 ? [name, ''] : [name.slice(0, at), name.slice(at + 2)];
+const STATED = { cru: /(^| )crue?s?$/, cuit: /(^| )cuite?s?$/ };
+
+/**
+ * Le nom montré : « Riz blanc », puis « sans sel ajouté ». Ce que l'étiquette dit déjà n'est pas répété (A11), ni les mots de
+ * Ciqual qui ne disent rien de l'aliment. VoiceOver, lui, lit le nom entier. La virgule d'un nombre, sans espace, ne coupe pas.
+ */
+export function shortName(name: string, state?: 'cru' | 'cuit' | null): [name: string, rest: string] {
+  const plain = name.replace(/ \(aliment moyen\)$/, '').replace(/,? sans précision(?=,|$| \()/, '');
+  const [first = '', ...others] = plain.split(', ');
+  if (!state) return [first, others.join(', ')];
+  const strip = (part: string) => part.replace(STATED[state], '');
+  return [strip(first) || first, others.map(strip).filter(Boolean).join(', ')];
 }

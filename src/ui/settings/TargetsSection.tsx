@@ -37,7 +37,7 @@ export function TargetsSection() {
   );
 }
 
-/** Ce dont les cibles découlent : le setup actif, le corps, l'estimation. */
+/** Ce dont les cibles découlent : le setup actif, et le corps, qui ouvre l'estimation. */
 export function PlanSection() {
   const today = useNav((state) => state.today);
   const found = useLive(
@@ -64,11 +64,6 @@ export function PlanSection() {
         icon="scale"
         value={found && !facts.length && 'À remplir'}
         detail={facts.join(' · ')}
-        onPress={() => push({ name: 'estimate' })}
-      />
-      <Row
-        title={setup ? 'Recalculer mes calories' : 'Estimer mes calories'}
-        icon="flame"
         onPress={() => push({ name: 'estimate' })}
       />
     </List>

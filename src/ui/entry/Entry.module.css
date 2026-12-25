@@ -138,19 +138,6 @@ section:has(> [data-scroll] .cover) > header > span {
   field-sizing: content;
 }
 
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-}
-
-/* La place que prend le nom sur une ligne : court, le compteur tient à sa droite ; long, il passe dessous. */
-.title > :first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .title textarea {
   width: 0;
   min-width: 100%;
@@ -162,21 +149,6 @@ section:has(> [data-scroll] .cover) > header > span {
   font-size: min(1.5rem, 12.5vw);
   font-weight: 800;
   line-height: 1.2;
-}
-
-.portions {
-  flex: none;
-  max-width: 100%;
-  padding: 2px 6px;
-  border-radius: 26px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-
-.portions input {
-  flex: none;
-  width: 3.6rem;
-  background: none;
 }
 
 /* ------------------------------------------------------------- Nombres */
@@ -356,9 +328,15 @@ section:has(> [data-scroll] .cover) > header > span {
   }
 }
 
-/* Le nom d'un aliment, face à ses calories. */
+/* Le nom d'un aliment, face à ses calories. En entier, il nomme la rangée et son menu ; l'œil lit le nom court (A11). */
 :has(> .emoji) + * > :first-child > :first-child {
+  font-size: 0;
   font-weight: 600;
+}
+
+.shown {
+  font-size: 1rem;
+  white-space: normal;
 }
 
 .product {

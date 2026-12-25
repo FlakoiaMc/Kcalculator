@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import { keptPhotos, readBodyPhotos } from '../../db/analysis.ts';
 import { openSchema } from '../../db/migrate.ts';
 import { openNode } from '../../db/node.ts';
-import { insertPhoto, movePhoto, nearestKg, pairOf, removePhoto } from './list.ts';
+import { insertPhoto, movePhoto, nearest, pairOf, removePhoto } from './list.ts';
 
-test('S2 le poids d’une photo : la pesée la plus proche, à sept jours au plus, sinon rien', () => {
+test('S2 le poids d’une photo : la pesée la plus proche et son jour, à sept jours au plus, sinon rien', () => {
   const list = [{ day: '2026-12-01', kg: 82 }, { day: '2026-12-10', kg: 81 }, { day: '2026-12-14', kg: 80 }];
-  assert.equal(nearestKg(list, '2026-12-13'), 80);
+  const nearestKg = (days: typeof list, day: string) => nearest(days, day)?.kg ?? null;
+  assert.deepEqual(nearest(list, '2026-12-13'), { day: '2026-12-14', kg: 80 });
   assert.equal(nearestKg(list, '2026-12-12'), 81); // à égale distance, celle d'avant
   assert.equal(nearestKg(list, '2026-12-21'), 80);
   assert.equal(nearestKg(list, '2026-12-22'), null);

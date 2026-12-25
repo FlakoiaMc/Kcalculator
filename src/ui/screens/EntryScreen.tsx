@@ -18,7 +18,7 @@ import { Cover, Drawings } from '../entry/Photo.tsx';
 import { When } from '../entry/When.tsx';
 import { sumText } from '../home/amounts.ts';
 import {
-  ActionRow, Button, IconButton, List, Screen, Section, Stepper, TitleField, type Macro,
+  ActionRow, Button, IconButton, List, Screen, Section, StepperField, TitleField, type Macro,
 } from '../kit/index.ts';
 import { deleteEntry, deleteLine, noteAgain } from '../journal.ts';
 import { useLive, write } from '../live.ts';
@@ -120,12 +120,12 @@ export function EntryScreen({ entryId, lineId }: { entryId: number; lineId?: num
         <When entry={entry} onSave={save} />
         <div className={styles.title}>
           <TitleField label="Nom" value={entry.name} onChange={(name) => save({ name })} placeholder={entryName('', names)} />
-          {lines.length > 1 && (
-            <div className={styles.portions}>
-              <Stepper label="Portions" value={entry.portions} {...PORTIONS} onChange={(portions) => save({ portions })} />
-            </div>
-          )}
         </div>
+        {lines.length > 1 && (
+          <List>
+            <StepperField label="Portions" value={entry.portions} {...PORTIONS} onChange={(portions) => save({ portions })} />
+          </List>
+        )}
       </div>
       {lines.length === 0 ? (
         <Pending entry={entry} analysis={analysis} />

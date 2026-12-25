@@ -21,7 +21,7 @@ Rien, sauf un code-barres ou un nom cherché, envoyé à Open Food Facts, et une
 
 ## Sauvegarder et retrouver ses repas
 
-**Supprimer l'icône efface les repas.** Seul un fichier exporté permet de les retrouver.
+**Supprimer l'icône efface les repas.** Seul un fichier exporté permet de les retrouver. Les photos n'y sont pas.
 
 - **Sauvegarder** : Réglages, « Exporter », puis range le fichier `kcalculator-AAAA-MM-JJ.db` hors de l'appli, dans Fichiers par exemple.
 - **Retrouver** : Réglages, « Importer », puis choisis le fichier. Il remplace tout ce que contient l'appli, après confirmation.

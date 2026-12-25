@@ -2,6 +2,7 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import { GUIDES } from '../../core/guides.ts';
 import { Card, Screen, Section } from '../kit/index.ts';
 import styles from '../settings/settings.module.css';
+import { CiqualVersion } from '../settings/VersionSection.tsx';
 
 /** Hors de l'appli : Safari s'ouvre par-dessus, l'écran reste. */
 function Link({ to, children }: { to: string; children: string }) {
@@ -65,6 +66,7 @@ export function SourcesScreen() {
             <p className={styles.quiet}>
               KCalculator en garde sept valeurs pour 100&nbsp;g et y ajoute des mesures de ménage.
             </p>
+            <CiqualVersion />
           </>
         }
         links={

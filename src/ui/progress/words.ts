@@ -1,8 +1,8 @@
 import { addDays, dayLong } from '../../core/day.ts';
-import { fmt, fmtKcal, plural } from '../../core/format.ts';
+import { fmt, fmtGrams, fmtKcal, plural } from '../../core/format.ts';
 import { roundTo } from '../../core/numbers.ts';
 import type { Averages, DayFact, Span } from '../../core/progress.ts';
-import { eatenOf, isPartial } from '../../core/trends.ts';
+import { eatenOf, isPartial, type Eaten } from '../../core/trends.ts';
 
 const NBSP = '\u00a0';
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -27,6 +27,14 @@ export function eatenText(fact: DayFact | undefined): string {
   if (!fact) return 'rien noté';
   const eaten = fmtKcal(eatenOf(fact));
   return isPartial(fact) && fact.kcal > 0 ? `au moins ${eaten}` : eaten;
+}
+
+/** Une macro mangée, avec les mêmes mots que les calories : un repas en attente la laisse aussi inconnue (règle 3, J19). */
+export function macroIn(eaten: Eaten | null, key: 'protein' | 'carbs' | 'fat'): string {
+  if (!eaten) return '?';
+  const unknown = (eaten[`${key}_unknown`] ?? 0) + (eaten.pending ?? 0) > 0;
+  if (unknown && eaten[key] === 0) return '?';
+  return `${unknown ? 'au moins ' : ''}${fmtGrams(eaten[key])}`;
 }
 
 /** « 17 déc. », sous un axe ; avec l'année si ce n'est pas celle d'aujourd'hui. */

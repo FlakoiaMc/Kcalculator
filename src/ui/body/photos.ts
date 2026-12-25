@@ -8,21 +8,21 @@ import { readState, writeState } from '../../db/state.ts';
 import { showError } from '../errors.ts';
 import { write } from '../live.ts';
 import { toast } from '../toast.ts';
-import { insertPhoto, movePhoto, nearestKg, removePhoto } from './list.ts';
+import { insertPhoto, movePhoto, nearest, removePhoto, type Weighing } from './list.ts';
 
 /** app_state : « Masquer le poids », gardé d'une fois sur l'autre. */
 const HIDE_KG = 'body.photos.hideKg';
 
 export interface ShownPhoto extends BodyPhoto {
-  /** null : aucune pesée proche, ou poids masqué. */
-  kg: number | null;
+  /** La pesée la plus proche, parfois d'un autre jour. null : aucune, ou poids masqué. */
+  weighing: Weighing | null;
 }
 
 export async function readShown(db: Db): Promise<{ hidden: boolean; photos: ShownPhoto[] }> {
   const hidden = (await readState<boolean>(db, HIDE_KG)) ?? false;
   const weights = hidden ? [] : await weighings(db);
   const photos = await readBodyPhotos(db);
-  return { hidden, photos: photos.map((photo) => ({ ...photo, kg: nearestKg(weights, photo.day) })) };
+  return { hidden, photos: photos.map((photo) => ({ ...photo, weighing: nearest(weights, photo.day) })) };
 }
 
 export const hideKg = (hidden: boolean) => write((tx) => writeState(tx, HIDE_KG, hidden));
@@ -47,7 +47,14 @@ export async function addBodyPhoto(picked: File): Promise<string | undefined> {
   }
 }
 
-export const datePhoto = (file: string, day: string) => write((tx) => movePhoto(tx, file, day));
+/** Un jour à venir est refusé : la promesse échoue, et le champ reprend sa date. */
+export async function datePhoto(file: string, day: string): Promise<void> {
+  if (day > dayOf(new Date())) {
+    toast("Cette photo ne peut pas porter une date à venir.");
+    throw new Error('Date à venir.');
+  }
+  await write((tx) => movePhoto(tx, file, day));
+}
 
 export async function deletePhoto({ day, file }: BodyPhoto): Promise<void> {
   await write((tx) => removePhoto(tx, file));

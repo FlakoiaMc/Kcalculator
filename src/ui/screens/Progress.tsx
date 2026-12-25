@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { averages, streak, type Span } from '../../core/progress.ts';
+import { comparedDays } from '../../core/trends.ts';
 import { goalWeight, readBody } from '../../db/body.ts';
 import type { Db } from '../../db/db.ts';
 import { budgetsOf, dayFacts, weighings } from '../../db/progress.ts';
@@ -57,7 +58,7 @@ export function Progress() {
       </div>
       <div className={styles.group}>
         <EatenChart {...{ span, days, facts, budgets, average, today }} onSpan={setSpan} />
-        <AverageSection average={average} budgets={days.map((day) => budgets.get(day))} />
+        <AverageSection average={average} budgets={comparedDays(days, facts).map((day) => budgets.get(day))} />
       </div>
       <BadgesCard />
       <BodyPhotosCard />

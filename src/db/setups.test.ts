@@ -127,6 +127,13 @@ test('C18 « Utiliser » crée le setup au nom de l’objectif, garde la trace, 
   assert.equal((await activeSetup(db))!.name, 'Sèche 2');
 });
 
+test('C10 S1 un poids repris de la dernière pesée ne se pèse pas une seconde fois', async () => {
+  const { db } = await started();
+  await applyProposal(db, { ...PROPOSAL, alreadyWeighed: true }, CUT, TODAY);
+  assert.equal((await activeSetup(db))!.estimate!.kg, PROPOSAL.trace.kg);
+  assert.deepEqual(await db.all('SELECT * FROM weighing'), []);
+});
+
 test('C18 « Utiliser » depuis Cibles remplit le setup donné, qui garde son nom', async () => {
   const { db, mine } = await started();
   assert.equal(await applyProposal(db, { ...PROPOSAL, setupId: mine }, CUT, TODAY), mine);

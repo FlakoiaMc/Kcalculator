@@ -45,7 +45,7 @@ test('S7, C20, C21 l’addition porte le sport et le report ; une séance se sup
   });
   await expect(button(page, /^1.961 \+ 510 sport \+ 200 report − 633$/)).toBeVisible();
   await expect(button(page, /^2.038 kcal restantes$/)).toBeVisible();
-  const workout = button(page, /^Course à pied, 07:15, 60 minutes, 510\skilocalories$/);
+  const workout = button(page, /^Course à pied, 07:15, 60 minutes, 638\skilocalories, \+510\sau budget$/);
   await expect(workout).toBeVisible();
   await checkScreen(page, 'report-sport');
   await button(page, 'Plus : Course à pied').click();
@@ -60,7 +60,7 @@ test('S7, C20, C21 l’addition porte le sport et le report ; une séance se sup
 
 test('S7 sport compris : « déjà comptée », et une séance seule ne rend pas le jour « noté »', async ({ page }) => {
   await openApp(page, { now, seed: async (db) => void (await profile(db), await run(db)) });
-  await expect(button(page, 'Course à pied, 07:15, 60 minutes, déjà comptée')).toBeVisible();
+  await expect(button(page, /^Course à pied, 07:15, 60 minutes, 638\skilocalories, déjà comptée$/)).toBeVisible();
   await expect(button(page, /^1.961 − 0$/)).toBeVisible();
   await expect(page.getByText('Rien noté.')).toBeVisible();
   await expect(button(page, 'jeudi 24 décembre, rien noté')).toBeVisible();

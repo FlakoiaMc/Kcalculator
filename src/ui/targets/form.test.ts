@@ -29,9 +29,12 @@ test('C2 l’excès ne propose de retirer que ce que la cible contient', () => {
   assert.match(say(800, 400, 200)!, /^2\s600\skcal de trop : retire des protéines et des lipides\.$/);
 });
 
-test('C3 un nombre calculé hors de ses bornes se dit ; une cible juste ou incomplète, rien', () => {
+test('C3 un nombre tapé ou calculé hors de ses bornes se dit ; une cible juste ou incomplète, rien', () => {
   assert.match(problem({ kcal: 620, protein: 100, carbs: 10, fat: 20 })!, /^620\skcal : il en faut entre 800 et 10\s000\.$/);
   assert.match(problem({ kcal: 8000, protein: 100, carbs: 1675, fat: 100 })!, /^1\s675\sg de glucides : 1\s000\sg au plus\.$/);
+  assert.match(problem({ ...CUT, kcal: 18 })!, /^18\skcal : il en faut entre 800/);
+  assert.match(problem({ ...CUT, protein: 1200 })!, /^1\s200\sg de protéines : 1\s000\sg au plus\.$/);
+  assert.match(problem({ ...CUT, fat: 1001 })!, /de lipides : 1\s000\sg au plus\.$/);
   assert.equal(problem(CUT), null);
   assert.equal(problem(EMPTY), null);
 });

@@ -85,6 +85,14 @@ button.pair:active {
   line-height: 1.15;
 }
 
+.kg > small {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
 .day {
   font-size: 0.875rem;
   color: var(--text-2);

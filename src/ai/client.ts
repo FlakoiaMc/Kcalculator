@@ -1,10 +1,11 @@
 import { readState } from '../db/state.ts';
 import { currentDb } from '../ui/live.ts';
+import { CHECK } from './check.ts';
 import { ANALYSIS, CHOICE, LABEL } from './contract.ts';
 import { readKey } from './key.ts';
 
 /** Tout appel à Claude passe par ici (I2). Les relances du tableau d'erreurs y sont faites, sauf l'attente du réseau. */
-export type AiUsage = 'photo' | 'text' | 'choice' | 'label';
+export type AiUsage = 'photo' | 'check' | 'text' | 'choice' | 'label';
 
 export type AiReason =
   | 'offline' // pas de réseau, appli passée derrière ou appel annulé : ne compte pas comme un essai
@@ -51,9 +52,9 @@ export interface AiAnswer {
 
 // ------------------------------------------------------------------ Modèles
 
-export const MODELS = { 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-haiku-5-5': 'Haiku 5.5' } as const;
+export const MODELS = { 'claude-opus-5-6': 'Opus 5.6', 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-haiku-5-5': 'Haiku 5.5' } as const;
 export type Model = keyof typeof MODELS;
-/** Deux réglages pour quatre usages : l'étiquette suit la photo, le choix dans la base suit le texte. */
+/** Deux réglages pour cinq usages : la relecture et l'étiquette suivent la photo, le choix dans la base suit le texte. */
 export type AiModels = Record<'photo' | 'text', Model>;
 
 /** app_state 'ai.model'. Ce qui manque, ou n'est pas connu, prend le modèle du PRD. */
@@ -62,23 +63,46 @@ export function modelsFrom(stored: Partial<Record<keyof AiModels, string>> | und
   return { photo: known(stored?.photo, 'claude-sonnet-5-6'), text: known(stored?.text, 'claude-haiku-5-5') };
 }
 
-const CONTRACTS = { photo: ANALYSIS, text: ANALYSIS, choice: CHOICE, label: LABEL };
+const CONTRACTS = { photo: ANALYSIS, check: CHECK, text: ANALYSIS, choice: CHOICE, label: LABEL };
+/** Une photo demande de regarder et de peser : elle a droit à plus de réflexion, donc à plus de place et de temps. */
+const EFFORT = { photo: 'medium', check: 'medium', text: 'low', choice: 'low', label: 'low' } as const;
+const usesPhotoModel = (usage: AiUsage) => usage === 'photo' || usage === 'check' || usage === 'label';
+
+// ------------------------------------------------------------------ Dépense
+
+/** Ce qu'un appel a consommé, relances comprises : Anthropic facture aussi une réponse coupée ou refusée. */
+export interface Spent {
+  purpose: AiUsage | 'key';
+  model: string;
+  input: number;
+  output: number;
+}
+let onSpent: (spent: Spent) => void = () => {};
+/** À appeler une fois au lancement : src/ui/spending.ts en tient le compte. */
+export const trackSpending = (listener: (spent: Spent) => void): void => void (onSpent = listener);
+
+function spent(purpose: Spent['purpose'], asked: string, message: any): void {
+  const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = message?.usage ?? {};
+  const input = Number(input_tokens) + Number(cache_creation_input_tokens) + Number(cache_read_input_tokens);
+  if (input || output_tokens) onSpent({ purpose, model: String(message.model ?? asked), input, output: Number(output_tokens) });
+}
 
 // ------------------------------------------------------------------ Un appel
 
 const TIMEOUT = 60_000;
+const PHOTO_TIMEOUT = 120_000;
 /** Un serveur qui demande plus, en secondes, renvoie l'attente à l'appelant. */
 const LONGEST_WAIT = 60;
 
-/** `json` : undefined si la réponse n'en est pas. 'timeout' : rien en 60 s. */
+/** `json` : undefined si la réponse n'en est pas. 'timeout' : rien à temps. */
 type Received = { status: number; headers: Headers; json: any } | 'timeout';
 
-async function post(key: string, body: object, stop: AbortSignal): Promise<Received> {
+async function post(key: string, body: object, stop: AbortSignal, timeout = TIMEOUT): Promise<Received> {
   if (stop.aborted) throw new AiError('offline');
   const abort = new AbortController();
   const cut = () => abort.abort();
   let late = false;
-  const timer = setTimeout(() => ((late = true), cut()), TIMEOUT);
+  const timer = setTimeout(() => ((late = true), cut()), timeout);
   stop.addEventListener('abort', cut);
   try {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -171,7 +195,7 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
   if (!key) throw new AiError('no_key');
   const { system, schema } = CONTRACTS[usage];
   const models = modelsFrom(await readState(currentDb(), 'ai.model'));
-  const model = models[usage === 'photo' || usage === 'label' ? 'photo' : 'text'];
+  const model = models[usesPhotoModel(usage) ? 'photo' : 'text'];
   const content = [
     ...(photo ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await base64(photo) } }] : []),
     ...(text?.trim() ? [{ type: 'text', text }] : []),
@@ -179,14 +203,16 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
 
   return whileOpen(signal, async (stop) => {
     const delays = [5, 20];
-    let max_tokens = 4000;
+    const thinks = EFFORT[usage] !== 'low';
+    const first = thinks ? 8000 : 4000;
+    let max_tokens = first;
     let enforced = false;
     for (;;) {
       const response = await post(key, {
         ...{ model, max_tokens, system },
-        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        output_config: { effort: EFFORT[usage], format: { type: 'json_schema', schema } },
         messages: [{ role: 'user', content }],
-      }, stop);
+      }, stop, thinks ? PHOTO_TIMEOUT : TIMEOUT);
       if (response === 'timeout' || response.status !== 200) {
         const { error, retry } = response === 'timeout' ? { error: new AiError('busy'), retry: true } : failure(response);
         const usual = delays.shift();
@@ -195,8 +221,9 @@ export async function ask(usage: AiUsage, { text, photo }: { text?: string; phot
         await wait(pause!, stop);
         continue;
       }
+      spent(usage, model, response.json);
       const reason = response.json?.stop_reason;
-      if (reason === 'max_tokens' && max_tokens === 4000) max_tokens = 8000;
+      if (reason === 'max_tokens' && max_tokens === first) max_tokens = 2 * first;
       else if (reason === 'schema_enforcement_failed' && !enforced) enforced = true;
       else return { json: read(response.json), model: response.json.model ?? model };
     }
@@ -230,4 +257,5 @@ export async function checkKey(key: string): Promise<void> {
   const response = await whileOpen(undefined, (stop) => post(key, body, stop));
   if (response === 'timeout') throw new AiError('busy');
   if (response.status !== 200) throw failure(response).error;
+  spent('key', body.model, response.json);
 }

@@ -118,6 +118,7 @@ test('visuels : premier lancement', async ({ page }) => {
 
 test('visuels : premier jour, rien de noté', async ({ page }) => {
   await openApp(page, { now: `${TODAY}T14:10`, seed: async () => {} });
+  await expect(page.getByText('Rien noté.')).toBeVisible();
   await whole(page, 'vide-accueil', false);
   await tab(page, 'Progrès');
   await whole(page, 'vide-progres');

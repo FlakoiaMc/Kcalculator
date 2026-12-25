@@ -5,11 +5,12 @@ import { startQueue } from '../off/lookup.ts';
 import { setDatabase } from './database.ts';
 import { restoreDrafts } from './drafts.ts';
 import { showError } from './errors.ts';
+import { startSpending } from './spending.ts';
 import { startFoods } from './foods.ts';
 import { startFocus } from './kit/focus.ts';
 import { CalendarSheet, ConfirmSheet, MenuSheet } from './kit/sheets.tsx';
 import { connect } from './live.ts';
-import { push, startNav, useNav, type Layer, type Tab } from './nav.ts';
+import { startNav, useNav, type Layer, type Tab } from './nav.ts';
 import { startPack } from './pack.ts';
 import { AddSheet } from './screens/AddSheet.tsx';
 import { EntryScreen } from './screens/EntryScreen.tsx';
@@ -36,7 +37,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen.tsx';
 import { Shell } from './Shell.tsx';
 import { askPersistence } from './storage.ts';
 import type { TabItem } from './TabBar.tsx';
-import { isFirstLaunch } from './welcome/first.ts';
+import { startWelcome } from './welcome/answers.ts';
 
 const TABS: readonly TabItem[] = [
   { tab: 'home', label: 'Accueil', icon: 'home' },
@@ -65,7 +66,7 @@ function renderLayer(layer: Layer): ReactNode {
       case 'bodyPhotos':
         return <BodyPhotosScreen />;
       case 'welcome':
-        return <WelcomeScreen />;
+        return <WelcomeScreen {...screen} />;
       case 'recipe':
         return <RecipeScreen {...screen} />;
       case 'estimate':
@@ -112,14 +113,13 @@ export function App({ database }: { database: WebDatabase }) {
     const stop = [startNav(window), startFocus(), catchErrors(), () => (current = false)];
     // D4 avant tout affichage : une saisie interrompue se rouvre en place, sans montrer l'accueil d'abord.
     void restoreDrafts(database.db)
-      .then(async () => {
-        if ((await isFirstLaunch(database.db)) && current) push({ name: 'welcome' });
-      })
+      .then(() => startWelcome(database.db, () => current))
       .catch(showError)
       .then(() => current && setReady(true));
     void startFoods(database);
     void askPersistence();
     startQueue();
+    startSpending();
     startAnalyses();
     startPack();
     return () => stop.forEach((end) => end());

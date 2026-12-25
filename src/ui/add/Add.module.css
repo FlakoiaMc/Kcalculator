@@ -127,6 +127,7 @@
 
 .pair > button {
   flex: 1 1 auto;
+  padding-inline: 8px;
 }
 
 .failure {

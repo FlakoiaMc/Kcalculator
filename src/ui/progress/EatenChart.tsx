@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Budget } from '../../core/budget.ts';
 import { addDays, dayLong, dayTitle } from '../../core/day.ts';
-import { fmt, fmtGrams, fmtKcal } from '../../core/format.ts';
+import { fmt, fmtKcal } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
 import { averages, type Averages, type DayFact, type Span } from '../../core/progress.ts';
 import { cx } from '../kit/cx.ts';
@@ -10,7 +10,7 @@ import { Chart, yOf } from './Chart.tsx';
 import { kcalScale } from './scale.ts';
 import { noteMeal } from './StreakCard.tsx';
 import { dayBars, split, weekBars, type Bar } from '../../core/trends.ts';
-import { daysText, eatenText, shortDay, signed, skippedText } from './words.ts';
+import { capital, daysText, eatenText, macroIn, shortDay, signed, skippedText } from './words.ts';
 import styles from './Progress.module.css';
 
 const SPANS: { value: Span; label: string }[] = [
@@ -80,14 +80,16 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
     if (!weekly) return eatenText((eaten as DayFact | null) ?? undefined);
     return eaten ? fmtKcal(eaten.kcal) : `aucun jour complet, ${shortDay(day, today)}`;
   };
-  const macroIn = ({ eaten }: Bar, key: 'protein' | 'carbs' | 'fat') =>
-    !eaten ? '?' : `${eaten[`${key}_unknown`] ? 'au moins ' : ''}${fmtGrams(eaten[key])}`;
   const rests = bars.some(({ kcal, eaten }) => kcal && eaten && split(eaten).rest > 0.005);
   return (
     <div>
       <Chart
         scale={scale}
-        ends={[shortDay(bars[0]!.day, today), shortDay(addDays(today, -1), today)]}
+        marks={
+          bars.length === 7
+            ? bars.map(({ day }) => capital(dayLong(day, today))[0]!)
+            : [shortDay(bars[0]!.day, today), shortDay(addDays(today, -1), today)]
+        }
         onPoint={(x) => pick(x === null ? null : Math.min(Math.floor(x * bars.length), bars.length - 1))}
         bubble={
           shown && {
@@ -97,7 +99,7 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
                 <strong>{eatenIn(shown)}</strong>
                 <span>{nameOf(shown, dayTitle)}</span>
                 {shown.budget !== null && <span>budget {fmtKcal(shown.budget)}</span>}
-                {shown.eaten && <span>{MACROS.map(({ key, letter }) => `${letter}\u00a0${macroIn(shown, key)}`).join(' · ')}</span>}
+                {shown.eaten && <span>{MACROS.map(({ key, letter }) => `${letter}\u00a0${macroIn(shown.eaten, key)}`).join(' · ')}</span>}
               </>
             ),
           }
@@ -109,7 +111,7 @@ function Bars({ bars, weekly, today }: { bars: readonly Bar[]; weekly: boolean; 
             nameOf(bar),
             eatenIn(bar),
             bar.budget === null ? 'sans cible' : fmtKcal(bar.budget),
-            ...MACROS.map(({ key }) => macroIn(bar, key)),
+            ...MACROS.map(({ key }) => macroIn(bar.eaten, key)),
           ]),
         }}
       >

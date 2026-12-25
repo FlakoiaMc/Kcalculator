@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { dayOf } from '../../core/day.ts';
-import { TARGET_LIMITS } from '../../core/targets.ts';
 import type { Target } from '../../core/types.ts';
 import { activeSetup, applyProposal, type Proposal } from '../../db/setups.ts';
 import { clearState } from '../../db/state.ts';
@@ -20,9 +19,13 @@ interface TargetDraft {
   from: string;
 }
 
+/** Le champ garde ce qui est tapé : ramené à la borne sans le dire, il tromperait. C'est problem() qui refuse (C3). */
+const ANY = { min: 0, max: Infinity, integer: true } as const;
+
 /** Les cibles (partie 11, C1 à C6). `proposed` : les nombres de l'estimation, à ajuster (C18). */
 export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
   const today = useNav((state) => state.today);
+  const isPast = useNav((state) => state.day < state.today);
   const found = useLive(
     async (db) => ({
       saved: await targetOn(db, today),
@@ -45,8 +48,7 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
   const form = draft?.from === from ? draft.form : initial;
 
   const field = (key: keyof Target) => ({
-    ...TARGET_LIMITS[key],
-    integer: true,
+    ...ANY,
     value: form[key],
     onChange: (value: number | null) => {
       if (start.current?.field !== key || start.current.from !== from) start.current = { field: key, form, from };
@@ -92,16 +94,17 @@ export function TargetsScreen({ proposed }: { proposed?: Proposal }) {
         </div>
       </Panel>
       {first && (
-        <Button tone={untouched ? 'primary' : 'secondary'} icon="spark" wide onPress={() => push({ name: 'estimate' })}>
+        <Button tone={untouched ? 'primary' : 'secondary'} icon="scale" wide onPress={() => push({ name: 'estimate' })}>
           Estimer mes calories
         </Button>
       )}
       {!first && !proposed && (
         <List>
           <Row title="Setup" icon="star" value={setup?.name ?? 'Aucun'} onPress={() => push({ name: 'setups' })} />
-          <Row title="Estimer mes calories" icon="spark" onPress={() => push({ name: 'estimate' })} />
+          <Row title="Estimer mes calories" icon="scale" onPress={() => push({ name: 'estimate' })} />
         </List>
       )}
+      {isPast && <p className={styles.today}>Vaut dès aujourd'hui&nbsp;; les jours passés gardent leur cible.</p>}
       <List>
         <NumberField label="Calories" leading={<Glyph of="kcal" />} unit="kcal" {...field('kcal')} />
         {MACROS.map(({ key, label }) => (

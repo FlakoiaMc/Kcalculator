@@ -24,6 +24,12 @@ export function edit(form: TargetForm, field: keyof Target, value: number | null
 /** Ce qui empêche d'enregistrer une cible complète, en une phrase (C2, C3). */
 export function problem(form: TargetForm): string | null {
   if (!isComplete(form)) return null;
+  // Les bornes d'abord : au début de « 1 800 », l'excès de 1 kcal ne dirait rien d'utile.
+  const { kcal, protein: grams } = TARGET_LIMITS;
+  if (form.kcal < kcal.min || form.kcal > kcal.max)
+    return `${fmtKcal(form.kcal)} : il en faut entre ${fmt(kcal.min)} et ${fmt(kcal.max)}.`;
+  for (const [key, name] of [['protein', 'protéines'], ['carbs', 'glucides'], ['fat', 'lipides']] as const)
+    if (form[key] > grams.max) return `${fmtGrams(form[key])} de ${name} : ${fmtGrams(grams.max)} au plus.`;
   const over = excess(form);
   if (over) {
     const ways = [
@@ -32,10 +38,5 @@ export function problem(form: TargetForm): string | null {
     ].filter((way) => way !== false);
     return `${fmtKcal(over.kcal)} de trop : retire ${ways.join(' ou ') || 'des protéines et des lipides'}.`;
   }
-  // Un nombre tapé reste dans ses bornes ; seuls les deux qui se calculent peuvent en sortir.
-  const { kcal, carbs } = TARGET_LIMITS;
-  if (form.kcal < kcal.min || form.kcal > kcal.max)
-    return `${fmtKcal(form.kcal)} : il en faut entre ${fmt(kcal.min)} et ${fmt(kcal.max)}.`;
-  if (form.carbs > carbs.max) return `${fmtGrams(form.carbs)} de glucides : ${fmtGrams(carbs.max)} au plus.`;
   return null;
 }

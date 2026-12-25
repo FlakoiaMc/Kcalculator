@@ -64,7 +64,7 @@ async function flush() {
 }
 
 /** Un menu, une confirmation, un calendrier tiennent leurs actions en mémoire : ils ne se rouvrent pas. */
-const canReopen = (layer: Layer) => layer.kind === 'screen' || ['add', 'workout', 'correction'].includes(layer.sheet.name);
+const canReopen = (layer: Layer) => layer.kind === 'screen' || ['add', 'workout', 'portion', 'correction'].includes(layer.sheet.name);
 
 /** Au lancement, avant le premier affichage. */
 export async function restoreDrafts(db: Db): Promise<void> {
@@ -97,7 +97,10 @@ export function useDraft<T>(key: DraftKey, initial: T): [T, (value: T) => void] 
   }, [id, key, leaving]);
   const change = (next: T) => {
     setValue(next);
-    if (!isOpen()) return; // le champ quitté par la fermeture range son texte après coup
+    // Fermé, le champ quitté range son texte après coup. Et une feuille qui ne se rouvre pas ne garde rien : son brouillon,
+    // que plus personne n'effacerait, rouvrirait l'écran du dessous à chaque lancement.
+    const layer = useNav.getState().layers.find((layer) => layer.id === id);
+    if (!layer || !canReopen(layer)) return;
     if (JSON.stringify(next) === JSON.stringify(initial)) clearDraft(key);
     else saveDraft(key, next);
   };

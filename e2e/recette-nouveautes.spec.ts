@@ -8,6 +8,7 @@ import { saveTargets } from '../src/db/targets.ts';
 import { openApp } from './app.ts';
 import { fakeClaude, meal } from './claude.ts';
 import { month, plate, PHOTO, TODAY } from './decor.ts';
+import { checkScreen } from './ecran.ts';
 
 const now = `${TODAY}T14:10`;
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -47,6 +48,13 @@ async function toGoal(page: Page) {
   await pick(page, /^Plutôt assise/);
   await next(page);
   await next(page);
+}
+/** Le geste retour remonte une question à la fois ; depuis « Bienvenue », il passe le parcours. */
+async function leaveBack(page: Page) {
+  for (let i = 0; i < 9 && (await welcome(page).count()); i++) {
+    await page.goBack();
+    await page.waitForTimeout(300);
+  }
 }
 const fresh = { now, welcome: true, storage: 'indexeddb' } as const;
 
@@ -521,7 +529,7 @@ test('Accueil : les pages au doigt, un verre d’eau touché deux fois, son « A
   await openApp(page, { now, seed: async () => {} });
   await button(page, /^Page suivante/).click();
   await button(page, /^Page suivante/).click();
-  await twice(page, button(page, '+ 25 cl'));
+  await twice(page, button(page, "Ajouter 25 cl d'eau"));
   await page.waitForTimeout(500);
   await button(page, 'Annuler').click();
   await page.waitForTimeout(400);
@@ -695,7 +703,7 @@ for (const how of ['Passer', 'retour', 'Commencer'] as const)
         await toActivity(page);
         await page.waitForTimeout(1500);
         if (how === 'Passer') await button(page, 'Passer').click();
-        else await page.goBack();
+        else await leaveBack(page);
       }
       await expect(welcome(page)).toHaveCount(0);
       await page.waitForTimeout(wait);
@@ -765,10 +773,10 @@ test('Premier lancement : le geste retour à l’objectif garde au moins le corp
   await openApp(page, fresh);
   await toGoal(page);
   await page.waitForTimeout(400);
-  await page.goBack();
+  await leaveBack(page);
   await expect(welcome(page)).toHaveCount(0);
   await tab(page, 'Réglages');
-  await button(page, 'Estimer mes calories').or(button(page, /^Estimer mes calories/)).first().click();
+  await button(page, /^Mon corps/).click();
   await expect(box(page, 'Taille').first()).toHaveValue('180');
 });
 
@@ -861,8 +869,9 @@ test('Photos de progression : l’ajout touché deux fois, la même image choisi
   await twice(page, screen(page).getByRole('button', { name: /^Date,/ }));
   await page.waitForTimeout(700);
   await page.screenshot({ path: '.captures/recette-nouveautes-date-deux.png' });
+  await button(page, 'Fermer').click(); // le calendrier, resté ouvert
   await expect(shown(page)).toHaveCount(2);
-  await expect(screen(page).getByRole('button', { name: "Date, Aujourd'hui", includeHidden: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: "Date, Aujourd'hui", includeHidden: true })).toHaveCount(1);
 });
 
 for (const gap of [120, 220, 300]) {
@@ -881,7 +890,7 @@ for (const gap of [120, 220, 300]) {
     await button(page, /^Voir la photo/).click();
     await twice(page, screen(page).getByRole('button', { name: /^Date,/ }), gap);
     await page.waitForTimeout(700);
-    await expect(screen(page).getByRole('button', { name: "Date, Aujourd'hui", includeHidden: true })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: "Date, Aujourd'hui", includeHidden: true })).toHaveCount(1);
   });
   test(`Pesées : « Date » touchée deux fois (${gap} ms) ne change pas le jour`, async ({ page }) => {
     await openApp(page, { now, seed: three3 });
@@ -900,4 +909,6 @@ test('Photos de progression : un poids d’un autre jour ne passe pas pour celui
   await button(page, /^Voir la photo/).click();
   await page.waitForTimeout(400);
   await expect.soft(screen(page).getByText(/^80\skg$/), 'pesé sept jours plus tôt, sans que rien ne le dise').toHaveCount(0);
+  await expect(screen(page).getByText(/^80\skg le 17\sdéc\.$/)).toBeVisible();
+  await checkScreen(page, 'corps-autre-jour');
 });

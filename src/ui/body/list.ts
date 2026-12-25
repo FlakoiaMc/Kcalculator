@@ -6,14 +6,19 @@ import { writeState } from '../../db/state.ts';
 /** Au-delà, une pesée ne dit plus rien du corps qu'on voit. */
 const NEAR = 7;
 
-/** Le poids de la pesée la plus proche ; à égale distance, celle d'avant. `list` : la plus ancienne d'abord. */
-export function nearestKg(list: readonly { day: string; kg: number }[], day: string): number | null {
-  let best: { gap: number; kg: number } | null = null;
+export interface Weighing {
+  day: string;
+  kg: number;
+}
+
+/** La pesée la plus proche ; à égale distance, celle d'avant. `list` : la plus ancienne d'abord. */
+export function nearest(list: readonly Weighing[], day: string): Weighing | null {
+  let best: { gap: number; weighing: Weighing } | null = null;
   for (const weighing of list) {
     const gap = Math.abs(daysBetween(weighing.day, day));
-    if (gap <= NEAR && (!best || gap < best.gap)) best = { gap, kg: weighing.kg };
+    if (gap <= NEAR && (!best || gap < best.gap)) best = { gap, weighing };
   }
-  return best?.kg ?? null;
+  return best?.weighing ?? null;
 }
 
 const save = (tx: Db, photos: readonly BodyPhoto[]) =>

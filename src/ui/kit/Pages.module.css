@@ -1,7 +1,7 @@
-/* La piste déborde de la marge de la page : les ombres des cartes ne sont pas coupées. */
+/* La piste déborde de la marge de la page, et de 34 px en bas : les ombres des cartes ne sont pas coupées. */
 .track {
   display: flex;
-  margin: -12px calc(-1 * var(--page)) -16px;
+  margin: -12px calc(-1 * var(--page)) -34px;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -18,12 +18,14 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px var(--page) 16px;
+  padding: 12px var(--page) 34px;
   scroll-snap-align: center;
   scroll-snap-stop: always;
 }
 
+/* Devant la piste, qui passe dessous avec ses ombres. */
 .dots {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;

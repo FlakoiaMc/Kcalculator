@@ -37,7 +37,7 @@
 }
 
 .option > input:checked + span {
-  background: var(--card);
+  background: var(--raised);
   box-shadow: 0 1px 4px rgb(9 9 11 / 0.12);
   color: var(--text);
 }

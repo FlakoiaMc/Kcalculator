@@ -11,11 +11,13 @@ import {
   saveWeighing,
   setGoalWeight,
   weigh,
+  weighingFor,
   writeBody,
   writeWeek,
 } from './body.ts';
 import { openSchema } from './migrate.ts';
 import { openNode } from './node.ts';
+import { readState, writeState } from './state.ts';
 
 const fresh = async () => {
   const db = openNode();
@@ -62,6 +64,23 @@ test('C10 la dernière pesée jusqu’au jour demandé, compris', async () => {
   await weigh(db, '2026-12-24', 80);
   const on = async (day: string) => (await lastWeighing(db, day))?.kg;
   assert.deepEqual([await on('2026-12-19'), await on('2026-12-23'), await on('2026-12-24')], [undefined, 81, 80]);
+});
+
+test('S6 avant la première pesée, c’est elle qui vaut ; ensuite, la dernière', async () => {
+  const db = await fresh();
+  assert.equal(await weighingFor(db, '2026-12-24'), null);
+  await weigh(db, '2026-12-20', 81);
+  await weigh(db, '2026-12-24', 80);
+  const on = async (day: string) => (await weighingFor(db, day))?.kg;
+  assert.deepEqual([await on('2026-12-19'), await on('2026-12-23'), await on('2026-12-25')], [81, 81, 80]);
+});
+
+test('C10 C22 une pesée fait oublier le poids essayé dans l’estimation, et rien d’autre', async () => {
+  const db = await fresh();
+  const kept = { goal: 'cut', protein: 2.6, fat: null, day: '2026-12-24' };
+  await writeState(db, 'estimator', { ...kept, kg: 82 });
+  await weigh(db, '2026-12-24', 75);
+  assert.deepEqual(await readState(db, 'estimator'), kept);
 });
 
 test('S2 le poids visé se garde au dixième, et s’efface', async () => {

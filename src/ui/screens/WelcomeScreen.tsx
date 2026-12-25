@@ -1,31 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useHasKey } from '../../ai/key.ts';
 import { GOALS } from '../../core/activities.ts';
+import { dayOf } from '../../core/day.ts';
 import { ageOn, BODY_LIMITS } from '../../core/estimate.ts';
 import { fmt, fmtGrams, fmtKcal } from '../../core/format.ts';
 import { roundTo } from '../../core/numbers.ts';
-import { goalWeight, lastWeighing, readBody, readWeek } from '../../db/body.ts';
 import type { Db } from '../../db/db.ts';
-import { useDraft } from '../drafts.ts';
+import { ignoreDoubleTap } from '../kit/press.ts';
 import { Button, List, MACROS, Panel, Row, StatCard, StatRow } from '../kit/index.ts';
 import { useLayer } from '../layer.ts';
-import { useLive, write } from '../live.ts';
-import { back, useNav } from '../nav.ts';
+import { write } from '../live.ts';
+import { push, useNav } from '../nav.ts';
 import { floorText } from '../targets/floor.ts';
 import { problem } from '../targets/form.ts';
 import { toast } from '../toast.ts';
-import { BigNumberField, Bounds, Feature, Options } from '../welcome/Fields.tsx';
-import { markWelcomed } from '../welcome/first.ts';
+import { answer, endWelcome, keepDraft, useWelcome } from '../welcome/answers.ts';
+import { BigNumberField, Bounds, Demo, Fact, Options, SEX_SIGNS } from '../welcome/Fields.tsx';
 import { Frame } from '../welcome/Frame.tsx';
-import { canGoOn, DAYS, finish, keepBody, planOf, STEPS, type Answers, type Plan, type Step } from '../welcome/plan.ts';
+import { canGoOn, DAYS, finish, fits, keepBody, planOf, STEPS, type Answers, type Plan, type Step } from '../welcome/plan.ts';
 import styles from '../welcome/Welcome.module.css';
-
-/** Où en est le parcours : il reprend là s'il a été interrompu (D4). */
-interface Progress {
-  step: number;
-  answers: Answers;
-}
-const START: Progress = { step: 0, answers: {} };
 
 const QUESTIONS: Record<Step, { title: string; help?: string }> = {
   hello: { title: 'Bienvenue', help: 'Sept questions pour calculer tes calories. Tu peux passer à tout moment.' },
@@ -39,7 +32,10 @@ const QUESTIONS: Record<Step, { title: string; help?: string }> = {
   plan: { title: 'Ton plan' },
 };
 
-const SEXES = [{ value: 'male', label: 'Homme' }, { value: 'female', label: 'Femme' }] as const;
+const SEXES = [
+  { value: 'male', label: 'Homme', sign: SEX_SIGNS.male },
+  { value: 'female', label: 'Femme', sign: SEX_SIGNS.female },
+] as const;
 const HOURS = DAYS.map(({ id, label, hours }) => ({
   value: id,
   label,
@@ -52,30 +48,17 @@ const AIMS = GOALS.map(({ id, label, delta }) => ({
   aside: `${delta > 0 ? '+' : ''}${fmt(delta * 100)}\u00a0%`,
 }));
 
-async function readKnown(db: Db, today: string) {
-  return {
-    body: await readBody(db),
-    week: await readWeek(db),
-    kg: (await lastWeighing(db, today))?.kg ?? null,
-    goalKg: await goalWeight(db),
-  };
-}
-
-/** Le parcours du premier lancement : huit écrans, puis le plan. Rien n'y est obligatoire pour noter (partie 3, règle 7). */
-export function WelcomeScreen() {
-  const { id } = useLayer();
+/** Une question du parcours du premier lancement ; la dernière est le plan. Rien n'y est obligatoire pour noter (partie 3, règle 7). */
+export function WelcomeScreen({ step }: { step: number }) {
+  const { top } = useLayer();
   const today = useNav((state) => state.today);
-  const known = useLive((db) => readKnown(db, today), [today]);
-  const [{ step, answers: given }, setProgress] = useDraft<Progress>('draft.welcome', START);
+  const { known, given } = useWelcome();
   const [saving, setSaving] = useState(false);
 
-  // Quitté par le geste retour, il est passé aussi : il ne se remontre pas au lancement suivant.
-  useEffect(
-    () => () => {
-      if (!useNav.getState().layers.some((layer) => layer.id === id)) markWelcomed();
-    },
-    [id],
-  );
+  // Avancer ou revenir change la question à rouvrir (D4).
+  useEffect(() => {
+    if (top) keepDraft();
+  }, [top]);
   if (!known) return null;
 
   const { sex, birth, height } = known.body;
@@ -84,30 +67,32 @@ export function WelcomeScreen() {
   const plan = name === 'plan' ? planOf(answers, known.body, known.week, today) : null;
   const shown = plan?.floor ?? plan?.result;
 
-  const go = (to: number) => setProgress({ step: to, answers: given });
-  const answer = (part: Partial<Answers>) => setProgress({ step, answers: { ...given, ...part } });
+  // Le second toucher d'un double toucher tomberait sur le « Continuer » suivant, ou accepterait le plan sans l'avoir montré.
+  const next = () => {
+    ignoreDoubleTap();
+    push({ name: 'welcome', step: step + 1 });
+  };
   /** Écrit, puis ferme. Un échec est déjà affiché par write() : l'écran reste, avec ses réponses. */
-  const close = async (job: (tx: Db) => Promise<void>, said?: string) => {
+  const close = async (job: (tx: Db, day: string) => Promise<void>, said?: string) => {
     setSaving(true);
     try {
-      await write(job);
+      await write((tx) => job(tx, dayOf(new Date())));
     } catch {
       return setSaving(false);
     }
-    markWelcomed();
-    back();
+    ignoreDoubleTap();
+    endWelcome();
     if (said) toast(said);
   };
   const start = (which: 'result' | 'floor') =>
-    void close((tx) => finish(tx, answers, plan!, which, today), `Cible : ${fmtKcal(plan![which]!.target.kcal)} par jour.`);
+    void close((tx, day) => finish(tx, given, plan!, which, day), `Cible : ${fmtKcal(plan![which]!.target.kcal)} par jour.`);
 
   return (
     <Frame
       {...QUESTIONS[name]}
       step={step}
       count={STEPS.length}
-      onBack={step ? () => go(step - 1) : undefined}
-      onSkip={() => !saving && void close((tx) => keepBody(tx, given, today))}
+      onSkip={() => !saving && void close((tx, day) => keepBody(tx, useWelcome.getState().given, day))}
       footer={
         name === 'plan' ? (
           <>
@@ -126,7 +111,7 @@ export function WelcomeScreen() {
             )}
           </>
         ) : (
-          <Button tone="primary" wide disabled={!canGoOn(name, answers, today)} onPress={() => go(step + 1)}>
+          <Button tone="primary" wide disabled={!canGoOn(name, answers, today)} onPress={next}>
             Continuer
           </Button>
         )
@@ -136,6 +121,9 @@ export function WelcomeScreen() {
     </Frame>
   );
 }
+
+/** « −5 kg », « +2,5 kg ». */
+const gap = (kg: number) => `${kg > 0 ? '+' : ''}${fmt(roundTo(kg, 1), 1)}\u00a0kg`;
 
 interface QuestionProps {
   name: Exclude<Step, 'plan'>;
@@ -149,33 +137,33 @@ function Question({ name, answers, today, onAnswer }: QuestionProps) {
   switch (name) {
     case 'hello':
       return (
-        <ul className={styles.features}>
-          <Feature icon="camera" title="Note en quelques secondes">
-            Une recherche, un code-barres, une photo ou une phrase.
-          </Feature>
-          <Feature icon="flame" title="Vois ce qu’il te reste">
-            Calories, protéines, glucides et lipides du jour.
-          </Feature>
-          <Feature icon="progress" title="Suis ton poids">
-            Ta courbe et ton journal restent sur ton iPhone.
-          </Feature>
-        </ul>
+        <>
+          <Demo />
+          <List>
+            <Row icon="camera" title="Note en quelques secondes" detail="Une recherche, un code-barres, une photo ou une phrase." />
+            <Row icon="flame" title="Vois ce qu’il te reste" detail="Calories, protéines, glucides et lipides du jour." />
+            <Row icon="progress" title="Suis ton poids" detail="Ta courbe et ton journal restent sur ton iPhone." />
+          </List>
+        </>
       );
     case 'sex':
-      return <Options label="Sexe" options={SEXES} value={answers.sex} onChange={(sex) => onAnswer({ sex })} />;
+      return <Options label="Sexe" layout="pair" options={SEXES} value={answers.sex} onChange={(sex) => onAnswer({ sex })} />;
     case 'birth':
       return (
-        <Panel>
-          <input
-            type="date"
-            className={styles.date}
-            aria-label="Date de naissance"
-            max={today}
-            value={answers.birth ?? ''}
-            onChange={({ target }) => onAnswer({ birth: target.value || null })}
-          />
-          <Bounds value={answers.birth ? ageOn(answers.birth, today) : null} limits={BODY_LIMITS.age} unit="ans" />
-        </Panel>
+        <div className={styles.fields}>
+          <Panel>
+            <input
+              type="date"
+              className={styles.date}
+              aria-label="Date de naissance"
+              max={today}
+              value={answers.birth ?? ''}
+              onChange={({ target }) => onAnswer({ birth: target.value || null })}
+            />
+            <Bounds value={answers.birth ? ageOn(answers.birth, today) : null} limits={BODY_LIMITS.age} unit="ans" />
+          </Panel>
+          {canGoOn('birth', answers, today) && <Fact value={`${ageOn(answers.birth!, today)}\u00a0ans`} label="aujourd’hui" />}
+        </div>
       );
     case 'size':
       return (
@@ -205,7 +193,7 @@ function Question({ name, answers, today, onAnswer }: QuestionProps) {
         <>
           <Options
             label="Séances par semaine"
-            tiles
+            layout="tiles"
             options={SESSIONS}
             value={answers.sessions}
             onChange={(sessions) => onAnswer({ sessions })}
@@ -220,14 +208,22 @@ function Question({ name, answers, today, onAnswer }: QuestionProps) {
       return <Options label="Objectif" options={AIMS} value={answers.goal} onChange={(goal) => onAnswer({ goal })} />;
     case 'weight':
       return (
-        <BigNumberField
-          label="Poids visé"
-          unit="kg"
-          decimals={1}
-          limits={BODY_LIMITS.kg}
-          value={answers.goalKg}
-          onChange={(x) => onAnswer({ goalKg: kg(x) })}
-        />
+        <div className={styles.fields}>
+          <BigNumberField
+            label="Poids visé"
+            unit="kg"
+            decimals={1}
+            limits={BODY_LIMITS.kg}
+            value={answers.goalKg}
+            onChange={(x) => onAnswer({ goalKg: kg(x) })}
+          />
+          {fits(answers.kg, BODY_LIMITS.kg) && (
+            <div className={styles.facts}>
+              <Fact value={`${fmt(answers.kg, 1)}\u00a0kg`} label="aujourd’hui" />
+              {fits(answers.goalKg, BODY_LIMITS.kg) && <Fact value={gap(answers.goalKg - answers.kg)} label="d’écart" />}
+            </div>
+          )}
+        </div>
       );
   }
 }
@@ -236,9 +232,9 @@ function Question({ name, answers, today, onAnswer }: QuestionProps) {
 function PlanView({ plan }: { plan: Plan | null }) {
   const hasKey = useHasKey();
   if (!plan) return <p className={styles.after}>Il manque une réponse. Reviens en arrière pour la donner.</p>;
-  const { result, floor } = plan;
+  const { result, floor, fitted } = plan;
   const { target, percents } = floor ?? result;
-  const message = [floor && floorText(result.target.kcal, result.bmr), problem(target)].filter(Boolean).join(' ');
+  const message = [floor && floorText(result.target.kcal, result.bmr), fitted, problem(target)].filter(Boolean).join(' ');
   return (
     <>
       <div className={styles.plan}>

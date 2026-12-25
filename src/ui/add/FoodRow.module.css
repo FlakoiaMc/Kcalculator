@@ -1,6 +1,15 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
 .row {
   position: relative;
+  overflow: hidden;
   container-type: inline-size;
+  border-radius: 20px;
+  background: var(--bg);
 }
 
 .line {
@@ -21,7 +30,7 @@
   gap: 12px;
   min-width: 0;
   min-height: 72px;
-  padding: 10px 12px 10px 16px;
+  padding: 12px 4px 12px 12px;
 }
 
 .tile {
@@ -31,8 +40,8 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 16px;
-  background: var(--fill);
+  border-radius: 50%;
+  background: var(--card);
   font-size: 26px;
   line-height: 1;
 }
@@ -69,19 +78,13 @@
   gap: 0 6px;
 }
 
+.head > span {
+  display: inline-flex;
+}
+
 .name {
   min-width: 0;
   font-weight: 600;
-}
-
-.state {
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--fill);
-  font-size: 0.75rem;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--text-2);
 }
 
 .rest,
@@ -91,15 +94,12 @@
   color: var(--text-2);
 }
 
-/* L'étiquette suit le nom court ; la suite du nom passe dessous. */
-.name ~ .rest {
-  order: 1;
-  flex: 1 0 100%;
-  min-width: 0;
-}
-
-.tags {
-  order: 2;
+/* Deux lignes au plus : au-delà, un nom de Ciqual devient un paragraphe. Il se lit en entier dans son menu. */
+.rest {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .per {
@@ -126,7 +126,11 @@
 .trailing {
   flex: none;
   display: flex;
-  margin-right: 8px;
+  margin-right: 10px;
+}
+
+.trailing > button:first-child:not(:last-child) {
+  color: var(--text-2);
 }
 
 .below {

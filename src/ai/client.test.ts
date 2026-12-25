@@ -94,9 +94,9 @@ test('I2 la requête est celle du PRD : adresse, en-têtes, consignes, schéma, 
   });
   assert.deepEqual(body, {
     model: 'claude-sonnet-5-6',
-    max_tokens: 4000,
+    max_tokens: 8000,
     system: ANALYSIS.system,
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: ANALYSIS.schema } },
+    output_config: { effort: 'medium', format: { type: 'json_schema', schema: ANALYSIS.schema } },
     messages: [{
       role: 'user',
       content: [

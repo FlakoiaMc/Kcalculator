@@ -73,9 +73,22 @@ test('C20 le sport se règle dans la carte active, et dans ⋯ pour les autres',
   await open(page);
   await expect(page.getByRole('switch', { name: 'Ma cible contient déjà mon sport' })).toHaveCount(1);
   await more(page, 'Entretien', 'Ajouter chaque séance à ma cible');
-  await more(page, 'Entretien', 'Ma cible contient déjà mon sport');
-  await page.getByRole('button', { name: 'Plus : Entretien' }).click();
-  await expect(page.getByRole('button', { name: 'Ajouter chaque séance à ma cible' })).toBeVisible();
+  // Le menu porte le réglage d'à l'ouverture : rouvert avant que la base ait répondu, il montre encore l'ancien.
+  // Un menu est ouvert quand il commence : Échap ferme le menu, pas l'écran.
+  const offers = (action: string) =>
+    expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Plus : Entretien', exact: true }).click({ timeout: 1000 });
+      await expect(page.getByRole('button', { name: action, exact: true })).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Plus : Entretien', exact: true }).click();
+  await offers('Ma cible contient déjà mon sport');
+  await page.getByRole('button', { name: 'Ma cible contient déjà mon sport', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Plus : Entretien', exact: true }).click();
+  await offers('Ajouter chaque séance à ma cible');
 });
 
 test('C7 dupliquer, puis supprimer après confirmation ; l’actif dit pourquoi il ne se supprime pas', async ({ page }) => {

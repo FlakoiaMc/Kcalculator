@@ -1,28 +1,30 @@
 import { useId, type ReactNode } from 'react';
-import { fmt } from '../../core/format.ts';
-import { cx, Medallion, NumberInput, Panel, type IconName } from '../kit/index.ts';
+import { fmt, fmtGrams } from '../../core/format.ts';
+import { hide } from '../kit/hide.ts';
+import { cx, Hero, NumberInput, Panel, StatCard, StatRow } from '../kit/index.ts';
 import { fits, type Range } from './plan.ts';
 import styles from './Welcome.module.css';
 
 interface OptionsProps<T extends string | number> {
   /** Lu par VoiceOver. */
   label: string;
-  options: readonly { value: T; label: string; detail?: string; aside?: string }[];
+  options: readonly { value: T; label: string; detail?: string; aside?: string; sign?: ReactNode }[];
   value: T | null | undefined;
   onChange: (value: T) => void;
-  /** De gros nombres, quatre par rangée. */
-  tiles?: boolean;
+  /** `tiles` : de gros nombres, quatre par rangée. `pair` : deux grandes cartes côte à côte. */
+  layout?: 'tiles' | 'pair';
 }
 
 /** Les réponses, une grande carte chacune : de vrais boutons radio. */
-export function Options<T extends string | number>({ label, options, value, onChange, tiles }: OptionsProps<T>) {
+export function Options<T extends string | number>({ label, options, value, onChange, layout }: OptionsProps<T>) {
   const name = useId();
   return (
-    <div className={cx(styles.options, tiles && styles.tiles)} role="radiogroup" aria-label={label}>
+    <div className={cx(styles.options, layout && styles[layout])} role="radiogroup" aria-label={label}>
       {options.map((option) => (
         <label key={option.value} className={styles.option}>
           <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
           <span className={styles.face}>
+            {option.sign}
             <span className={styles.name}>
               <strong>{option.label}</strong>
               {option.detail && <span className={styles.detail}> {option.detail}</span>}
@@ -76,15 +78,42 @@ export function Bounds({ value, limits, unit }: { value: number | null; limits: 
   return <p className={styles.bounds}>{`Entre ${fmt(limits.min)} et ${fmt(limits.max)}\u00a0${unit}.`}</p>;
 }
 
-/** Ce que fait l'appli, en une ligne à pictogramme. */
-export function Feature({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+/** L'appli telle qu'elle sera, faite avec ses vraies cartes. Une image : ni VoiceOver ni le doigt n'y entrent. */
+export function Demo() {
   return (
-    <li className={styles.feature} data-decor>
-      <Medallion icon={icon} />
-      <span className={styles.name}>
-        <strong>{title}</strong>
-        <span className={styles.detail}> {children}</span>
-      </span>
-    </li>
+    <div className={styles.demo} {...hide(true)}>
+      <Hero number={fmt(1240)} suffix="kcal restantes" ratio={0.41} onPress={() => {}} />
+      <StatRow>
+        <StatCard label="Protéines" value={fmtGrams(62)} state="restantes" ratio={0.59} tone="protein" icon="protein" />
+        <StatCard label="Glucides" value={fmtGrams(148)} state="restants" ratio={0.34} tone="carbs" icon="carbs" />
+        <StatCard label="Lipides" value={fmtGrams(44)} state="restants" ratio={0.39} tone="fat" icon="fat" />
+      </StatRow>
+    </div>
+  );
+}
+
+/** Un nombre qui répond à la question, sous le champ : « 30 ans », « 80 kg aujourd'hui ». */
+export function Fact({ value, label }: { value: string; label: string }) {
+  return (
+    <Panel className={styles.fact!}>
+      <strong>{value}</strong> <span className={styles.detail}>{label}</span>
+    </Panel>
+  );
+}
+
+/** Dessinés ici : le kit n'en a pas besoin ailleurs. */
+export const SEX_SIGNS = {
+  male: <Sign d="M14.2 9.8 20 4m0 0h-5m5 0v5" cx={9.8} cy={14.2} />,
+  female: <Sign d="M12 14.6V21m-3-3h6" cx={12} cy={8.8} />,
+};
+
+function Sign({ d, cx, cy }: { d: string; cx: number; cy: number }) {
+  return (
+    <span className={styles.sign} data-decor>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx={cx} cy={cy} r={5.8} />
+        <path d={d} />
+      </svg>
+    </span>
   );
 }

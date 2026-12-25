@@ -99,8 +99,11 @@ async function checkHealth(db: Db): Promise<void> {
   if (broken.length) throw new BackupError('damaged', broken[0]);
 }
 
-/** Tout ou rien, dans une seule transaction, même si l'appli meurt au milieu. `candidate` a passé `inspect`. */
-export async function replaceAll(db: Db, candidate: Db): Promise<void> {
+/**
+ * Tout ou rien, dans une seule transaction, même si l'appli meurt au milieu. `candidate` a passé `inspect`.
+ * `lost` : la base a disparu, pas forcément les images. Seul le fichier sait encore lesquelles garder (D12).
+ */
+export async function replaceAll(db: Db, candidate: Db, { lost = false } = {}): Promise<void> {
   await db.tx(async (tx) => {
     // Les images ne quittent pas l'iPhone : leur liste non plus, sinon le ménage du lancement effacerait celles d'ici.
     const photos = await tx.get<{ value: string }>('SELECT value FROM app_state WHERE key = ?', [BODY_PHOTOS]);
@@ -119,7 +122,9 @@ export async function replaceAll(db: Db, candidate: Db): Promise<void> {
       );
     }
     // Une saisie en cours au moment de l'export n'a rien à rouvrir ici.
-    await tx.run("DELETE FROM app_state WHERE key LIKE 'draft.%' OR key = ?", [BODY_PHOTOS]);
+    await tx.run("DELETE FROM app_state WHERE key LIKE 'draft.%'");
+    if (lost) return;
+    await tx.run('DELETE FROM app_state WHERE key = ?', [BODY_PHOTOS]);
     if (photos) await tx.run('INSERT INTO app_state (key, value) VALUES (?, ?)', [BODY_PHOTOS, photos.value]);
   });
 }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { fmt, plural } from '../../core/format.ts';
+import { fmt, fmtKcal, plural } from '../../core/format.ts';
 import { round } from '../../core/numbers.ts';
 import type { TargetPeriod } from '../../db/targets.ts';
 import { setWater } from '../../db/water.ts';
@@ -8,7 +8,9 @@ import type { Workout } from '../../db/workouts.ts';
 import { Button, Icon, NumberInput, Panel, useEcho } from '../kit/index.ts';
 import { write } from '../live.ts';
 import { openSheet } from '../nav.ts';
+import { Family } from '../sport/Family.tsx';
 import { GLASSES, noteWater } from '../sport/note.ts';
+import { workoutEffect } from './amounts.ts';
 import styles from './Home.module.css';
 
 interface ActivityProps {
@@ -23,6 +25,8 @@ interface ActivityProps {
 export function Activity({ day, workouts, target, water }: ActivityProps) {
   const burned = workouts.reduce((sum, { net_kcal }) => sum + net_kcal, 0);
   const minutes = workouts.reduce((sum, workout) => sum + (workout.minutes ?? 0), 0);
+  const included = target?.sport_mode === 'included';
+  const effect = burned > 0 && (included ? 'Déjà comptées dans ta cible.' : workoutEffect(burned, target));
   return (
     <>
       <Panel className={styles.fact}>
@@ -35,12 +39,26 @@ export function Activity({ day, workouts, target, water }: ActivityProps) {
             {plural(round(burned), 'kcal brûlée')} au sport
             {minutes > 0 && `, en ${fmt(minutes)}\u00a0min`}
           </div>
-          {burned > 0 && target?.sport_mode === 'included' && <div className={styles.caption}>Déjà comptées dans ta cible.</div>}
+          {effect && <div className={styles.caption}>{effect}</div>}
         </div>
-        {/* Le + de l'accueil se nomme déjà « Ajouter ». */}
-        <Button label={workouts.length ? 'Ajouter une séance' : 'Noter une séance'} onPress={() => openSheet({ name: 'workout', day })}>
-          {workouts.length ? 'Ajouter' : 'Noter une séance'}
-        </Button>
+        <div className={styles.choices}>
+          {/* Deux au plus : toutes sont dans la liste « Sport », plus bas. */}
+          {workouts.slice(-2).map(({ id, name, minutes: length, net_kcal }) => {
+            const size = length === null ? fmtKcal(net_kcal) : `${fmt(length)}\u00a0min`;
+            return (
+              <Button key={id} label={`Modifier la séance, ${name}, ${size}`} onPress={() => openSheet({ name: 'workout', day, workoutId: id })}>
+                <span className={styles.session}>
+                  <Family name={name} />
+                  {size}
+                </span>
+              </Button>
+            );
+          })}
+          {/* Le + de l'accueil se nomme déjà « Ajouter ». */}
+          <Button label={workouts.length ? 'Ajouter une séance' : 'Noter une séance'} onPress={() => openSheet({ name: 'workout', day })}>
+            {workouts.length ? 'Ajouter' : 'Noter une séance'}
+          </Button>
+        </div>
       </Panel>
       <Water key={day} day={day} ml={water} />
     </>
@@ -74,9 +92,9 @@ function Water({ day, ml }: { day: string; ml: number }) {
         )}
         <div className={styles.caption}>d'eau bue</div>
       </div>
-      <div className={styles.glasses}>
+      <div className={styles.choices}>
         {GLASSES.map((cl) => (
-          <Button key={cl} onPress={() => void noteWater(day, cl).catch(() => {})}>
+          <Button key={cl} label={`Ajouter ${cl}\u00a0cl d'eau`} onPress={() => void noteWater(day, cl).catch(() => {})}>
             +{'\u00a0'}{cl}{'\u00a0'}cl
           </Button>
         ))}

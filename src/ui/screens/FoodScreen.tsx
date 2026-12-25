@@ -15,7 +15,7 @@ import { useDraft } from '../drafts.ts';
 import { Doubt } from '../entry/Doubt.tsx';
 import { writeFoods } from '../foods.ts';
 import {
-  Badge, Button, Card, Choice, IconButton, List, MACROS, NumberField, Panel, Screen, Section, StatCard, StatRow, TextField,
+  Badge, Button, Card, IconButton, List, MACROS, NumberField, Panel, Screen, Section, Segments, StatCard, StatRow, TextField,
 } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { back } from '../nav.ts';
@@ -172,7 +172,7 @@ export function FoodScreen({ foodId, seedName = '', barcode, lineId }: FoodScree
           </List>
           {barcode && <p className={`${styles.about} ${styles.quiet}`}>Code-barres {barcode}</p>}
           <Section title="Valeurs pour">
-            <Choice label="Valeurs pour" value={basis} onChange={(basis) => change({ basis })} options={BASES} />
+            <Segments label="Valeurs pour" value={basis} onChange={(basis) => change({ basis })} options={BASES} />
           </Section>
         </>
       )}

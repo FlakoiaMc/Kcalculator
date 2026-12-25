@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { emojiOf } from '../../core/emoji.ts';
-import { Icon, IconButton, List, Row, type IconName } from '../kit/index.ts';
+import { Icon, IconButton, List, Row, StateTag, type IconName } from '../kit/index.ts';
 import { openSheet, type MenuAction } from '../nav.ts';
 import { useLongPress } from '../kit/useLongPress.ts';
 import styles from './FoodRow.module.css';
 import { shortName } from './results.ts';
 
 interface FoodRowProps {
-  /** En entier : l'écran le coupe à la première virgule, VoiceOver le dit d'un trait. */
+  /** En entier : l'écran le coupe (shortName), VoiceOver le dit d'un trait. */
   name: string;
   /** Sans dessin reconnu ; sinon, une assiette. */
   icon?: IconName;
@@ -29,10 +29,16 @@ interface FoodRowProps {
   children?: ReactNode;
 }
 
-/** Un résultat : son dessin, son nom court, ce qu'ajoute son + (A11). Dans une List. */
+/** Des résultats, chacun sur sa carte : une feuille est déjà blanche, un filet en ferait un tableau. */
+export function FoodList({ children }: { children: ReactNode }) {
+  return <ul className={styles.list}>{children}</ul>;
+}
+
+/** Un résultat : son dessin, son nom court, ce qu'ajoute son + (A11). Dans une FoodList. */
 export function FoodRow(props: FoodRowProps) {
   const { name, icon, state, tags, brand, per, same, quantity, kcal, onPress, onAdd, menu, children } = props;
-  const [short, rest] = shortName(name);
+  const [short, rest] = shortName(name, state);
+  const cut = short !== name;
   const drawing = emojiOf(name);
   const openMenu = () => openSheet({ name: 'menu', title: name, actions: menu! });
   const longPress = useLongPress(menu && openMenu);
@@ -46,26 +52,25 @@ export function FoodRow(props: FoodRowProps) {
           <span className={styles.body}>
             <span className={styles.head}>
               {/* Coupé pour l'œil seulement : VoiceOver lit le nom d'un trait. */}
-              {rest && <span className={styles.spoken}>{name}</span>}
-              <span className={styles.name} aria-hidden={rest ? true : undefined}>
-                {rest && ' '}
+              {cut && <span className={styles.spoken}>{name}</span>}
+              <span className={styles.name} aria-hidden={cut ? true : undefined}>
+                {cut && ' '}
                 {short}
               </span>
-              {/* « Riz blanc, cru » : l'étiquette le montre déjà. */}
-              {rest && !(state && /^(crue?|cuite?)s?$/.test(rest)) && (
-                <span className={styles.rest} aria-hidden="true">
-                  {' '}
-                  {rest}
-                </span>
-              )}
               {state && (
-                <span className={styles.state} aria-hidden="true">
+                <span aria-hidden="true">
                   {' '}
-                  {state}
+                  <StateTag state={state} />
                 </span>
               )}
               {tags && <span className={styles.tags}> {tags}</span>}
             </span>
+            {rest && (
+              <span className={styles.rest} aria-hidden="true">
+                {' '}
+                {rest}
+              </span>
+            )}
             {brand && <span className={styles.rest}> {brand}</span>}
             {per && <span className={same ? styles.spoken : styles.per}> {per}</span>}
             {(quantity || kcal) && (
@@ -78,8 +83,8 @@ export function FoodRow(props: FoodRowProps) {
         </button>
         {(onAdd || menu) && (
           <span className={styles.trailing}>
-            {onAdd && <IconButton label={`Ajouter ${name}`} icon="plus" tone="fill" onPress={onAdd} />}
             {menu && <IconButton label={`Plus : ${name}`} icon="more" onPress={openMenu} />}
+            {onAdd && <IconButton label={`Ajouter ${name}`} icon="plus" tone="fill" onPress={onAdd} />}
           </span>
         )}
       </div>

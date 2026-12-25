@@ -44,18 +44,12 @@ async function nth(db: Db, family: BadgeFamily, from: string, today: string): Pr
   return { count: Number(row!.n), days: steps.map((_, i) => row![`d${i}`] as string | null) };
 }
 
-/** Jours lus d'un coup : le dernier palier atteint, le reste du journal n'a plus rien à dire. */
-const SLICE = 90;
-
-/** Les jours finis et complets, de 90 à 110 % du budget (J24), du plus ancien au dernier palier. */
+/** Les jours finis et complets, de 90 à 110 % du budget (J24). Lus en une fois : par tranches, chacune remonterait la chaîne du report. */
 async function inBudget(db: Db, noted: readonly string[]): Promise<Progress> {
   const steps = BADGE_STEPS.budget;
-  const good: string[] = [];
-  for (let i = 0; i < noted.length && good.length < steps.at(-1)!; i += SLICE) {
-    const days = noted.slice(i, i + SLICE);
-    const [facts, budgets] = await Promise.all([dayFacts(db, days[0]!, days.at(-1)!), budgetsOf(db, days)]);
-    for (const fact of facts) if (dayStatus(fact, budgets.get(fact.day)?.kcal ?? null) === 'good') good.push(fact.day);
-  }
+  if (!noted.length) return { count: 0, days: steps.map(() => null) };
+  const [facts, budgets] = await Promise.all([dayFacts(db, noted[0]!, noted.at(-1)!), budgetsOf(db, noted)]);
+  const good = facts.filter((fact) => dayStatus(fact, budgets.get(fact.day)?.kcal ?? null) === 'good').map(({ day }) => day);
   return { count: good.length, days: steps.map((step) => good[step - 1] ?? null) };
 }
 

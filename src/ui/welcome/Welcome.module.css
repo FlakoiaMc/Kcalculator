@@ -50,7 +50,13 @@
   border-radius: 3px;
   background: var(--text);
   transform: translateX(calc(-100% + 100% * var(--done)));
-  transition: transform 0.28s var(--ease);
+  animation: advance 0.4s var(--ease);
+}
+
+@keyframes advance {
+  from {
+    transform: translateX(calc(-100% + 100% * var(--from)));
+  }
 }
 
 .content {
@@ -108,8 +114,7 @@
 
 /* ------------------------------------------------------------ Réponses */
 
-.options,
-.features {
+.options {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
@@ -204,11 +209,65 @@
   font-weight: 800;
 }
 
+/* Deux réponses : deux grandes cartes, pas deux lignes en haut d'un écran vide. */
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pair .face {
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  min-height: min(19rem, 44vh);
+  padding: 20px 8px;
+}
+
+.pair strong {
+  font-size: min(1.5rem, 8vw);
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  width: min(6rem, 26vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.sign > svg {
+  width: 52%;
+}
+
+.option > input:checked + .face .sign {
+  background: var(--bg);
+  color: var(--text);
+}
+
 /* -------------------------------------------------------------- Champs */
 
 .fields {
   display: grid;
   gap: 10px;
+}
+
+/* Côte à côte ; l'un sous l'autre quand le texte grandit. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 10px;
+}
+
+.fact {
+  display: grid;
+  gap: 2px;
+}
+
+.fact strong {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 .fieldName {
@@ -263,18 +322,12 @@
 
 /* ---------------------------------------------------- Accueil et plan */
 
-.feature {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-
-.feature > :first-child {
-  flex: none;
+/* Un peu plus petite que l'accueil : elle le montre, elle ne le remplace pas. */
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  zoom: 0.86;
 }
 
 .plan {

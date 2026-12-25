@@ -1,8 +1,10 @@
 import { GOALS, type GoalId } from '../../core/activities.ts';
+import { fitMacros } from '../../core/fit.ts';
 import {
   ageOn, atFloor, BODY_LIMITS, estimate, missing, type Body, type Estimate, type EstimateInput, type Week,
 } from '../../core/estimate.ts';
-import { readBody, setGoalWeight, writeBody, writeWeek } from '../../db/body.ts';
+import { readBody, readWeek, setGoalWeight, weigh, writeBody, writeWeek } from '../../db/body.ts';
+import { fmt } from '../../core/format.ts';
 import type { Db } from '../../db/db.ts';
 import { applyProposal } from '../../db/setups.ts';
 
@@ -88,30 +90,39 @@ export interface Plan {
   result: Estimate;
   /** Remonté au métabolisme de base, quand le résultat est dessous (C17). */
   floor: Estimate | null;
+  /** Les grammes par kilo baissés pour tenir dans les calories, en une phrase (C16). */
+  fitted: string | null;
 }
 
-/** L'estimation de l'étape 5, avec les grammes conseillés de l'objectif. null : une réponse manque. */
+/** L'estimation de l'étape 5, avec les grammes conseillés de l'objectif s'ils tiennent (C16). null : une réponse manque. */
 export function planOf(answers: Answers, body: Body, week: Week, today: string): Plan | null {
   const goal = GOALS.find(({ id }) => id === answers.goal);
   const known = bodyOf(answers, body, today);
   const kg = answers.kg ?? null;
   if (!goal || kg === null || missing(known, kg, today).length) return null;
   const { proteinPerKg, fatPerKg } = goal;
-  const input: EstimateInput = {
+  const input = fitMacros({
     ...{ body: known, kg, today, week: weekOf(answers, week), goal: goal.id },
     ...{ proteinPerKg, fatPerKg, sportMode: 'included' as const },
-  };
+  });
   const result = estimate(input);
-  return { input, result, floor: result.belowBmr ? atFloor(input, result) : null };
+  const lower = [
+    input.proteinPerKg < proteinPerKg && `protéines à ${fmt(input.proteinPerKg, 1)}\u00a0g par kilo au lieu de ${fmt(proteinPerKg, 1)}`,
+    input.fatPerKg < fatPerKg && `lipides à ${fmt(input.fatPerKg, 2)} au lieu de ${fmt(fatPerKg, 2)}`,
+  ].filter((text) => text !== false);
+  return {
+    ...{ input, result, floor: result.belowBmr ? atFloor(input, result) : null },
+    fitted: lower.length ? `Pour tenir dans ces calories : ${lower.join(', ')}.` : null,
+  };
 }
 
-/** « Commencer » : tout s'écrit, et le setup au nom de l'objectif devient actif (C10, C18, S2). Dans une transaction. */
-export async function finish(db: Db, answers: Answers, plan: Plan, which: 'result' | 'floor', today: string): Promise<void> {
+/** « Commencer » : tout s'écrit, et le setup au nom de l'objectif devient actif (C10, C18, S2). `given` : ce qui a été tapé. */
+export async function finish(db: Db, given: Answers, plan: Plan, which: 'result' | 'floor', today: string): Promise<void> {
   const { input, result } = plan;
   const { target } = plan[which] ?? result;
   await writeBody(db, input.body);
   await writeWeek(db, input.week);
-  if (typeof answers.goalKg === 'number') await setGoalWeight(db, answers.goalKg);
+  await keepWeights(db, given, today);
   await applyProposal(
     db,
     {
@@ -130,8 +141,16 @@ export async function finish(db: Db, answers: Answers, plan: Plan, which: 'resul
   );
 }
 
-/** « Passer » : l'estimation retrouvera ce qui est déjà répondu. Sans réponse, rien ne s'écrit. */
-export async function keepBody(db: Db, answers: Answers, today: string): Promise<void> {
-  const { sex, birth, height } = answers;
-  if (sex || birth || height) await writeBody(db, bodyOf(answers, await readBody(db), today));
+/** Le poids tapé devient la pesée du jour, comme l'écran le dit (C10) ; le poids visé, le trait de la courbe (S2). */
+async function keepWeights(db: Db, { kg, goalKg }: Answers, today: string): Promise<void> {
+  if (fits(kg, BODY_LIMITS.kg)) await weigh(db, today, kg);
+  if (fits(goalKg, BODY_LIMITS.kg)) await setGoalWeight(db, goalKg);
+}
+
+/** « Passer », ou le geste retour depuis le début : l'estimation et Progrès retrouvent ce qui est déjà répondu. Dans une transaction. */
+export async function keepBody(db: Db, given: Answers, today: string): Promise<void> {
+  const { sex, birth, height, day, sessions } = given;
+  if (sex || birth || height) await writeBody(db, bodyOf(given, await readBody(db), today));
+  if (day || sessions) await writeWeek(db, weekOf(given, await readWeek(db)));
+  await keepWeights(db, given, today);
 }

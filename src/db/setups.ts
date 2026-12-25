@@ -37,6 +37,8 @@ export interface Proposal {
   sport_mode: SportMode;
   trace: Trace;
   setupId: number | null;
+  /** Le poids vient de la dernière pesée : personne ne l'a tapé, il n'y a rien à peser. */
+  alreadyWeighed?: boolean;
 }
 
 const COLUMNS = 'id, name, goal, kcal, protein, carbs, fat, sport_mode, delta, origin, estimate';
@@ -117,7 +119,7 @@ export async function activateSetup(db: Db, id: number, today: string): Promise<
 
 /** « Utiliser » et « Ajuster » (C18). `target` différente de la proposition : le setup est 'adjusted'. L'active. */
 export async function applyProposal(db: Db, proposal: Proposal, target: Target, today: string): Promise<number> {
-  const { goal, delta, sport_mode, trace, setupId } = proposal;
+  const { goal, delta, sport_mode, trace, setupId, alreadyWeighed } = proposal;
   const same = (['kcal', 'protein', 'carbs', 'fat'] as const).every((key) => target[key] === proposal.target[key]);
   const values = [
     ...[goal, target.kcal, target.protein, target.carbs, target.fat, sport_mode, delta],
@@ -141,7 +143,7 @@ export async function applyProposal(db: Db, proposal: Proposal, target: Target, 
       );
     }
     await startSetup(tx, id, today);
-    await weigh(tx, today, trace.kg); // C10 : le poids saisi devient la pesée du jour
+    if (!alreadyWeighed) await weigh(tx, today, trace.kg); // C10 : le poids saisi devient la pesée du jour
     return id;
   });
 }

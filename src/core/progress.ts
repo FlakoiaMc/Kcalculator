@@ -28,13 +28,13 @@ export interface Averages {
 /** Même noms que le point du bandeau (kit, DayStatus). */
 export type DayStatus = 'empty' | 'good' | 'over' | 'under';
 
-/** Jours finis seulement, jamais aujourd'hui (S3). Une macro inconnue écarte aussi le jour : elle baisserait la moyenne. */
+/** Un jour qui compte dans une moyenne. Une macro inconnue l'écarte aussi : elle la baisserait (S3). */
+export const counts = (f: DayFact): boolean => f.entries > 0 && !f.pending && !MEANS.some((nutrient) => f[`${nutrient}_unknown`]);
+
+/** Jours finis seulement, jamais aujourd'hui (S3). */
 export function averages(facts: readonly DayFact[], span: Span, today: string): Averages | null {
   const from = addDays(today, -span);
-  const kept = facts.filter(
-    (f) =>
-      f.day >= from && f.day < today && f.entries > 0 && !f.pending && !MEANS.some((nutrient) => f[`${nutrient}_unknown`]),
-  );
+  const kept = facts.filter((f) => f.day >= from && f.day < today && counts(f));
   const days = kept.length;
   if (!days) return null;
   const mean = (nutrient: (typeof MEANS)[number]) => kept.reduce((sum, f) => sum + f[nutrient], 0) / days;

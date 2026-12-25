@@ -7,7 +7,25 @@ export interface Migration {
   sql: string;
 }
 
-const MIGRATIONS: readonly Migration[] = [];
+const MIGRATIONS: readonly Migration[] = [
+  {
+    to: 2,
+    // Un appel à Claude, au tarif du jour, figé comme les valeurs d'une ligne ; et la relecture d'une photo.
+    sql: `
+CREATE TABLE ai_call (
+  id            INTEGER PRIMARY KEY,
+  day           TEXT NOT NULL,
+  at            TEXT NOT NULL,
+  purpose       TEXT NOT NULL,
+  model         TEXT NOT NULL,
+  input_tokens  INTEGER NOT NULL CHECK (input_tokens >= 0),
+  output_tokens INTEGER NOT NULL CHECK (output_tokens >= 0),
+  usd           REAL CHECK (usd >= 0)
+) STRICT;
+CREATE INDEX ai_call_day ON ai_call (day);
+ALTER TABLE analysis ADD COLUMN checked INTEGER NOT NULL DEFAULT 0 CHECK (checked IN (0, 1))`,
+  },
+];
 
 /** Version que cette appli sait lire : celle de schema.sql, plus une par migration. */
 export const SCHEMA_VERSION = MIGRATIONS.at(-1)?.to ?? 1;

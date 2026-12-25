@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { GoalId } from '../../core/activities.ts';
+import { dayOf } from '../../core/day.ts';
 import {
   ageOn, atFloor, BODY_LIMITS, estimate, missing, type Body, type Estimate, type EstimateInput, type Week,
 } from '../../core/estimate.ts';
@@ -54,8 +55,17 @@ function writable(next: Body, before: Body, today: string): Body {
   };
 }
 
-/** L'estimation (C9 à C19). `goal` : l'objectif choisi dans Setups. `forNew` : « Utiliser » crée un setup. */
-export function EstimateScreen({ goal, forNew }: { goal?: GoalId; forNew?: boolean }) {
+interface EstimateScreenProps {
+  /** L'objectif choisi dans Setups. */
+  goal?: GoalId;
+  /** « Utiliser » crée un setup. */
+  forNew?: boolean;
+  /** Recalcule le setup actif : la saisie laissée par « Fermer », peut-être d'un autre objectif, ne compte pas (C22). */
+  fresh?: boolean;
+}
+
+/** L'estimation (C9 à C19). */
+export function EstimateScreen({ goal, forNew, fresh }: EstimateScreenProps) {
   const today = useNav((state) => state.today);
   const found = useLive((db) => readAll(db, today), [today]);
   const [draft, setDraft] = useDraft<EstimatorChoice | null>('draft.estimator', null);
@@ -65,7 +75,7 @@ export function EstimateScreen({ goal, forNew }: { goal?: GoalId; forNew?: boole
   const [saving, setSaving] = useState(false);
   if (!found) return <Screen title="Estimation">{null}</Screen>;
 
-  const choice = draft ?? startChoice(goal, found.kept, found.active, today);
+  const choice = draft ?? startChoice(goal, fresh ? undefined : found.kept, found.active, today);
   const body = typedBody ?? found.body;
   const week = typedWeek ?? found.week;
   const kg = choice.kg === undefined ? (found.weighed?.kg ?? null) : choice.kg;
@@ -120,12 +130,14 @@ export function EstimateScreen({ goal, forNew }: { goal?: GoalId; forNew?: boole
       ...{ protein_per_kg: input.proteinPerKg, fat_per_kg: input.fatPerKg },
     },
     setupId: forNew ? null : (found.active?.id ?? null),
+    alreadyWeighed: choice.kg === undefined,
   });
   const use = async (one: Estimate) => {
     setSaving(true);
     try {
       await write(async (tx) => {
-        await applyProposal(tx, proposalOf(one), one.target, today); // pèse aussi (C10)
+        // Le jour de l'horloge : minuit a pu passer écran ouvert, et hier ne change pas (C8). Pèse aussi (C10).
+        await applyProposal(tx, proposalOf(one), one.target, dayOf(new Date()));
         await clearState(tx, KEPT);
       });
       back();
@@ -143,7 +155,8 @@ export function EstimateScreen({ goal, forNew }: { goal?: GoalId; forNew?: boole
           <Button tone="quiet" onPress={back}>
             Fermer
           </Button>
-          <Button disabled={saving || !complete} onPress={() => push({ name: 'targets', proposed: proposalOf(shown!) })}>
+          {/* Le cas C2 se règle dans Cibles ; une journée de plus de 24 h, ici seulement. */}
+          <Button disabled={saving || !complete || tooMany} onPress={() => push({ name: 'targets', proposed: proposalOf(shown!) })}>
             Ajuster
           </Button>
           {complete && floor ? (

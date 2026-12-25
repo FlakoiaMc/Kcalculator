@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Week } from '../src/core/estimate.ts';
 import { weigh, writeBody, writeWeek } from '../src/db/body.ts';
 import type { Db } from '../src/db/db.ts';
 import { createFood } from '../src/db/foods.ts';
@@ -6,7 +7,9 @@ import { addFood, createEntry } from '../src/db/journal.ts';
 import { applyProposal } from '../src/db/setups.ts';
 import { saveTargets, setRollover } from '../src/db/targets.ts';
 import { addWorkout } from '../src/db/workouts.ts';
+import { napOf } from '../src/ui/setups/sport.ts';
 import { openApp } from './app.ts';
+import { checkScreen } from './ecran.ts';
 
 /** Recette, partie 11 : cibles, setups, estimation, report. Les nombres attendus sont refaits à la main depuis le PRD. */
 const [START, D21, D22, YESTERDAY, TODAY] = ['2026-12-01', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
@@ -169,9 +172,14 @@ test('C3 une cible tapée hors des bornes ne s’enregistre pas sous un autre no
   await openApp(page, { now, seed: (db) => saveTargets(db, { kcal: 2000, protein: 50, carbs: 405, fat: 20 }, D22) });
   await button(page, /^2.000 − 0$/).click();
   await field(page, 'Calories').fill('500');
-  await button(page, 'Enregistrer').click();
-  await page.waitForTimeout(500);
-  await expect(page.getByRole('heading', { name: 'Cibles' }), '500 tapés : l’écran se ferme sur 800, sans le dire').toBeVisible();
+  await expect(page.getByText(/^500\skcal : il en faut entre 800 et 10\s000\.$/)).toBeVisible();
+  await expect(button(page, 'Enregistrer')).toBeDisabled();
+  await field(page, 'Calories').blur();
+  await expect(field(page, 'Calories'), 'ce qui est tapé reste').toHaveValue('500');
+  await field(page, 'Calories').fill('1800');
+  await field(page, 'Protéines').fill('1200');
+  await expect(page.getByText(/^1\s200\sg de protéines : 1\s000\sg au plus\.$/)).toBeVisible();
+  await expect(button(page, 'Enregistrer')).toBeDisabled();
 });
 
 test('C16 une journée de plus de 24 h ne devient pas une cible par « Ajuster »', async ({ page }) => {
@@ -196,6 +204,60 @@ test('C10 S1 un poids que personne n’a tapé ne devient pas une pesée', async
   await button(page, 'Retour').click();
   await tab(page, 'Progrès');
   await expect(main(page).getByText('Encore une pesée pour tracer la courbe.'), 'une seule pesée a été faite').toBeVisible();
+});
+
+test('C10 S1 « Ajuster » non plus ne pèse pas ; un poids tapé, si', async ({ page }) => {
+  await openApp(page, { now, seed: async (db) => void (await profile(db)) });
+  const adjust = async () => {
+    await button(page, 'Ajuster').click();
+    await button(page, 'Enregistrer').click();
+    await expect(page.getByRole('heading', { name: 'Estimation' })).toHaveCount(0);
+    await button(page, 'Retour').click();
+    await tab(page, 'Progrès');
+  };
+  await button(page, /^1.961 − 0$/).click();
+  await button(page, 'Estimer mes calories').click();
+  await adjust();
+  await expect(main(page).getByText('Encore une pesée pour tracer la courbe.')).toBeVisible();
+  await tab(page, 'Accueil');
+  await button(page, /^1.964 − 0$|^1.961 − 0$/).click();
+  await button(page, 'Estimer mes calories').click();
+  await field(page, 'Poids').fill('79');
+  await adjust();
+  await expect(main(page).getByText(/^79\s*kg$/).first()).toBeVisible();
+});
+
+test('C20 C22 « Refaire l’estimation » part du setup actif, pas de la saisie laissée', async ({ page }) => {
+  await openApp(page, {
+    now,
+    seed: async (db) => {
+      await profile(db, 'daily');
+      const week: Week = { hours: {}, mets: {}, sports: [{ id: 'run', hours: 3.5, pace: 6 }] };
+      await writeWeek(db, week);
+      await db.run("UPDATE setup SET estimate = json_set(estimate, '$.nap', ?)", [napOf(week, 'daily')]);
+    },
+  });
+  await button(page, /^1.961 − 0$/).click();
+  await button(page, 'Estimer mes calories').click();
+  await page.getByRole('radio', { name: 'Prise de muscle', exact: true }).check();
+  await field(page, 'Protéines').fill('3');
+  await button(page, 'Fermer').click();
+  await button(page, /^Setup/).click();
+  await page.getByRole('switch', { name: /contient déjà mon sport/ }).first().click();
+  await button(page, 'Refaire l\'estimation').click();
+  await expect(page.getByRole('radio', { name: 'Sèche', exact: true })).toBeChecked();
+  await expect(field(page, 'Protéines')).toHaveValue('2,4');
+});
+
+test('C11 les compteurs de l’estimation ont tous la même place et la même largeur', async ({ page }) => {
+  await openApp(page, { now, seed: async (db) => void (await profile(db)) });
+  await button(page, /^1.961 − 0$/).click();
+  await button(page, 'Estimer mes calories').click();
+  await expect(field(page, 'Sommeil')).toBeVisible();
+  const places = await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'Moins' }) }).evaluateAll((all) =>
+    all.map((one) => one.getBoundingClientRect()).map(({ left, width }) => `${Math.round(left)} ${Math.round(width)}`));
+  expect(places.length).toBeGreaterThan(8);
+  expect(new Set(places).size, places.join(' | ')).toBe(1);
 });
 
 test('C22 C18 la pesée du jour n’est pas remplacée par un poids essayé avant elle', async ({ page }) => {
@@ -302,6 +364,7 @@ test('C4 Cibles ouverte depuis un jour passé dit qu’elle vaut dès aujourd’
   await button(page, /^1.961 − 0$/).click();
   await field(page, 'Calories').fill('2200');
   await expect.soft(page.getByRole('region', { name: 'Cibles' })).toContainText(/aujourd'hui/i, { timeout: 1500 });
+  await checkScreen(page, 'cibles-jour-passe');
   await button(page, 'Enregistrer').click();
   await expect(button(page, /^1.961 − 0$/)).toBeVisible(); // hier, inchangé
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayFact } from '../../core/progress.ts';
-import { averageText, byMonth, eatenText, shortDay, signed, skippedText, spanDays, stepText } from './words.ts';
+import { averageText, byMonth, eatenText, macroIn, shortDay, signed, skippedText, spanDays, stepText } from './words.ts';
 
 const plain = (text: string) => text.replace(/[\u202f\u00a0]/g, ' ');
 const mean = (days: number, skipped: number) => ({ days, skipped, kcal: 2100, protein: 0, carbs: 0, fat: 0 });
@@ -20,6 +20,17 @@ test('S4 le mangé d’un jour : connu, incomplet, en attente ou vide, jamais z�
   assert.equal(plain(eatenText(fact({ kcal: 900, pending: 1 }))), 'au moins 900 kcal');
   assert.equal(plain(eatenText(fact({ kcal: 0, pending: 1 }))), '? kcal');
   assert.equal(plain(eatenText(undefined)), 'rien noté');
+});
+
+test('règle 3, J19 les macros d’un jour suivent ses calories : « ? » si rien n’est connu, « au moins » si un repas attend', () => {
+  const macros = (part: Partial<DayFact>) => plain(macroIn(fact({ protein: 50, protein_unknown: 0, ...part }), 'protein'));
+  assert.equal(macros({}), '50 g');
+  assert.equal(macros({ protein: 0 }), '0 g');
+  assert.equal(macros({ pending: 1 }), 'au moins 50 g');
+  assert.equal(macros({ protein_unknown: 1 }), 'au moins 50 g');
+  assert.equal(macros({ protein: 0, pending: 1 }), '?');
+  assert.equal(macros({ protein: 0, protein_unknown: 1 }), '?');
+  assert.equal(macroIn(null, 'fat'), '?');
 });
 
 test('S3 la période : les derniers jours finis, sans aujourd’hui, passage d’année compris', () => {

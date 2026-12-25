@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { fmtGrams } from '../../core/format.ts';
 import { changeUnit, counterOf, unitChoices } from '../../core/measure.ts';
 import type { Basis, FoodUnit, Quantity, Values } from '../../core/types.ts';
-import { Choice, MacroDots, Stepper } from '../kit/index.ts';
+import { Choice, MacroIcons, Stepper } from '../kit/index.ts';
 import styles from './Entry.module.css';
 
 /** Écrit la quantité suivante d'après celle de la base : l'écran n'a peut-être pas encore relu la dernière frappe. */
@@ -18,6 +19,7 @@ interface LineEditorProps {
 export function LineEditor({ line, units, onQuantity }: LineEditorProps) {
   const editor = useRef<HTMLDivElement>(null);
   const unit = { label: line.unit_label, amount: line.unit_amount };
+  const { protein, carbs, fat } = line.amounts;
   const choices = unitChoices(line.basis, units, unit);
 
   useEffect(() => reveal(editor.current!.closest('li')!), []);
@@ -36,7 +38,7 @@ export function LineEditor({ line, units, onQuantity }: LineEditorProps) {
 
   return (
     <div ref={editor} className={styles.editor}>
-      <MacroDots protein={line.amounts.protein} carbs={line.amounts.carbs} fat={line.amounts.fat} />
+      <MacroIcons texts={{ protein: fmtGrams(protein), carbs: fmtGrams(carbs), fat: fmtGrams(fat) }} />
       <Stepper label="Quantité" value={line.quantity} onChange={setNumber} {...counterOf(unit)} />
       <Choice
         label="Mesure"

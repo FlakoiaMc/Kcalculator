@@ -194,6 +194,7 @@ test('D4 une correction interrompue puis laissée ne rouvre pas l’entrée à c
   await button(page, 'Corriger').click();
   await page.getByRole('dialog').getByRole('textbox').fill('C’était de la semoule');
   await kill(page);
+  await button(page, 'Fermer').click(); // la feuille rouverte, laissée exprès
   await page.getByRole('button', { name: 'Retour' }).click();
   await expect(plus(page)).toBeVisible();
   await kill(page);
@@ -216,6 +217,7 @@ test('D4 J5 après une correction interrompue, le repas suivant ne rejoint pas c
   await button(page, 'Corriger').click();
   await page.getByRole('dialog').getByRole('textbox').fill('C’était de la semoule');
   await kill(page);
+  await button(page, 'Fermer').click(); // la feuille rouverte, laissée exprès
   await page.getByRole('button', { name: 'Retour' }).click();
   // Un second repas, fini par « Terminé ».
   await addFood(page, 'riz blanc', 'Riz blanc, cuit, sans sel ajouté');

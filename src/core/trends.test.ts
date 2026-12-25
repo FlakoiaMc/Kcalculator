@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Budget } from './budget.ts';
 import type { DayFact } from './progress.ts';
-import { change, changes, dayBars, goalShare, meanOf, split, weekBars } from './trends.ts';
+import { change, changes, comparedDays, dayBars, goalShare, meanOf, smoothPath, split, weekBars } from './trends.ts';
 
 const TODAY = '2026-12-24';
 const fact = (day: string, part: Partial<DayFact> = {}) =>
@@ -22,7 +22,8 @@ test('S2 le chemin vers le poids visé, de la première pesée à la dernière, 
 
 test('S2 variations : face à la dernière pesée d’avant la période, null si elle manque ou date trop', () => {
   const list = [
-    { day: '2026-07-01', kg: 86 },
+    { day: '2026-07-01', kg: 87 },
+    { day: '2026-09-12', kg: 86 },
     { day: '2026-12-10', kg: 81.2 },
     { day: '2026-12-16', kg: 80.7 },
     { day: '2026-12-24', kg: 80.4 },
@@ -30,9 +31,38 @@ test('S2 variations : face à la dernière pesée d’avant la période, null si
   assert.equal(change(list, 7, TODAY), -0.3);
   assert.equal(change(list, 30, TODAY), null);
   assert.equal(change(list, 90, TODAY), -5.6);
-  assert.deepEqual(changes(list, TODAY).map(({ kg }) => kg), [-0.3, null, -5.6, -5.6]);
+  assert.deepEqual(changes(list, TODAY).map(({ kg }) => kg), [-0.3, null, -5.6, -6.6]);
   assert.equal(change(list.slice(0, 1), 90, TODAY), null);
-  assert.deepEqual(changes(list.slice(3), TODAY).map(({ kg }) => kg), [null, null, null, null]);
+  assert.deepEqual(changes(list.slice(4), TODAY).map(({ kg }) => kg), [null, null, null, null]);
+});
+
+test('S2 variations : 3 jours de tolérance pour 7, 7 pour 30, 15 pour 90 ; un de plus, « ? »', () => {
+  const from = (day: string) => [{ day, kg: 82 }, { day: TODAY, kg: 80 }];
+  for (const [days, near, far] of [[7, '2026-12-14', '2026-12-13'], [30, '2026-11-17', '2026-11-16'], [90, '2026-09-10', '2026-09-09']] as const) {
+    assert.equal(change(from(near), days, TODAY), -2);
+    assert.equal(change(from(far), days, TODAY), null);
+  }
+});
+
+/** Les points d'un tracé : le départ, puis deux poignées et une arrivée par tronçon. */
+const drawn = (path: string) => path.match(/-?[\d.e-]+,-?[\d.e-]+/g)!.map((pair) => pair.split(',').map(Number) as [number, number]);
+
+test('S2 la courbe passe par chaque pesée, sans creux ni bosse entre deux', () => {
+  const list = [80, 80, 82, 81.9, 79, 79.1, 79.1, 84].map((y, i) => ({ x: i * i, y }));
+  const all = drawn(smoothPath(list));
+  assert.deepEqual(all.filter((_, i) => i % 3 === 0), list.map(({ x, y }) => [x, y]));
+  for (let i = 1; i < list.length; i++) {
+    const [low, high] = [list[i - 1]!.y, list[i]!.y].sort((a, b) => a - b) as [number, number];
+    // Une courbe de Bézier reste entre ses quatre points ; monotones, elle l'est aussi.
+    const ys = all.slice(3 * i - 3, 3 * i + 1).map(([, y]) => y);
+    assert.ok(ys.every((y) => y >= low - 1e-9 && y <= high + 1e-9), `tronçon ${i} : ${ys}`);
+  }
+});
+
+test('S2 deux pesées font un trait droit ; une seule, un point', () => {
+  assert.deepEqual(drawn(smoothPath([{ x: 0, y: 6 }, { x: 3, y: 0 }])), [[0, 6], [1, 4], [2, 2], [3, 0]]);
+  assert.equal(smoothPath([{ x: 0, y: 6 }]), 'M0,6');
+  assert.equal(smoothPath([]), '');
 });
 
 test('S4 la barre garde ses kcal mesurées ; les macros s’en partagent la hauteur', () => {
@@ -63,6 +93,15 @@ test('S4 à 90 jours, une barre par semaine : la moyenne de ses jours complets, 
   assert.equal(bars.length, 13);
   assert.deepEqual([bars[0]!.day, bars[0]!.kcal, bars[12]!.day, bars[12]!.kcal, bars[12]!.budget], ['2026-09-25', 1500, '2026-12-17', 1500, 2000]);
   assert.equal(bars[5]!.kcal, null);
+});
+
+test('S3 S4 la moyenne mangée et le budget portent sur les mêmes jours ; sans jour complet, sur tous', () => {
+  const days = ['2026-12-20', '2026-12-21', '2026-12-22'];
+  const facts = [fact('2026-12-20', { kcal: 2000 }), fact('2026-12-21', { kcal: 700, kcal_unknown: 1 })];
+  assert.deepEqual(comparedDays(days, facts), ['2026-12-20']);
+  assert.deepEqual(comparedDays(days, facts.slice(1)), days);
+  const bar = weekBars(facts, new Map([['2026-12-20', budget(1961)], ['2026-12-21', budget(2500)]]), TODAY)[12]!;
+  assert.deepEqual([bar.kcal, bar.budget], [2000, 1961]);
 });
 
 test('S3 la cible moyenne ignore les jours sans cible', () => {

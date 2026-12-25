@@ -2,14 +2,14 @@ import { dayTitle } from '../../core/day.ts';
 import { dayScore, scoreGaps } from '../../core/score.ts';
 import { dayView } from '../../db/journal.ts';
 import { budgetOn } from '../../db/targets.ts';
-import { Button, List, Row, Sheet } from '../kit/index.ts';
+import { Button, Icon, List, Panel, Row, Sheet } from '../kit/index.ts';
 import { useLive } from '../live.ts';
 import { push, useNav } from '../nav.ts';
-import { Bar } from '../score/Bar.tsx';
+import { Bar, PartIcon } from '../score/Bar.tsx';
 import styles from '../score/Score.module.css';
 import { gapTexts, partText, RULES } from '../score/words.ts';
 
-/** D'où vient le score d'un jour : chaque part, ses points, sa règle. Aucun conseil. */
+/** D'où vient le score d'un jour : chaque part et ses points ; les règles, repliées dessous. Aucun conseil. */
 export function ScoreSheet({ day }: { day: string }) {
   const today = useNav((state) => state.today);
   const read = useLive(async (db) => ({ total: (await dayView(db, day)).total, budget: await budgetOn(db, day) }), [day]);
@@ -38,14 +38,37 @@ export function ScoreSheet({ day }: { day: string }) {
       {result && (
         <List label="Les cinq parts">
           {result.parts.map((part) => (
-            <Row key={part.key} title={part.label} value={part.unknown ? '?' : `${part.points} / ${part.of}`} detail={part.unknown ? 'Des valeurs manquent : cette part ne compte pas.' : partText(part)}>
-              <div className={styles.part}>
-                <Bar ratio={part.points / part.of} />
-                <p className={styles.quiet}>{RULES[part.key]}</p>
-              </div>
+            <Row
+              key={part.key}
+              leading={<PartIcon part={part.key} />}
+              title={part.label}
+              value={part.unknown ? '?' : `${part.points} / ${part.of}`}
+              detail={part.unknown ? 'Des valeurs manquent : cette part ne compte pas.' : partText(part)}
+            >
+              {!part.unknown && <Bar ratio={part.points / part.of} part={part.key} />}
             </Row>
           ))}
         </List>
+      )}
+      {result && (
+        <Panel className={styles.rules!}>
+          <details>
+            <summary>
+              Comment il se calcule
+              <Icon name="down" size="1.1em" />
+            </summary>
+            <dl>
+              {result.parts.map(({ key, label, of }) => (
+                <div key={key}>
+                  <dt>
+                    {label}, {of} points
+                  </dt>
+                  <dd>{RULES[key]}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </Panel>
       )}
       <p className={styles.quiet}>
         Calculé sur cet iPhone, d'après tes cibles et des repères d'adulte : fibres et sucres de l'Anses, sel de l'OMS.

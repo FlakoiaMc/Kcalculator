@@ -38,7 +38,6 @@
 
 .unit {
   flex: none;
-  min-width: 2.25rem;
   color: var(--text-2);
 }
 

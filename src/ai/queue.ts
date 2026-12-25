@@ -39,7 +39,8 @@ const [BUSY_RETRY, LONGEST_RETRY] = [60, 900]; // secondes
 /** Réponses arrivées pour une entrée supprimée entre-temps : « Annuler » la rend, et la même demande n'est pas repayée. */
 const paid = new Map<string, AiAnswer>();
 
-let working = false;
+/** Le passage en cours. */
+let working: Promise<boolean> | undefined;
 let woken = false;
 
 /** Un passage de la file, une analyse à la fois (I12). Rend vrai si le réseau l'a arrêtée. */
@@ -48,18 +49,25 @@ export async function workQueue(tools: Tools = TOOLS): Promise<boolean> {
     woken = true;
     return false;
   }
-  working = true;
-  let offline = false;
+  working = passes(tools);
+  return working;
+}
+
+async function passes(tools: Tools): Promise<boolean> {
   try {
+    let offline: boolean;
     do {
       woken = false;
       offline = await pass(tools);
     } while (woken);
+    return offline;
   } finally {
-    working = false;
+    working = undefined;
   }
-  return offline;
 }
+
+/** La fin du passage en cours, sans le réveiller. Un échec est dit par celui qui l'a lancé. */
+export const queueAtRest = async (): Promise<void> => void (await working?.catch(() => undefined));
 
 async function pass(tools: Tools): Promise<boolean> {
   const db = currentDb();

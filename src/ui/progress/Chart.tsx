@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { fmt } from '../../core/format.ts';
+import { cx } from '../kit/cx.ts';
 import type { Scale } from './scale.ts';
 import styles from './Progress.module.css';
 
 interface ChartProps {
   scale: Scale;
-  /** Sous l'axe, à gauche et à droite. */
-  ends: readonly [string, string];
+  /** Sous l'axe : deux, à gauche et à droite ; davantage, un par barre. */
+  marks: readonly string[];
   /** Le doigt posé sur le dessin, de 0 (à gauche) à 1 ; null : posé ailleurs, la bulle s'en va. */
   onPoint: (x: number | null) => void;
   /** Au-dessus du point touché, `x` en %. */
@@ -21,7 +22,7 @@ interface ChartProps {
 export const yOf = (value: number, { min, max }: Scale): number => (100 * (max - value)) / (max - min);
 
 /** Le cadre des deux dessins : filets, échelle, dates. Muet pour VoiceOver, qui lit le tableau. */
-export function Chart({ scale, ends, onPoint, bubble, children, table }: ChartProps) {
+export function Chart({ scale, marks, onPoint, bubble, children, table }: ChartProps) {
   const plot = useRef<HTMLDivElement>(null);
   const [leave] = useState(() => ({ run: onPoint }));
   leave.run = onPoint;
@@ -62,9 +63,10 @@ export function Chart({ scale, ends, onPoint, bubble, children, table }: ChartPr
             </div>
           )}
         </div>
-        <div className={styles.ends}>
-          <span>{ends[0]}</span>
-          <span>{ends[1]}</span>
+        <div className={cx(styles.marks, marks.length > 2 && styles.each)}>
+          {marks.map((mark, i) => (
+            <span key={i}>{mark}</span>
+          ))}
         </div>
       </div>
       <table className={styles.spoken}>

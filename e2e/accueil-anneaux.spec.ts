@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addFood, openApp } from './app.ts';
+import { month, TODAY } from './decor.ts';
+import { saveTargets } from '../src/db/targets.ts';
+
+/** L'accueil au plus près du modèle (doc/plans/visuel.md) : les anneaux, la carte vide, les séances, les alignements. */
+const now = `${TODAY}T14:10`;
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+const main = (page: Page) => page.getByRole('main');
+
+/** Relève à chaque image la longueur de l'arc des calories, en centièmes de tour. */
+const watch = (page: Page) =>
+  page.addInitScript(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const arc = document.querySelector('main [class*=large] circle[class*=arc]');
+      if (arc) seen.push(parseFloat(getComputedStyle(arc).strokeDasharray));
+      setTimeout(look, 16);
+    };
+    look();
+  });
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+const TARGET = { kcal: 1961, protein: 192, carbs: 136, fat: 72 };
+
+test('visuel.md « Mouvement » : l’anneau se remplit à l’ouverture, et au premier repas du jour', async ({ page }) => {
+  await watch(page);
+  await openApp(page, { now, seed: async (db) => void (await saveTargets(db, TARGET, '2026-12-01')) });
+  await expect(button(page, /^1.961 kcal restantes$/)).toBeVisible();
+  expect(await seen(page)).toEqual([]);
+  await addFood(page, 'riz blanc cuit', 'Riz blanc, cuit, sans sel ajouté');
+  await expect.poll(async () => new Set(await seen(page)).size).toBeGreaterThan(5);
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect.poll(async () => new Set(await seen(page)).size).toBeGreaterThan(5);
+  await page.waitForTimeout(1200);
+  const all = await seen(page);
+  expect(all[0]).toBeLessThan(all.at(-1)! / 2);
+  expect(all).toEqual([...all].sort((a, b) => a - b));
+});
+
+test('visuel.md « Mouvement » : rien ne bouge si le mouvement est réduit', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await watch(page);
+  await openApp(page, { now, seed: month });
+  await expect(button(page, 'Page suivante : Fibres, sucres et sel')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(new Set(await seen(page)).size).toBe(1);
+});
+
+test('partie 6 un jour vide invite à noter : « Rien noté. » et « Noter un repas »', async ({ page }) => {
+  await openApp(page, { now, seed: async () => {} });
+  await expect(page.getByText('Rien noté.', { exact: true })).toBeVisible();
+  await button(page, 'Noter un repas').click();
+  await expect(page.getByRole('searchbox', { name: 'Chercher un aliment' })).toBeVisible();
+  // Rien de la carte ne passe devant la feuille.
+  await expect(page.locator('main [class*=plates]')).toHaveCSS('isolation', 'isolate');
+});
+
+test('S7, C20 une séance vaut ses calories brûlées partout ; ce qu’elle ajoute au budget se dit à côté', async ({ page }) => {
+  await openApp(page, { now, seed: month });
+  const run = button(page, /^Course à pied, 18:10, 40 minutes, 425\skilocalories, \+340\sau budget$/);
+  await expect(run).toContainText(/425\skcal/);
+  await expect(run).toContainText(/\+340\sau budget/);
+  const facts = main(page).getByRole('group', { name: 'Sport et eau' });
+  await expect(facts).toContainText('425');
+  await expect(facts).toContainText(/\+340\sau budget/);
+  await button(page, /^Page suivante/).click();
+  await button(page, 'Page suivante : Sport et eau').click();
+  await button(page, /^Modifier la séance, Course à pied, 40\smin$/).click();
+  await expect(page.getByRole('dialog', { name: 'Modifier la séance' })).toContainText(/425\s*kcal/);
+});
+
+test('J23, J19 les trois anneaux restent en ligne quand une carte dit « au moins »', async ({ page }) => {
+  await openApp(page, { now, seed: month });
+  const page2 = main(page).getByRole('group', { name: 'Fibres, sucres et sel' });
+  await expect(page2.getByText('au moins')).toHaveCount(1);
+  const tops = await page2.locator('[class*=gauge]').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('visuel.md l’icône d’une rangée reste ronde, dans tous les réglages', async ({ page }) => {
+  await openApp(page, { now, seed: month });
+  await button(page, 'Réglages').click();
+  await expect(page.getByRole('switch', { name: /^Report/ })).toBeVisible();
+  const sizes = await main(page).locator('[class*=medallion]').evaluateAll((all) => all.map((el) => [el.clientWidth, el.clientHeight].join('×')));
+  expect(sizes.length).toBeGreaterThan(3);
+  expect(new Set(sizes)).toEqual(new Set(['40×40']));
+});

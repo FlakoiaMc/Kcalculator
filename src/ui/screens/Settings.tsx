@@ -7,7 +7,7 @@ import { PackRow } from '../settings/PackSection.tsx';
 import { RolloverSection } from '../settings/RolloverSection.tsx';
 import { StorageSection } from '../settings/StorageSection.tsx';
 import { PlanSection, TargetsSection } from '../settings/TargetsSection.tsx';
-import { VersionRows } from '../settings/VersionSection.tsx';
+import { VersionRow } from '../settings/VersionSection.tsx';
 
 /** Réglages (partie 6). */
 export function Settings() {
@@ -23,7 +23,7 @@ export function Settings() {
         <List>
           <PackRow />
           <Row title="Sources" icon="label" onPress={() => push({ name: 'sources' })} />
-          <VersionRows />
+          <VersionRow />
         </List>
       </Section>
     </Page>

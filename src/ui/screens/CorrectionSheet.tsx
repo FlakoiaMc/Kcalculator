@@ -33,7 +33,8 @@ async function readCorrection(db: Db, entryId: number) {
 export function CorrectionSheet({ entryId }: { entryId: number }) {
   const found = useLive((db) => readCorrection(db, entryId), [entryId]);
   const [text, setText] = useDraft(`draft.correction.${entryId}`, '');
-  const [rewriting, setRewriting] = useState(false);
+  // Une phrase déjà refusée, en cours de réécriture quand l'appli s'est fermée, se retrouve aussi (D4).
+  const [rewriting, setRewriting] = useState(text !== '');
   const [busy, setBusy] = useState(false);
   const online = useOnline();
 
@@ -75,7 +76,7 @@ export function CorrectionSheet({ entryId }: { entryId: number }) {
 
   if (!found) return <Sheet title="Corriger">{null}</Sheet>;
   const { analysis, lines, entry, units } = found;
-  const state = rewriting ? undefined : analysis?.state;
+  const state = rewriting && analysis?.state === 'failed' ? undefined : analysis?.state;
 
   if (state === 'answered' && analysis?.answer)
     return (

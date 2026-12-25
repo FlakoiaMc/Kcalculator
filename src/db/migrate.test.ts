@@ -18,10 +18,10 @@ test('D1 schema.ts est la copie exacte de reference/schema.sql', () => {
   assert.equal(SCHEMA, lf(reference), 'relance « npm run schema »');
 });
 
-test('D1 une base neuve reçoit quinze tables, trois vues, la version et les clés étrangères', async () => {
+test('D1 une base neuve reçoit seize tables, trois vues, la version et les clés étrangères', async () => {
   const db = openNode();
   await openSchema(db);
-  assert.equal(await count(db, "sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"), 15);
+  assert.equal(await count(db, "sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"), 16);
   assert.equal(await count(db, "sqlite_schema WHERE type = 'view'"), 3);
   assert.equal(await version(db), SCHEMA_VERSION);
   assert.equal(await foreignKeys(db), 1);

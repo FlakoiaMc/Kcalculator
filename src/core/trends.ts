@@ -1,7 +1,7 @@
 import type { Budget } from './budget.ts';
 import { addDays } from './day.ts';
 import { roundTo } from './numbers.ts';
-import { averages, type DayFact } from './progress.ts';
+import { averages, counts, type DayFact } from './progress.ts';
 
 /** Un jour dont le total n'est qu'un « au moins » : un repas en attente, ou des calories inconnues. */
 export const isPartial = (fact: DayFact): boolean => fact.pending > 0 || fact.kcal_unknown > 0;
@@ -21,11 +21,15 @@ export function goalShare(first: number, last: number, goal: number): number | n
   return Math.min(Math.max((last - first) / (goal - first), 0), 1);
 }
 
+/** Ce qu'on accorde à une période, en jours de plus : au-delà, l'écart porterait un nom qui n'est pas le sien. */
+const SLACK = { 7: 3, 30: 7, 90: 15 } as const;
+type Period = keyof typeof SLACK;
+
 /** L'écart entre la dernière pesée et celle d'il y a `days` jours. null : pas de pesée d'alors, ni assez près pour en tenir lieu. */
-export function change(list: readonly Weighing[], days: number, today: string): number | null {
+export function change(list: readonly Weighing[], days: Period, today: string): number | null {
   const last = list.at(-1);
   const from = list.findLast(({ day }) => day <= addDays(today, -days));
-  if (!last || !from || from === last || from.day < addDays(today, -2 * days)) return null;
+  if (!last || !from || from === last || from.day < addDays(today, -days - SLACK[days])) return null;
   return roundTo(last.kg - from.kg, 1);
 }
 
@@ -33,9 +37,42 @@ export function change(list: readonly Weighing[], days: number, today: string): 
 export function changes(list: readonly Weighing[], today: string): { label: string; kg: number | null }[] {
   const whole = list.length > 1 ? roundTo(list.at(-1)!.kg - list[0]!.kg, 1) : null;
   return [
-    ...[7, 30, 90].map((days) => ({ label: `${days}\u00a0jours`, kg: change(list, days, today) })),
+    ...([7, 30, 90] as const).map((days) => ({ label: `${days}\u00a0jours`, kg: change(list, days, today) })),
     { label: 'Depuis le début', kg: whole },
   ];
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Une courbe lisse qui passe par chaque point, donnée en `d` de <path> : cubique monotone (Fritsch et Carlson). Entre deux
+ * pesées elle ne sort jamais de leurs deux valeurs : ni creux ni bosse que personne n'a mesurés (S2). `x` croissants.
+ */
+export function smoothPath(points: readonly Point[]): string {
+  const [first] = points;
+  if (!first) return '';
+  const slopes = points.slice(1).map(({ x, y }, i) => (y - points[i]!.y) / (x - points[i]!.x));
+  const tangents = points.map(({ x }, i) => {
+    const [before, after] = [slopes[i - 1], slopes[i]];
+    if (before === undefined || after === undefined || before * after <= 0) return 0; // un sommet reste où il est mesuré
+    const [h0, h1] = [x - points[i - 1]!.x, points[i + 1]!.x - x];
+    const mean = Math.abs(before * h1 + after * h0) / (h0 + h1);
+    return Math.sign(after) * Math.min(2 * Math.abs(before), 2 * Math.abs(after), mean);
+  });
+  const last = points.length - 1;
+  // Aux deux bouts, la pente qui ne plie pas la courbe.
+  if (last > 0) {
+    tangents[0] = last > 1 ? (3 * slopes[0]! - tangents[1]!) / 2 : slopes[0]!;
+    tangents[last] = last > 1 ? (3 * slopes[last - 1]! - tangents[last - 1]!) / 2 : slopes[0]!;
+  }
+  return points.slice(1).reduce((path, { x, y }, i) => {
+    const from = points[i]!;
+    const third = (x - from.x) / 3;
+    return `${path} C${from.x + third},${from.y + third * tangents[i]!} ${x - third},${y - third * tangents[i + 1]!} ${x},${y}`;
+  }, `M${first.x},${first.y}`);
 }
 
 /** Les parts d'une barre, de 0 à 1 : elles se partagent les kcal mesurées, sans en changer la somme. */
@@ -47,8 +84,8 @@ export interface Shares {
   rest: number;
 }
 
-type Eaten = Pick<DayFact, 'kcal' | 'protein' | 'carbs' | 'fat'> &
-  Partial<Pick<DayFact, 'protein_unknown' | 'carbs_unknown' | 'fat_unknown'>>;
+export type Eaten = Pick<DayFact, 'kcal' | 'protein' | 'carbs' | 'fat'> &
+  Partial<Pick<DayFact, 'pending' | 'protein_unknown' | 'carbs_unknown' | 'fat_unknown'>>;
 
 export function split(eaten: Eaten): Shares {
   const { kcal, protein, carbs, fat } = eaten;
@@ -79,6 +116,13 @@ export function dayBars(days: readonly string[], facts: ReadonlyMap<string, DayF
   });
 }
 
+/** Les jours à comparer à une moyenne mangée : les siens. Sans jour complet, tous. */
+export function comparedDays(days: readonly string[], facts: readonly DayFact[]): readonly string[] {
+  const counted = new Set(facts.filter(counts).map(({ day }) => day));
+  const kept = days.filter((day) => counted.has(day));
+  return kept.length ? kept : days;
+}
+
 /** Les 90 derniers jours finis en treize semaines, chacune sa moyenne par jour complet (S3). La première n'a que six jours. */
 export function weekBars(facts: readonly DayFact[], budgets: Budgets, today: string): Bar[] {
   const first = addDays(today, -90);
@@ -87,7 +131,7 @@ export function weekBars(facts: readonly DayFact[], budgets: Budgets, today: str
     const end = addDays(today, 7 * (i - 12));
     const mean = averages(kept, 7, end);
     const week = Array.from({ length: 7 }, (_, n) => addDays(end, n - 7)).filter((day) => day >= first);
-    const budget = meanOf(week.map((day) => budgets.get(day)?.kcal));
+    const budget = meanOf(comparedDays(week, kept).map((day) => budgets.get(day)?.kcal));
     return { day: week[0]!, kcal: mean?.kcal ?? null, partial: false, budget, eaten: mean };
   });
 }

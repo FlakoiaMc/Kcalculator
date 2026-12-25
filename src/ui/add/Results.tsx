@@ -15,7 +15,7 @@ import { addAndStay, addPortionAndStay, newRecipe, pick } from './add.ts';
 import styles from './Add.module.css';
 import { Detail, isPhrase, PhotoNote } from './Detail.tsx';
 import { foodMenu } from './foodMenu.ts';
-import { FoodRow } from './FoodRow.tsx';
+import { FoodList, FoodRow } from './FoodRow.tsx';
 import rowStyles from './FoodRow.module.css';
 import { Online } from './Online.tsx';
 import { useProducts, type PackAnswer } from './products.ts';
@@ -140,7 +140,7 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
         {list.length > 0 && (
           <section>
             <h2 className={rowStyles.spoken}>{TITLES[tab]}</h2>
-            <List>{list.map(row)}</List>
+            <FoodList>{list.map(row)}</FoodList>
           </section>
         )}
         {tab === 'recipes' && (
@@ -162,19 +162,19 @@ export const Results = memo(function Results({ query, replacing, foodsOnly, entr
       {text && <EmptyState text={text} />}
       {used.length > 0 && (
         <Section title="Déjà utilisés">
-          <List>{used.map(row)}</List>
+          <FoodList>{used.map(row)}</FoodList>
         </Section>
       )}
       {others.length > 0 && (
         <Section title="Résultats">
-          <List>{others.map(row)}</List>
+          <FoodList>{others.map(row)}</FoodList>
         </Section>
       )}
       {searchable(query) && (
         <>
           {offered.length > 0 && (
             <Section title="Produits">
-              <List>{offered.map(foodRow)}</List>
+              <FoodList>{offered.map(foodRow)}</FoodList>
             </Section>
           )}
           {!foodsOnly && !phrase && <Detail query={asked} />}

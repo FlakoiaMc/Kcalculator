@@ -8,6 +8,7 @@ import { noFood } from '../../core/review.ts';
 import { stateOf } from '../../core/search.ts';
 import type { EntryLine, Food, FoodUnit, Values } from '../../core/types.ts';
 import { Badge, MacroDot, MACROS, Row, StateTag, type IconName, type Macro } from '../kit/index.ts';
+import { shortName } from '../add/results.ts';
 import type { MenuAction } from '../nav.ts';
 import { Doubt } from './Doubt.tsx';
 import styles from './Entry.module.css';
@@ -45,6 +46,8 @@ const spokenPart = (macro: Macro, grams: number | null) => {
 export function QuantityRow(props: QuantityRowProps) {
   const { line, card, open, macro, find, menu, onToggle, onQuantity, onCorrect, onDelete } = props;
   const { name, basis, amounts } = line;
+  const state = stateOf(name);
+  const [short, rest] = shortName(name, state);
   // Les valeurs figées de la ligne, pas celles de la fiche : corrigée ailleurs, elle ne change pas ce repas (P6).
   const doubt = card && doubtOf({ ...card.food, ...line });
   // Un code pas encore trouvé (P8) manque d'aliment tout autant : rien ne dit que le réseau le connaîtra.
@@ -64,17 +67,22 @@ export function QuantityRow(props: QuantityRowProps) {
       }
       title={name}
       tags={
-        <>
-          <StateTag state={stateOf(name)} />
+        <span className={styles.shown}>
+          {short} <StateTag state={state} />
           {badges.map(([text, icon]) => (
             <span key={text} className={styles.badge}>
               {' '}
               <Badge {...(icon && { icon })}>{text}</Badge>
             </span>
           ))}
+        </span>
+      }
+      detail={
+        <>
+          <span>{fmtQuantity(line, basis)}</span>
+          {rest && <span> {rest}</span>}
         </>
       }
-      detail={fmtQuantity(line, basis)}
       value={
         macro ? (
           <span className={styles.part}>

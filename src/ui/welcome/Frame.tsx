@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useLayerFocus } from '../kit/focus.ts';
 import { hide } from '../kit/hide.ts';
 import { Icon } from '../kit/index.ts';
 import { move } from '../kit/motion.ts';
 import { useLayer } from '../layer.ts';
+import { back } from '../nav.ts';
+import { isOpen } from './answers.ts';
 import styles from './Welcome.module.css';
 
 interface FrameProps {
@@ -12,39 +14,41 @@ interface FrameProps {
   help?: ReactNode;
   step: number;
   count: number;
-  /** Absent sur le premier écran : il n'y a rien derrière. */
-  onBack: (() => void) | undefined;
   onSkip: () => void;
   footer: ReactNode;
   children: ReactNode;
 }
 
-/** Un écran du parcours. Pas le Screen du kit : « Retour » y revient à la question d'avant, sans fermer. */
-export function Frame({ title, help, step, count, onBack, onSkip, footer, children }: FrameProps) {
-  const { top, leaving, gone } = useLayer();
+/** Une question du parcours. Pas le Screen du kit : pas de petit titre, mais « Passer » et l'avancement. */
+export function Frame({ title, help, step, count, onSkip, footer, children }: FrameProps) {
+  const { top, leaving, quiet, gone } = useLayer();
   const screen = useRef<HTMLElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(step);
+  const wasTop = useRef(top);
 
   useLayerFocus(screen);
   useLayoutEffect(() => {
-    if (leaving) void move(screen.current!, { opacity: 1 }, { opacity: 0 }, true).then(gone);
+    const element = screen.current!;
+    const beneath = step ? element.previousElementSibling : null;
+    if (!leaving) {
+      if (quiet || !beneath) return;
+      void move(beneath, { transform: 'none' }, { transform: 'translateX(-25%)' });
+      void move(element, { transform: 'translateX(100%)' }, { transform: 'none' });
+    } else if (isOpen() && beneath) {
+      void move(beneath, { transform: 'translateX(-25%)' }, { transform: 'none' });
+      void move(element, { transform: 'none' }, { transform: 'translateX(100%)' }, true).then(gone);
+    } else if (wasTop.current) void move(element, { opacity: 1 }, { opacity: 0 }, true).then(gone);
+    else gone(); // fini ou passé : les questions d'avant ne se revoient pas à travers la dernière
   }, [leaving]);
-  // Une nouvelle question se lit depuis son début, à l'œil comme avec VoiceOver.
-  useEffect(() => {
-    if (shown.current === step) return;
-    shown.current = step;
-    content.current!.scrollTop = 0;
-    heading.current!.focus({ preventScroll: true });
-  }, [step]);
+  useLayoutEffect(() => {
+    if (!leaving) wasTop.current = top;
+  }, [top, leaving]);
 
   return (
     <section ref={screen} className={styles.screen} {...hide(!top)} aria-label="Bienvenue" tabIndex={-1}>
       <header className={styles.bar}>
         <div className={styles.side}>
-          {onBack && (
-            <button type="button" className={styles.barButton} onClick={onBack}>
+          {step > 0 && (
+            <button type="button" className={styles.barButton} onClick={back}>
               <Icon name="back" size="1.3em" />
               Retour
             </button>
@@ -60,12 +64,12 @@ export function Frame({ title, help, step, count, onBack, onSkip, footer, childr
           aria-valuemin={1}
           aria-valuemax={count}
           aria-valuenow={step + 1}
-          style={{ '--done': (step + 1) / count } as CSSProperties}
+          style={{ '--from': step / count, '--done': (step + 1) / count } as CSSProperties}
         />
       </header>
-      <div ref={content} className={styles.content} data-scroll>
+      <div className={styles.content} data-scroll>
         <div className={styles.question}>
-          <h1 ref={heading} className={styles.title} tabIndex={-1}>
+          <h1 className={styles.title} tabIndex={-1} data-autofocus>
             {title}
           </h1>
           {help && <p className={styles.help}>{help}</p>}

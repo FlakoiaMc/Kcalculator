@@ -97,4 +97,21 @@ test('C10 passer garde le corps déjà connu, sans ce qui sort des bornes', asyn
   const db = await fresh();
   await keepBody(db, { sex: 'male', birth: '1996-01-01', height: 300 }, TODAY);
   assert.deepEqual(await readBody(db), { ...EMPTY, sex: 'male', birth: '1996-01-01' });
+  assert.equal(await lastWeighing(db, TODAY), null);
+});
+
+test('C10 S1 S2 passer garde aussi la journée, les séances, la pesée du jour et le poids visé', async () => {
+  const db = await fresh();
+  await keepBody(db, { ...MAN, sessions: 3, goalKg: 75 }, TODAY);
+  assert.deepEqual(await lastWeighing(db, TODAY), { day: TODAY, kg: 80 });
+  assert.equal(await goalWeight(db), 75);
+  assert.deepEqual(await readWeek(db), weekOf({ ...MAN, sessions: 3 }, await usual()));
+  assert.equal(await activeSetup(db), null, 'aucune cible ne se pose toute seule');
+});
+
+test('C16 homme de 160 kg en sèche : le plan tient dans ses calories et dit ce qui a baissé', async () => {
+  const { result, fitted } = planOf({ ...MAN, height: 175, kg: 160 }, EMPTY, await usual(), TODAY)!;
+  assert.equal(result.excess, 0);
+  assert.match(fitted!, /protéines à 2,3\sg par kilo au lieu de 2,4\.$/);
+  assert.equal(planOf(MAN, EMPTY, await usual(), TODAY)!.fitted, null);
 });

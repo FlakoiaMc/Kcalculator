@@ -76,3 +76,19 @@ test('A11 le nom court s’arrête à la première virgule, pas à celle d’un 
   assert.deepEqual(shortName('Lait 1,5 % de MG, UHT'), ['Lait 1,5 % de MG', 'UHT']);
   assert.deepEqual(shortName('Granola'), ['Granola', '']);
 });
+
+test('A11 le nom montré ne répète pas l’état que dit son étiquette', () => {
+  assert.deepEqual(shortName('Riz blanc, cuit, sans sel ajouté', 'cuit'), ['Riz blanc', 'sans sel ajouté']);
+  assert.deepEqual(shortName('Riz blanc, précuit, cuit, sans sel ajouté', 'cuit'), ['Riz blanc', 'précuit, sans sel ajouté']);
+  assert.deepEqual(shortName('Riz, mélange de variétés (blanc, complet, etc.), cru', 'cru'), ['Riz', 'mélange de variétés (blanc, complet, etc.)']);
+  assert.deepEqual(shortName('Oeuf cru', 'cru'), ['Oeuf', '']);
+  assert.deepEqual(shortName('Poulet, viande et peau crues', 'cru'), ['Poulet', 'viande et peau']);
+  assert.deepEqual(shortName('Brocoli, cuit à la vapeur', 'cuit'), ['Brocoli', 'cuit à la vapeur']);
+  assert.deepEqual(shortName('Cru', 'cru'), ['Cru', '']);
+});
+
+test('A11 le nom montré laisse de côté les mots de Ciqual', () => {
+  assert.deepEqual(shortName('Tomate sans précision, crue (aliment moyen)', 'cru'), ['Tomate', '']);
+  assert.deepEqual(shortName('Croissant, sans précision (aliment moyen)'), ['Croissant', '']);
+  assert.deepEqual(shortName('Brie, sans précision sur le type de lait'), ['Brie', 'sans précision sur le type de lait']);
+});

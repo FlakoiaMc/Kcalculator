@@ -119,7 +119,7 @@ export function SetupRow({ setup, active, week, onRename }: SetupRowProps) {
                   ? 'Cette cible ne compte pas les sports de ta semaine type.'
                   : 'Cette cible compte encore les sports de ta semaine type.'}
               </p>
-              <Button onPress={() => push({ name: 'estimate', ...(goal && { goal }) })}>Refaire l'estimation</Button>
+              <Button onPress={() => push({ name: 'estimate', fresh: true, ...(goal && { goal }) })}>Refaire l'estimation</Button>
             </div>
           )}
           <p className={styles.note}>Active un autre setup pour supprimer celui-ci.</p>

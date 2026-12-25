@@ -4,7 +4,7 @@ import type { Db } from '../../db/db.ts';
 import { prepareReader, readCode } from '../../scan/decode.ts';
 import { showError } from '../errors.ts';
 import { hide } from '../kit/hide.ts';
-import { Button, cx, Screen } from '../kit/index.ts';
+import { Button, cx, Icon, Screen } from '../kit/index.ts';
 import { useLayer } from '../layer.ts';
 import { addScanned, leaveScanner, replaceWith } from '../scan/add.ts';
 import { Panel } from '../scan/Panel.tsx';
@@ -129,13 +129,18 @@ export function ScannerScreen({ replaceLineId }: { entryId?: number; replaceLine
           <video ref={video} playsInline muted aria-hidden="true" />
           <canvas ref={still} hidden={camera === 'live'} aria-hidden="true" />
         </div>
-        {camera === 'denied' ? (
-          <p className={styles.denied}>Pas d'accès à la caméra.</p>
-        ) : (
+        <div className={styles.aim}>
           <svg className={cx(styles.frame, read !== undefined && styles.read)} viewBox="0 0 300 200" aria-hidden="true">
             <path d="M4 48V28A24 24 0 0 1 28 4H48M252 4h20a24 24 0 0 1 24 24v20M296 152v20a24 24 0 0 1-24 24h-20M48 196H28A24 24 0 0 1 4 172v-20" />
           </svg>
-        )}
+          {camera === 'denied' && (
+            <div className={styles.denied}>
+              <Icon name="camera" size={36} />
+              <p>Pas d'accès à la caméra.</p>
+              <p className={styles.how}>Pour la rendre : Réglages de l'iPhone, Safari, Appareil photo.</p>
+            </div>
+          )}
+        </div>
         <p className={styles.hint} role="status">
           {note || (camera === 'denied' ? '' : 'Place le code dans le cadre.')}
         </p>

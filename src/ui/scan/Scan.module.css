@@ -48,10 +48,21 @@ section:has(> [data-scroll] > .screen) {
 }
 
 /* Le code se lit partout dans l'image : le cadre dit seulement où viser. */
-.frame {
+.aim {
+  display: grid;
+  place-items: center;
   width: min(100%, 20rem);
-  max-height: 40dvh;
   margin-block: auto;
+  container-type: inline-size;
+}
+
+.aim > * {
+  grid-area: 1 / 1;
+}
+
+.frame {
+  width: 100%;
+  max-height: 40dvh;
   fill: none;
   stroke: currentColor;
   stroke-width: 6;
@@ -66,10 +77,26 @@ section:has(> [data-scroll] > .screen) {
 }
 
 .denied {
-  margin-block: auto;
-  font-size: 1.25rem;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 17rem;
+  padding: 12px 20px;
   font-weight: 700;
   text-align: center;
+}
+
+.how {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #d4d4d8;
+}
+
+/* En très grand texte, le message ne tient plus dans le cadre : il prend sa place. */
+@container (max-width: 14rem) {
+  .frame:has(+ .denied) {
+    display: none;
+  }
 }
 
 .hint {

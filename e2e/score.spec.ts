@@ -25,9 +25,15 @@ test('Score : le nombre, la part la plus basse, puis les cinq parts et leurs rè
   await card(page).click();
   const parts = page.getByRole('dialog', { name: 'Score du jour' }).getByRole('listitem');
   await expect(parts).toHaveCount(5);
-  await expect(parts.nth(2)).toHaveText(/^Fibres 6 \/ 15 11\s*g sur 30Tous les points à 30\s*g\.$/);
+  await expect(parts.nth(2)).toHaveText(/^Fibres 6 \/ 15 11\s*g sur 30$/);
   await expect(parts.nth(4)).toContainText(/7,5\s*g, repère 5 au plus/);
   await checkScreen(page, 'score-feuille');
+  const rule = page.getByText(/^Tous les points à 30\s*g\.$/);
+  await expect(rule).toBeHidden();
+  await page.getByText('Comment il se calcule').click();
+  await expect(rule).toBeVisible();
+  await expect(page.getByText('Fibres, 15 points')).toBeVisible();
+  await checkScreen(page, 'score-regles');
 });
 
 test('Score : des fibres inconnues ne valent jamais zéro, la carte dit que leur part ne compte pas', async ({ page }) => {

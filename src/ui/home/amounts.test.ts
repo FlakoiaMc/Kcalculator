@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fmtKcal } from '../../core/format.ts';
-import { additionText, guideFigure, macroFigure, macroText, sumText, workoutText, type Mode } from './amounts.ts';
+import { additionText, guideFigure, macroFigure, macroText, sumText, workoutEffect, type Mode } from './amounts.ts';
 
 /** Les espaces insécables se lisent mal dans un essai. */
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
@@ -70,7 +70,7 @@ test('S7, C21 l’addition ne montre que les morceaux qui existent', () => {
 });
 
 test('S7, C20 une séance dit ce qu’elle ajoute au jour, ou « déjà comptée »', () => {
-  assert.equal(plain(workoutText(637.7, { sport_mode: 'daily', delta: -0.2 })), '510 kcal');
-  assert.equal(workoutText(637.7, { sport_mode: 'included', delta: -0.2 }), 'déjà comptée');
-  assert.equal(plain(workoutText(637.7, null)), '638 kcal'); // sans cible, rien à compter : ses calories nettes
+  assert.equal(plain(workoutEffect(637.7, { sport_mode: 'daily', delta: -0.2 })!), '+510 au budget');
+  assert.equal(workoutEffect(637.7, { sport_mode: 'included', delta: -0.2 }), 'déjà comptée');
+  assert.equal(workoutEffect(637.7, null), null); // sans cible, pas de budget
 });

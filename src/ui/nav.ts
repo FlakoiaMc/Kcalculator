@@ -27,11 +27,14 @@ export type Screen =
   | { name: 'weights' }
   | { name: 'badges' }
   | { name: 'bodyPhotos' }
-  /** Le parcours du premier lancement, qu'on peut passer. */
-  | { name: 'welcome' }
+  /** Le parcours du premier lancement, qu'on peut passer. Une couche par question : le geste retour en remonte une. */
+  | { name: 'welcome'; step: number }
   | { name: 'recipe'; recipeId: number; lineId?: number }
-  /** `goal` : l'objectif choisi dans Setups. `forNew` : « Utiliser » crée un setup (C9). */
-  | { name: 'estimate'; goal?: GoalId; forNew?: boolean }
+  /**
+   * `goal` : l'objectif choisi dans Setups. `forNew` : « Utiliser » crée un setup (C9).
+   * `fresh` : repart du setup actif et de la dernière pesée, sans la saisie laissée par « Fermer » (C22).
+   */
+  | { name: 'estimate'; goal?: GoalId; forNew?: boolean; fresh?: boolean }
   | { name: 'sources' };
 
 export interface MenuAction {
@@ -85,7 +88,13 @@ function show(layers: readonly Layer[], tab = useNav.getState().tab) {
 }
 
 const keyOf = (screen: Screen) =>
-  [screen.name, 'entryId' in screen && screen.entryId, 'foodId' in screen && screen.foodId, 'recipeId' in screen && screen.recipeId].join();
+  [
+    screen.name,
+    'entryId' in screen && screen.entryId,
+    'foodId' in screen && screen.foodId,
+    'recipeId' in screen && screen.recipeId,
+    'step' in screen && screen.step,
+  ].join();
 
 /** Pousse un écran, ou met à jour celui du dessus si c'est le même : un double toucher ne l'ouvre qu'une fois. */
 export function push(screen: Screen): void {
