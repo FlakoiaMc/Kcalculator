@@ -36,6 +36,7 @@ Ce qui a fait perdre du temps, et ce qu'on en a fait. La règle : `CLAUDE.md`, �
 |La suite entière bloquait le projet dix minutes|`npm run verif` joue une copie|
 |Un essai cassait deux fois sur quinze, « la machine est lente ». C'était un vrai défaut : un chiffre tapé aussitôt après le toucher s'effaçait|`npm run verif` rejoue au calme, se souvient, et bloque à la seconde fois|
 |Deux autres essais cassaient sur une machine chargée : ils allaient plus vite que l'appli|Un essai attend ce qu'il doit voir, jamais une durée : il pousse l'horloge jusqu'à l'obtenir|
+|Un essai vert ici, rouge chez GitHub : deux cœurs au lieu de douze|`playwright.config.ts` : là-bas, deux essais à la fois et trois fois plus de patience|
 |Captures ouvertes une par une|`checkScreen`, `npm run planche`|
 |Règles sans essai, ou essais d'une règle retirée|`npm run regles`, jouée par `verif`|
 |Clés et traces personnelles cherchées à la main avant chaque envoi|`scripts/depot.test.ts`|

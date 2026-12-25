@@ -37,7 +37,7 @@ export async function run(name: string, args: readonly string[], { cwd, env, kee
   clearTimeout(tooLong);
   file?.end();
   const time = `${((performance.now() - start) / 1000).toFixed(0)} s`;
-  const count = output.match(/^. pass \d+|\d+ passed.*$/m)?.[0].replace(/^. /, '') ?? '';
+  const count = output.match(/^. pass \d+|\d+ passed.*$/m)?.[0].replace(/^\D /, '') ?? '';
   console.log(`${code === 0 ? 'ok   ' : 'ÉCHEC'} ${name} (${time}) ${count}`);
   if (code !== 0) console.log(keep(output).split('\n').slice(0, 160).join('\n'));
   return code === 0;
